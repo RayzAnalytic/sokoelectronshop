@@ -1,6 +1,7 @@
 'use client';
 
 import {
+    type ComponentType,
     Suspense,
     useCallback,
     useEffect,
@@ -1219,7 +1220,7 @@ function Field({
     value,
     mono,
 }: {
-    icon: typeof Building2;
+    icon: ComponentType<{ className?: string }>;
     label: string;
     value: string | null;
     mono?: string | null;
