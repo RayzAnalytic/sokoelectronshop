@@ -4,18 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { adminApi } from '@/lib/admin-api';
 import {
-    Loader2,
-    AlertCircle,
-    CheckCircle2,
-    Search,
-    Image as ImageIcon,
-    ExternalLink,
-    RotateCw,
-    Send,
-    ChevronDown,
-    ChevronRight,
-    X,
-} from 'lucide-react';
+    FiLoader,
+    FiAlertCircle,
+    FiCheckCircle,
+    FiSearch,
+    FiImage,
+    FiExternalLink,
+    FiRotateCw,
+    FiSend,
+    FiChevronDown,
+    FiChevronRight,
+    FiX,
+} from 'react-icons/fi';
 
 type Tab = 'catalogue' | 'sync' | 'sharing' | 'campaigns';
 
@@ -100,100 +100,24 @@ const TABS: Array<{ key: Tab; label: string }> = [
     { key: 'campaigns', label: 'Campaigns' },
 ];
 
-const SYNC_META: Record<
-    SyncStatus,
-    { label: string; bg: string; text: string; border: string }
-> = {
-    synced: {
-        label: 'Synced',
-        bg: 'bg-emerald-50',
-        text: 'text-emerald-700',
-        border: 'border-emerald-200',
-    },
-    pending: {
-        label: 'Pending',
-        bg: 'bg-amber-50',
-        text: 'text-amber-700',
-        border: 'border-amber-200',
-    },
-    syncing: {
-        label: 'Syncing',
-        bg: 'bg-blue-50',
-        text: 'text-blue-800',
-        border: 'border-blue-200',
-    },
-    failed: {
-        label: 'Failed',
-        bg: 'bg-rose-50',
-        text: 'text-rose-700',
-        border: 'border-rose-200',
-    },
-    not_eligible: {
-        label: 'Not eligible',
-        bg: 'bg-slate-50',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-    },
-    unavailable: {
-        label: 'Unavailable',
-        bg: 'bg-slate-50',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-    },
-    archived: {
-        label: 'Archived',
-        bg: 'bg-slate-100',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-    },
+const SYNC_META: Record<SyncStatus, { label: string; bg: string; text: string; border: string }> = {
+    synced: { label: 'Synced', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
+    pending: { label: 'Pending', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
+    syncing: { label: 'Syncing', bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
+    failed: { label: 'Failed', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
+    not_eligible: { label: 'Not eligible', bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200' },
+    unavailable: { label: 'Unavailable', bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200' },
+    archived: { label: 'Archived', bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
 };
 
-const CAMPAIGN_META: Record<
-    CampaignStatus,
-    { label: string; bg: string; text: string; border: string }
-> = {
-    draft: {
-        label: 'Draft',
-        bg: 'bg-slate-50',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-    },
-    scheduled: {
-        label: 'Scheduled',
-        bg: 'bg-blue-50',
-        text: 'text-blue-800',
-        border: 'border-blue-200',
-    },
-    running: {
-        label: 'Running',
-        bg: 'bg-emerald-50',
-        text: 'text-emerald-700',
-        border: 'border-emerald-200',
-    },
-    paused: {
-        label: 'Paused',
-        bg: 'bg-amber-50',
-        text: 'text-amber-700',
-        border: 'border-amber-200',
-    },
-    completed: {
-        label: 'Completed',
-        bg: 'bg-slate-100',
-        text: 'text-slate-700',
-        border: 'border-slate-200',
-    },
-    failed: {
-        label: 'Failed',
-        bg: 'bg-rose-50',
-        text: 'text-rose-700',
-        border: 'border-rose-200',
-    },
-    cancelled: {
-        label: 'Cancelled',
-        bg: 'bg-slate-100',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-    },
+const CAMPAIGN_META: Record<CampaignStatus, { label: string; bg: string; text: string; border: string }> = {
+    draft: { label: 'Draft', bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200' },
+    scheduled: { label: 'Scheduled', bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
+    running: { label: 'Running', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
+    paused: { label: 'Paused', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
+    completed: { label: 'Completed', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-200' },
+    failed: { label: 'Failed', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
+    cancelled: { label: 'Cancelled', bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
 };
 
 function formatRelative(iso: string | null): string {
@@ -229,9 +153,7 @@ function formatCurrency(v: number, currency = 'KES'): string {
 function SyncPill({ status }: { status: SyncStatus }) {
     const m = SYNC_META[status] ?? SYNC_META.pending;
     return (
-        <span
-            className={`inline-flex items-center px-2 py-0.5 rounded border text-[12px] font-medium ${m.bg} ${m.border} ${m.text}`}
-        >
+        <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[13px] font-medium ${m.bg} ${m.border} ${m.text}`}>
             {m.label}
         </span>
     );
@@ -240,9 +162,7 @@ function SyncPill({ status }: { status: SyncStatus }) {
 function CampaignPill({ status }: { status: CampaignStatus }) {
     const m = CAMPAIGN_META[status] ?? CAMPAIGN_META.draft;
     return (
-        <span
-            className={`inline-flex items-center px-2 py-0.5 rounded border text-[12px] font-medium ${m.bg} ${m.border} ${m.text}`}
-        >
+        <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[13px] font-medium ${m.bg} ${m.border} ${m.text}`}>
             {m.label}
         </span>
     );
@@ -259,8 +179,8 @@ function CatalogueConnectionBar({
 }) {
     if (loading) {
         return (
-            <div className="bg-white border border-slate-200 rounded px-2 py-2 flex items-center gap-2 text-[13px] text-slate-500">
-                <Loader2 className="w-4 h-4 animate-spin" />
+            <div className="bg-white border border-slate-200 rounded p-2 flex items-center gap-2 text-[13px] text-slate-500">
+                <FiLoader className="w-4 h-4 animate-spin" />
                 Checking catalogue connection…
             </div>
         );
@@ -268,12 +188,10 @@ function CatalogueConnectionBar({
 
     if (!catalogue || !catalogue.connected) {
         return (
-            <div className="bg-white border border-slate-200 rounded px-2 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white border border-slate-200 rounded p-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-slate-900">
-                        Catalogue not connected
-                    </p>
-                    <p className="text-[12px] text-slate-500">
+                    <p className="text-[13px] font-semibold text-slate-900">Catalogue not connected</p>
+                    <p className="text-[13px] text-slate-500">
                         {catalogue?.requiredAction || 'Connect your store catalogue in WhatsApp settings.'}
                     </p>
                 </div>
@@ -288,24 +206,22 @@ function CatalogueConnectionBar({
     }
 
     return (
-        <div className="bg-white border border-slate-200 rounded px-2 py-2 flex flex-wrap items-center gap-2">
+        <div className="bg-white border border-slate-200 rounded p-2 flex flex-wrap items-center gap-2">
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[13px] font-semibold text-slate-900">
                         {catalogue.catalogueName ?? 'Main Catalog'}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[12px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[13px] font-medium bg-emerald-50 border-emerald-200 text-emerald-700">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         Connected
                     </span>
                     {!catalogue.syncEnabled && (
-                        <span className="text-[12px] text-amber-700">Auto-sync paused</span>
+                        <span className="text-[13px] text-amber-700">Auto-sync paused</span>
                     )}
                 </div>
-                <p className="text-[12px] text-slate-500 mt-0.5">
-                    {catalogue.catalogueId
-                        ? `Meta ID: ${catalogue.catalogueId}`
-                        : 'Linked to main Product Catalogue'}
+                <p className="text-[13px] text-slate-500 mt-0.5">
+                    {catalogue.catalogueId ? `Meta ID: ${catalogue.catalogueId}` : 'Linked to main Product Catalogue'}
                     {' · '}Last sync {formatRelative(catalogue.lastSyncAt)}
                 </p>
             </div>
@@ -316,7 +232,7 @@ function CatalogueConnectionBar({
                     onClick={onRefresh}
                     className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition"
                 >
-                    <RotateCw className="w-3.5 h-3.5" />
+                    <FiRotateCw className="w-4 h-4" />
                     Refresh
                 </button>
                 <Link
@@ -369,25 +285,25 @@ function CatalogueTab({
                 onRefresh={onRefreshCatalogue}
             />
 
-            <div className="bg-white border border-slate-200 rounded px-2 py-2 space-y-2">
+            <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="relative flex-1 min-w-[200px]">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search products by name or SKU…"
-                            className="w-full bg-white border border-slate-200 rounded pl-9 pr-9 py-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                            className="w-full bg-white border border-slate-200 rounded pl-10 pr-10 py-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                         />
                         {search && (
                             <button
                                 type="button"
                                 onClick={() => setSearch('')}
                                 aria-label="Clear search"
-                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100"
                             >
-                                <X className="w-4 h-4" />
+                                <FiX className="w-4 h-4" />
                             </button>
                         )}
                     </div>
@@ -424,8 +340,8 @@ function CatalogueTab({
                         ))}
                     </div>
                 ) : error ? (
-                    <div className="px-2 py-2 text-[13px] text-rose-600 flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4" />
+                    <div className="p-2 text-[13px] text-rose-600 flex items-center gap-2">
+                        <FiAlertCircle className="w-4 h-4" />
                         {error}
                     </div>
                 ) : products.length === 0 ? (
@@ -445,7 +361,7 @@ function CatalogueTab({
                                         />
                                     ) : (
                                         <div className="w-10 h-10 rounded bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
-                                            <ImageIcon className="w-4 h-4" />
+                                            <FiImage className="w-4 h-4" />
                                         </div>
                                     )}
 
@@ -459,7 +375,7 @@ function CatalogueTab({
                                             </Link>
                                             <SyncPill status={p.syncStatus} />
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-500">
+                                        <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500">
                                             <span className="font-mono">{p.sku}</span>
                                             <span>·</span>
                                             <span className="font-medium text-slate-700">
@@ -477,7 +393,7 @@ function CatalogueTab({
                                             )}
                                         </div>
                                         {p.syncError && (
-                                            <p className="text-[12px] text-rose-600 truncate">{p.syncError}</p>
+                                            <p className="text-[13px] text-rose-600 truncate">{p.syncError}</p>
                                         )}
                                     </div>
 
@@ -487,10 +403,10 @@ function CatalogueTab({
                                                 href={p.productUrl}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="px-3 py-3 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition"
+                                                className="p-2 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition"
                                                 title="View on storefront"
                                             >
-                                                <ExternalLink className="w-3.5 h-3.5" />
+                                                <FiExternalLink className="w-4 h-4" />
                                             </Link>
                                         )}
                                         <button
@@ -500,9 +416,9 @@ function CatalogueTab({
                                             className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition"
                                         >
                                             {syncingIds.has(p.id) || p.syncStatus === 'syncing' ? (
-                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                <FiLoader className="w-4 h-4 animate-spin" />
                                             ) : (
-                                                <RotateCw className="w-3.5 h-3.5" />
+                                                <FiRotateCw className="w-4 h-4" />
                                             )}
                                             Sync
                                         </button>
@@ -530,26 +446,24 @@ function SyncTab({
     onSyncNow: (id: string) => void;
     syncingIds: Set<string>;
 }) {
-    const attention = products.filter(
-        (p) => p.syncStatus === 'failed' || p.syncStatus === 'pending',
-    );
+    const attention = products.filter((p) => p.syncStatus === 'failed' || p.syncStatus === 'pending');
     const synced = products.filter((p) => p.syncStatus === 'synced');
 
     return (
         <div className="space-y-2">
             <div className="grid grid-cols-3 gap-2">
-                <div className="bg-white border border-slate-200 rounded px-2 py-2">
-                    <p className="text-[12px] text-slate-500">Synced</p>
+                <div className="bg-white border border-slate-200 rounded p-2">
+                    <p className="text-[13px] text-slate-500">Synced</p>
                     <p className="text-[16px] font-semibold text-emerald-600">{synced.length}</p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded px-2 py-2">
-                    <p className="text-[12px] text-slate-500">Needs attention</p>
+                <div className="bg-white border border-slate-200 rounded p-2">
+                    <p className="text-[13px] text-slate-500">Needs attention</p>
                     <p className={`text-[16px] font-semibold ${attention.length > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
                         {attention.length}
                     </p>
                 </div>
-                <div className="bg-white border border-slate-200 rounded px-2 py-2">
-                    <p className="text-[12px] text-slate-500">Total</p>
+                <div className="bg-white border border-slate-200 rounded p-2">
+                    <p className="text-[13px] text-slate-500">Total</p>
                     <p className="text-[16px] font-semibold text-slate-900">{products.length}</p>
                 </div>
             </div>
@@ -561,15 +475,15 @@ function SyncTab({
                     ))}
                 </div>
             ) : error ? (
-                <div className="bg-rose-50 border border-rose-200 rounded px-2 py-2 text-[13px] text-rose-700 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4" />
+                <div className="bg-rose-50 border border-rose-200 rounded p-2 text-[13px] text-rose-700 flex items-center gap-2">
+                    <FiAlertCircle className="w-4 h-4" />
                     {error}
                 </div>
             ) : (
-                <div className="bg-white border border-slate-200 rounded px-2 py-2 overflow-x-auto">
+                <div className="bg-white border border-slate-200 rounded p-2 overflow-x-auto">
                     <table className="w-full">
                         <thead>
-                            <tr className="border-b border-slate-100 text-[12px] text-slate-500">
+                            <tr className="border-b border-slate-100 text-[13px] text-slate-500">
                                 <th className="text-left font-medium px-2 py-2">Product</th>
                                 <th className="text-left font-medium px-2 py-2">SKU</th>
                                 <th className="text-left font-medium px-2 py-2 hidden md:table-cell">Price</th>
@@ -589,21 +503,17 @@ function SyncTab({
                             ) : (
                                 products.map((p) => (
                                     <tr key={p.id} className="hover:bg-slate-50">
-                                        <td className="px-2 py-2 text-[13px] text-slate-800 max-w-[220px] truncate">
-                                            {p.name}
-                                        </td>
-                                        <td className="px-2 py-2 text-[12px] text-slate-600 font-mono whitespace-nowrap">
-                                            {p.sku}
-                                        </td>
-                                        <td className="px-2 py-2 text-[12px] text-slate-700 whitespace-nowrap hidden md:table-cell">
+                                        <td className="px-2 py-2 text-[13px] text-slate-800 max-w-[220px] truncate">{p.name}</td>
+                                        <td className="px-2 py-2 text-[13px] text-slate-600 font-mono whitespace-nowrap">{p.sku}</td>
+                                        <td className="px-2 py-2 text-[13px] text-slate-700 whitespace-nowrap hidden md:table-cell">
                                             {formatCurrency(p.salePrice ?? p.price, p.currency)}
                                         </td>
-                                        <td className="px-2 py-2 text-[12px] whitespace-nowrap hidden md:table-cell">
+                                        <td className="px-2 py-2 text-[13px] whitespace-nowrap hidden md:table-cell">
                                             <span className={p.stock > 0 ? 'text-slate-700' : 'text-rose-600'}>
                                                 {p.stock > 0 ? p.stock : 'Out'}
                                             </span>
                                         </td>
-                                        <td className="px-2 py-2 text-[12px] text-slate-600 whitespace-nowrap hidden lg:table-cell">
+                                        <td className="px-2 py-2 text-[13px] text-slate-600 whitespace-nowrap hidden lg:table-cell">
                                             {formatRelative(p.lastSyncedAt)}
                                         </td>
                                         <td className="px-2 py-2">
@@ -614,12 +524,12 @@ function SyncTab({
                                                 type="button"
                                                 onClick={() => onSyncNow(p.id)}
                                                 disabled={syncingIds.has(p.id) || p.syncStatus === 'syncing'}
-                                                className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                                className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                                             >
                                                 {syncingIds.has(p.id) || p.syncStatus === 'syncing' ? (
-                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                    <FiLoader className="w-4 h-4 animate-spin" />
                                                 ) : (
-                                                    <RotateCw className="w-3.5 h-3.5" />
+                                                    <FiRotateCw className="w-4 h-4" />
                                                 )}
                                                 Retry
                                             </button>
@@ -635,13 +545,7 @@ function SyncTab({
     );
 }
 
-function SharingTab({
-    products,
-    loading,
-}: {
-    products: Product[];
-    loading: boolean;
-}) {
+function SharingTab({ products, loading }: { products: Product[]; loading: boolean }) {
     const [search, setSearch] = useState('');
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
     const [shareMode, setShareMode] = useState<'native' | 'link'>('link');
@@ -681,24 +585,24 @@ function SharingTab({
 
     return (
         <div className="space-y-2">
-            <div className="bg-white border border-slate-200 rounded px-2 py-2 space-y-2">
+            <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                     <input
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search products to share…"
-                        className="w-full bg-white border border-slate-200 rounded pl-9 pr-9 py-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                        className="w-full bg-white border border-slate-200 rounded pl-10 pr-10 py-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                     />
                     {search && (
                         <button
                             type="button"
                             onClick={() => setSearch('')}
                             aria-label="Clear search"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100"
                         >
-                            <X className="w-4 h-4" />
+                            <FiX className="w-4 h-4" />
                         </button>
                     )}
                 </div>
@@ -710,9 +614,7 @@ function SharingTab({
                         ))}
                     </div>
                 ) : filtered.length === 0 ? (
-                    <div className="py-6 text-center text-[13px] text-slate-500">
-                        No products available to share.
-                    </div>
+                    <div className="py-6 text-center text-[13px] text-slate-500">No products available to share.</div>
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                         {filtered.map((p) => {
@@ -732,14 +634,12 @@ function SharingTab({
                                         />
                                     ) : (
                                         <div className="w-9 h-9 rounded bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
-                                            <ImageIcon className="w-4 h-4" />
+                                            <FiImage className="w-4 h-4" />
                                         </div>
                                     )}
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-[13px] font-medium text-slate-900 truncate">
-                                            {p.name}
-                                        </p>
-                                        <p className="text-[12px] text-slate-500 truncate">
+                                        <p className="text-[13px] font-medium text-slate-900 truncate">{p.name}</p>
+                                        <p className="text-[13px] text-slate-500 truncate">
                                             {formatCurrency(p.salePrice ?? p.price, p.currency)} · {p.stock > 0 ? `${p.stock} left` : 'Out of stock'}
                                         </p>
                                     </div>
@@ -751,18 +651,16 @@ function SharingTab({
             </div>
 
             {selectedProduct && (
-                <div className="bg-white border border-slate-200 rounded px-2 py-2 space-y-2">
+                <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-[13px] font-semibold text-slate-900 truncate">
-                            {selectedProduct.name}
-                        </p>
+                        <p className="text-[13px] font-semibold text-slate-900 truncate">{selectedProduct.name}</p>
                         <button
                             type="button"
                             onClick={() => setSelectedProduct(null)}
                             aria-label="Clear selection"
-                            className="text-slate-500 hover:text-slate-900"
+                            className="p-2 rounded text-slate-500 hover:bg-slate-100"
                         >
-                            <X className="w-4 h-4" />
+                            <FiX className="w-4 h-4" />
                         </button>
                     </div>
 
@@ -784,21 +682,21 @@ function SharingTab({
                     </div>
 
                     {shareMode === 'native' && !selectedProduct.metaItemId && (
-                        <p className="text-[12px] text-amber-700">
+                        <p className="text-[13px] text-amber-700">
                             Native WhatsApp card requires a synced Meta item ID. Use Website product link otherwise.
                         </p>
                     )}
 
                     {shareError && (
-                        <div className="bg-rose-50 border border-rose-200 rounded px-2 py-2 text-[12px] text-rose-700 flex items-center gap-2">
-                            <AlertCircle className="w-4 h-4 shrink-0" />
+                        <div className="bg-rose-50 border border-rose-200 rounded p-2 text-[13px] text-rose-700 flex items-center gap-2">
+                            <FiAlertCircle className="w-4 h-4 shrink-0" />
                             {shareError}
                         </div>
                     )}
 
                     {shareSuccess && (
-                        <div className="bg-emerald-50 border border-emerald-200 rounded px-2 py-2 text-[12px] text-emerald-700 flex items-center gap-2">
-                            <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <div className="bg-emerald-50 border border-emerald-200 rounded p-2 text-[13px] text-emerald-700 flex items-center gap-2">
+                            <FiCheckCircle className="w-4 h-4 shrink-0" />
                             <span>{shareSuccess}</span>
                             <Link href="/admin/whatsapp/inbox" className="ml-auto font-medium underline">
                                 Open Inbox
@@ -812,11 +710,28 @@ function SharingTab({
                         disabled={sharing || (shareMode === 'native' && !selectedProduct.metaItemId)}
                         className="inline-flex items-center justify-center gap-2 w-full bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-3 rounded text-[13px] transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        {sharing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                        {sharing ? <FiLoader className="w-4 h-4 animate-spin" /> : <FiSend className="w-4 h-4" />}
                         Prepare in Inbox
                     </button>
                 </div>
             )}
+        </div>
+    );
+}
+
+function MetricCell({
+    label,
+    value,
+    danger,
+}: {
+    label: string;
+    value: number | string;
+    danger?: boolean;
+}) {
+    return (
+        <div className="bg-slate-50 rounded p-2">
+            <p className="text-[13px] text-slate-500">{label}</p>
+            <p className={`text-[15px] font-semibold mt-0.5 ${danger ? 'text-rose-600' : 'text-slate-900'}`}>{value}</p>
         </div>
     );
 }
@@ -843,7 +758,7 @@ function CampaignsTab({
                     onClick={onRefresh}
                     className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition"
                 >
-                    <RotateCw className="w-3.5 h-3.5" />
+                    <FiRotateCw className="w-4 h-4" />
                     Refresh
                 </button>
             </div>
@@ -855,12 +770,12 @@ function CampaignsTab({
                     ))}
                 </div>
             ) : error ? (
-                <div className="bg-rose-50 border border-rose-200 rounded px-2 py-2 text-[13px] text-rose-700 flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4" />
+                <div className="bg-rose-50 border border-rose-200 rounded p-2 text-[13px] text-rose-700 flex items-center gap-2">
+                    <FiAlertCircle className="w-4 h-4" />
                     {error}
                 </div>
             ) : campaigns.length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded px-2 py-6 text-center text-[13px] text-slate-500">
+                <div className="bg-white border border-slate-200 rounded p-2 py-6 text-center text-[13px] text-slate-500">
                     No campaigns yet.
                 </div>
             ) : (
@@ -868,31 +783,29 @@ function CampaignsTab({
                     {campaigns.map((c) => {
                         const isOpen = expanded === c.id;
                         return (
-                            <div key={c.id} className="bg-white border border-slate-200 rounded px-2 py-2 space-y-2">
+                            <div key={c.id} className="bg-white border border-slate-200 rounded p-2 space-y-2">
                                 <button
                                     type="button"
                                     onClick={() => setExpanded(isOpen ? null : c.id)}
                                     className="w-full text-left px-3 py-3 rounded hover:bg-slate-50 transition"
                                 >
                                     <div className="flex items-center gap-2">
-                                        <p className="text-[13px] font-medium text-slate-900 truncate">
-                                            {c.name}
-                                        </p>
+                                        <p className="text-[13px] font-medium text-slate-900 truncate">{c.name}</p>
                                         <CampaignPill status={c.status} />
                                         <span className="flex-1" />
                                         {c.startAt && (
-                                            <span className="hidden sm:inline text-[12px] text-slate-500">
+                                            <span className="hidden sm:inline text-[13px] text-slate-500">
                                                 {formatDate(c.startAt)}
                                                 {c.endAt && ` – ${formatDate(c.endAt)}`}
                                             </span>
                                         )}
                                         {isOpen ? (
-                                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                                            <FiChevronDown className="w-4 h-4 text-slate-400" />
                                         ) : (
-                                            <ChevronRight className="w-4 h-4 text-slate-400" />
+                                            <FiChevronRight className="w-4 h-4 text-slate-400" />
                                         )}
                                     </div>
-                                    <p className="text-[12px] text-slate-500 truncate mt-0.5">
+                                    <p className="text-[13px] text-slate-500 truncate mt-0.5">
                                         {c.templateName} · {c.audienceLabel} · {c.productCount} products
                                     </p>
                                 </button>
@@ -904,21 +817,12 @@ function CampaignsTab({
                                                 <MetricCell label="Submitted" value={c.metrics.submitted} />
                                                 <MetricCell label="Delivered" value={c.metrics.delivered} />
                                                 <MetricCell label="Read" value={c.metrics.read} />
-                                                <MetricCell
-                                                    label="Failed"
-                                                    value={c.metrics.failed}
-                                                    danger={c.metrics.failed > 0}
-                                                />
+                                                <MetricCell label="Failed" value={c.metrics.failed} danger={c.metrics.failed > 0} />
                                                 <MetricCell label="Orders" value={c.metrics.orders} />
-                                                <MetricCell
-                                                    label="Revenue"
-                                                    value={formatCurrency(c.metrics.revenue, c.metrics.currency)}
-                                                />
+                                                <MetricCell label="Revenue" value={formatCurrency(c.metrics.revenue, c.metrics.currency)} />
                                             </div>
                                         ) : (
-                                            <p className="text-[12px] text-slate-500 px-2 py-2">
-                                                No performance data yet.
-                                            </p>
+                                            <p className="text-[13px] text-slate-500 p-2">No performance data yet.</p>
                                         )}
                                     </div>
                                 )}
@@ -927,25 +831,6 @@ function CampaignsTab({
                     })}
                 </div>
             )}
-        </div>
-    );
-}
-
-function MetricCell({
-    label,
-    value,
-    danger,
-}: {
-    label: string;
-    value: number | string;
-    danger?: boolean;
-}) {
-    return (
-        <div className="bg-slate-50 rounded px-2 py-2">
-            <p className="text-[12px] text-slate-500">{label}</p>
-            <p className={`text-[13px] font-semibold mt-0.5 ${danger ? 'text-rose-600' : 'text-slate-900'}`}>
-                {value}
-            </p>
         </div>
     );
 }
@@ -1067,83 +952,79 @@ export default function WhatsAppCommercePage() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 px-2 py-2 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                    <h1 className="text-[15px] font-semibold text-slate-900">
-                        Commerce &amp; Catalogue
-                    </h1>
-                    <p className="text-[12px] text-slate-500">
-                        Sync your main store catalogue with WhatsApp.
-                    </p>
+        <div className="min-h-screen bg-slate-50">
+            <div className="mx-auto w-full max-w-[1700px] p-2 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                        <h1 className="text-[15px] font-semibold text-slate-900">Commerce &amp; Catalogue</h1>
+                        <p className="text-[13px] text-slate-500">Sync your main store catalogue with WhatsApp.</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleRefresh}
+                        className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition"
+                    >
+                        <FiRotateCw className="w-4 h-4" />
+                        Refresh
+                    </button>
                 </div>
-                <button
-                    type="button"
-                    onClick={handleRefresh}
-                    className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition"
-                >
-                    <RotateCw className="w-3.5 h-3.5" />
-                    Refresh
-                </button>
+
+                <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto">
+                    {TABS.map((t) => {
+                        const active = tab === t.key;
+                        return (
+                            <button
+                                key={t.key}
+                                type="button"
+                                onClick={() => setTab(t.key)}
+                                className={`px-3 py-3 text-[13px] border-b-2 -mb-px transition whitespace-nowrap ${active ? 'border-blue-950 text-blue-950 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900'}`}
+                            >
+                                {t.label}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                {tab === 'catalogue' && (
+                    <CatalogueTab
+                        products={products}
+                        loading={productsLoading}
+                        error={productsError}
+                        search={search}
+                        setSearch={setSearch}
+                        statusFilter={statusFilter}
+                        setStatusFilter={setStatusFilter}
+                        syncFilter={syncFilter}
+                        setSyncFilter={setSyncFilter}
+                        onSyncNow={handleSyncNow}
+                        syncingIds={syncingIds}
+                        catalogue={catalogue}
+                        catalogueLoading={catalogueLoading}
+                        onRefreshCatalogue={() => void loadCatalogue()}
+                    />
+                )}
+
+                {tab === 'sync' && (
+                    <SyncTab
+                        products={products}
+                        loading={productsLoading}
+                        error={productsError}
+                        onSyncNow={handleSyncNow}
+                        syncingIds={syncingIds}
+                    />
+                )}
+
+                {tab === 'sharing' && <SharingTab products={products} loading={productsLoading} />}
+
+                {tab === 'campaigns' && (
+                    <CampaignsTab
+                        campaigns={campaigns}
+                        loading={campaignsLoading}
+                        error={campaignsError}
+                        onRefresh={() => void loadCampaigns()}
+                    />
+                )}
             </div>
-
-            <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto">
-                {TABS.map((t) => {
-                    const active = tab === t.key;
-                    return (
-                        <button
-                            key={t.key}
-                            type="button"
-                            onClick={() => setTab(t.key)}
-                            className={`px-3 py-3 text-[13px] border-b-2 -mb-px transition whitespace-nowrap ${active ? 'border-blue-950 text-blue-950 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900'}`}
-                        >
-                            {t.label}
-                        </button>
-                    );
-                })}
-            </div>
-
-            {tab === 'catalogue' && (
-                <CatalogueTab
-                    products={products}
-                    loading={productsLoading}
-                    error={productsError}
-                    search={search}
-                    setSearch={setSearch}
-                    statusFilter={statusFilter}
-                    setStatusFilter={setStatusFilter}
-                    syncFilter={syncFilter}
-                    setSyncFilter={setSyncFilter}
-                    onSyncNow={handleSyncNow}
-                    syncingIds={syncingIds}
-                    catalogue={catalogue}
-                    catalogueLoading={catalogueLoading}
-                    onRefreshCatalogue={() => void loadCatalogue()}
-                />
-            )}
-
-            {tab === 'sync' && (
-                <SyncTab
-                    products={products}
-                    loading={productsLoading}
-                    error={productsError}
-                    onSyncNow={handleSyncNow}
-                    syncingIds={syncingIds}
-                />
-            )}
-
-            {tab === 'sharing' && (
-                <SharingTab products={products} loading={productsLoading} />
-            )}
-
-            {tab === 'campaigns' && (
-                <CampaignsTab
-                    campaigns={campaigns}
-                    loading={campaignsLoading}
-                    error={campaignsError}
-                    onRefresh={() => void loadCampaigns()}
-                />
-            )}
         </div>
     );
 }

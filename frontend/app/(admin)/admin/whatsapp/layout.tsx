@@ -4,14 +4,14 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { adminApi } from '@/lib/admin-api';
+import { FaWhatsapp } from 'react-icons/fa';
 import {
-    MessageCircle,
-    Bell,
-    ChevronDown,
-    Loader2,
-    AlertCircle,
-    Menu,
-} from 'lucide-react';
+    FiBell,
+    FiChevronDown,
+    FiLoader,
+    FiAlertCircle,
+    FiMenu,
+} from 'react-icons/fi';
 
 type ConnectionState =
     | 'connected'
@@ -30,12 +30,12 @@ type WhatsAppAccount = {
 type WhatsAppNotification = {
     id: string;
     type:
-        | 'failed_message'
-        | 'sync_failure'
-        | 'template_update'
-        | 'webhook'
-        | 'automation'
-        | 'campaign';
+    | 'failed_message'
+    | 'sync_failure'
+    | 'template_update'
+    | 'webhook'
+    | 'automation'
+    | 'campaign';
     title: string;
     detail: string;
     at: string;
@@ -175,17 +175,17 @@ function WhatsAppTopbarContent() {
     const showAccount = state === 'connected' && account;
 
     return (
-        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-2 py-2 space-y-2">
+        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 p-2 space-y-2">
             <div className="flex items-center gap-2">
                 <Link href="/admin/whatsapp" className="flex items-center gap-2 min-w-0 shrink-0">
                     <div className="w-9 h-9 rounded bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                        <MessageCircle className="w-4 h-4" />
+                        <FaWhatsapp className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 hidden sm:block">
                         <h1 className="text-[13px] font-semibold text-slate-900 leading-tight truncate">
                             WhatsApp
                         </h1>
-                        <p className="text-[12px] text-slate-500 leading-tight truncate">
+                        <p className="text-[13px] text-slate-500 leading-tight truncate">
                             Messaging &amp; catalogue
                         </p>
                     </div>
@@ -193,25 +193,25 @@ function WhatsAppTopbarContent() {
 
                 <div className="hidden md:flex items-center gap-2 min-w-0">
                     {loading ? (
-                        <span className="inline-flex items-center gap-2 px-2 py-1 rounded border border-slate-200 bg-slate-50 text-[12px] text-slate-500">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span className="inline-flex items-center gap-2 px-2 py-1 rounded border border-slate-200 bg-slate-50 text-[13px] text-slate-500">
+                            <FiLoader className="w-3.5 h-3.5 animate-spin" />
                             Checking…
                         </span>
                     ) : error ? (
-                        <span className="inline-flex items-center gap-2 px-2 py-1 rounded border border-rose-200 bg-rose-50 text-[12px] text-rose-700">
-                            <AlertCircle className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-2 px-2 py-1 rounded border border-rose-200 bg-rose-50 text-[13px] text-rose-700">
+                            <FiAlertCircle className="w-3.5 h-3.5" />
                             Not connected
                         </span>
                     ) : (
                         <>
                             <span
-                                className={`inline-flex items-center gap-2 px-2 py-1 rounded border text-[12px] font-medium ${meta.bg} ${meta.border} ${meta.text}`}
+                                className={`inline-flex items-center gap-2 px-2 py-1 rounded border text-[13px] font-medium ${meta.bg} ${meta.border} ${meta.text}`}
                             >
                                 <span className={`w-2 h-2 rounded-full ${meta.dot}`} />
                                 {meta.label}
                             </span>
                             {showAccount && (
-                                <span className="text-[12px] text-slate-600 truncate">
+                                <span className="text-[13px] text-slate-600 truncate">
                                     <span className="font-medium text-slate-800">{account.displayName}</span>
                                     <span className="text-slate-400 mx-1">·</span>
                                     <span className="font-mono">{account.phoneNumber}</span>
@@ -231,26 +231,26 @@ function WhatsAppTopbarContent() {
                             aria-label="WhatsApp notifications"
                             className="relative inline-flex items-center justify-center px-3 py-3 rounded border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition"
                         >
-                            <Bell className="w-4 h-4" />
+                            <FiBell className="w-4 h-4" />
                             {unread > 0 && (
-                                <span className="ml-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[12px] font-semibold flex items-center justify-center">
+                                <span className="ml-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-rose-500 text-white text-[13px] font-semibold flex items-center justify-center">
                                     {unread > 9 ? '9+' : unread}
                                 </span>
                             )}
                         </button>
                         {notifOpen && (
-                            <div className="absolute right-0 mt-1 w-72 sm:w-80 bg-white border border-slate-200 rounded shadow-lg z-40">
-                                <div className="px-2 py-2 border-b border-slate-100 flex items-center justify-between">
+                            <div className="absolute right-0 mt-1 w-72 sm:w-80 bg-white border border-slate-200 rounded shadow-lg z-40 p-2">
+                                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                                     <span className="text-[13px] font-medium text-slate-800">
                                         Notifications
                                     </span>
                                     {unread > 0 && (
-                                        <span className="text-[12px] text-slate-500">{unread} unread</span>
+                                        <span className="text-[13px] text-slate-500">{unread} unread</span>
                                     )}
                                 </div>
-                                <div className="max-h-72 overflow-y-auto">
+                                <div className="max-h-72 overflow-y-auto -mx-2">
                                     {notifications.length === 0 ? (
-                                        <div className="px-2 py-4 text-center text-[12px] text-slate-500">
+                                        <div className="px-2 py-4 text-center text-[13px] text-slate-500">
                                             No notifications
                                         </div>
                                     ) : (
@@ -262,20 +262,20 @@ function WhatsAppTopbarContent() {
                                                 <p className="text-[13px] font-medium text-slate-800 truncate">
                                                     {n.title}
                                                 </p>
-                                                <p className="text-[12px] text-slate-500 truncate">
+                                                <p className="text-[13px] text-slate-500 truncate">
                                                     {n.detail}
                                                 </p>
-                                                <p className="text-[12px] text-slate-400">
+                                                <p className="text-[13px] text-slate-400">
                                                     {formatRelative(n.at)}
                                                 </p>
                                             </div>
                                         ))
                                     )}
                                 </div>
-                                <div className="px-2 py-2 border-t border-slate-100 text-center">
+                                <div className="pt-2 border-t border-slate-100 text-center">
                                     <Link
                                         href="/admin/whatsapp"
-                                        className="text-[12px] font-medium text-blue-950 hover:underline"
+                                        className="text-[13px] font-medium text-blue-950 hover:underline"
                                     >
                                         View overview
                                     </Link>
@@ -291,17 +291,17 @@ function WhatsAppTopbarContent() {
                             className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition"
                         >
                             Navigate
-                            <ChevronDown className="w-3.5 h-3.5" />
+                            <FiChevronDown className="w-3.5 h-3.5" />
                         </button>
                         {quickOpen && (
-                            <div className="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded shadow-lg z-40 py-1">
+                            <div className="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded shadow-lg z-40 p-2 space-y-1">
                                 {QUICK_LINKS.map((item) => {
                                     const active = pathname === item.href;
                                     return (
                                         <Link
                                             key={item.href}
                                             href={item.href}
-                                            className={`block px-3 py-2 text-[13px] ${active ? 'bg-blue-50 text-blue-950 font-medium' : 'text-slate-700 hover:bg-slate-50'}`}
+                                            className={`block px-2 py-2 rounded text-[13px] ${active ? 'bg-blue-50 text-blue-950 font-medium' : 'text-slate-700 hover:bg-slate-50'}`}
                                         >
                                             {item.label}
                                         </Link>
@@ -317,7 +317,7 @@ function WhatsAppTopbarContent() {
                         aria-label="Open menu"
                         className="sm:hidden inline-flex items-center justify-center px-3 py-3 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition"
                     >
-                        <Menu className="w-4 h-4" />
+                        <FiMenu className="w-4 h-4" />
                     </button>
                 </div>
             </div>
@@ -343,8 +343,8 @@ function WhatsAppTopbar() {
     return (
         <Suspense
             fallback={
-                <div className="px-2 py-2 bg-white border-b border-slate-200 flex items-center">
-                    <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />
+                <div className="p-2 bg-white border-b border-slate-200 flex items-center">
+                    <FiLoader className="w-4 h-4 text-slate-400 animate-spin" />
                 </div>
             }
         >
@@ -360,8 +360,10 @@ export default function WhatsAppLayout({
 }) {
     return (
         <div className="min-h-screen bg-slate-50">
-            <WhatsAppTopbar />
-            <main className="min-h-[calc(100vh-56px)]">{children}</main>
+            <div className="mx-auto w-full max-w-[1700px]">
+                <WhatsAppTopbar />
+                <main className="min-h-[calc(100vh-56px)]">{children}</main>
+            </div>
         </div>
     );
 }

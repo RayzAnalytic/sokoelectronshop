@@ -1,40 +1,35 @@
 'use client';
 
-import {
-    Suspense,
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-} from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { adminApi } from '@/lib/admin-api';
 import {
-    FileText,
-    Bell,
-    Zap,
-    History,
-    Plus,
-    Search,
-    RefreshCw,
-    Loader2,
-    AlertCircle,
-    CheckCircle2,
-    XCircle,
-    Clock,
-    ChevronDown,
-    ChevronRight,
-    Pencil,
-    Archive,
-    Globe,
-    RotateCw,
-    Play,
-    Pause,
-    X,
-    Lock,
-    ShieldAlert,
-    Info,
-} from 'lucide-react';
+    FiFileText,
+    FiBell,
+    FiZap,
+    FiList,
+    FiPlus,
+    FiSearch,
+    FiRefreshCw,
+    FiLoader,
+    FiAlertCircle,
+    FiCheckCircle,
+    FiXCircle,
+    FiClock,
+    FiChevronDown,
+    FiChevronRight,
+    FiEdit2,
+    FiArchive,
+    FiGlobe,
+    FiRotateCw,
+    FiPlay,
+    FiPause,
+    FiX,
+    FiLock,
+    FiShield,
+    FiInfo,
+} from 'react-icons/fi';
+import type { IconType } from 'react-icons';
 
 type Tab = 'templates' | 'notifications' | 'automations' | 'history';
 
@@ -124,112 +119,36 @@ type MessageLog = {
     failureReason: string | null;
 };
 
-const TABS: Array<{ key: Tab; label: string; icon: typeof FileText }> = [
-    { key: 'templates', label: 'Templates', icon: FileText },
-    { key: 'notifications', label: 'Notifications', icon: Bell },
-    { key: 'automations', label: 'Automations', icon: Zap },
-    { key: 'history', label: 'History & logs', icon: History },
+const TABS: Array<{ key: Tab; label: string; icon: IconType }> = [
+    { key: 'templates', label: 'Templates', icon: FiFileText },
+    { key: 'notifications', label: 'Notifications', icon: FiBell },
+    { key: 'automations', label: 'Automations', icon: FiZap },
+    { key: 'history', label: 'History & logs', icon: FiList },
 ];
 
-const CATEGORY_META: Record<
-    TemplateCategory,
-    { label: string; bg: string; text: string; border: string }
-> = {
-    utility: {
-        label: 'Utility',
-        bg: 'bg-blue-50',
-        text: 'text-blue-800',
-        border: 'border-blue-200',
-    },
-    marketing: {
-        label: 'Marketing',
-        bg: 'bg-purple-50',
-        text: 'text-purple-800',
-        border: 'border-purple-200',
-    },
-    authentication: {
-        label: 'Authentication',
-        bg: 'bg-slate-50',
-        text: 'text-slate-700',
-        border: 'border-slate-200',
-    },
+const CATEGORY_META: Record<TemplateCategory, { label: string; bg: string; text: string; border: string }> = {
+    utility: { label: 'Utility', bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
+    marketing: { label: 'Marketing', bg: 'bg-purple-50', text: 'text-purple-800', border: 'border-purple-200' },
+    authentication: { label: 'Authentication', bg: 'bg-slate-50', text: 'text-slate-700', border: 'border-slate-200' },
 };
 
 const TEMPLATE_STATUS_META: Record<
     TemplateStatus,
-    { label: string; bg: string; text: string; border: string; icon: typeof CheckCircle2 }
+    { label: string; bg: string; text: string; border: string; icon: IconType }
 > = {
-    approved: {
-        label: 'Approved',
-        bg: 'bg-emerald-50',
-        text: 'text-emerald-700',
-        border: 'border-emerald-200',
-        icon: CheckCircle2,
-    },
-    pending: {
-        label: 'Pending',
-        bg: 'bg-amber-50',
-        text: 'text-amber-700',
-        border: 'border-amber-200',
-        icon: Clock,
-    },
-    rejected: {
-        label: 'Rejected',
-        bg: 'bg-rose-50',
-        text: 'text-rose-700',
-        border: 'border-rose-200',
-        icon: XCircle,
-    },
-    disabled: {
-        label: 'Disabled',
-        bg: 'bg-slate-50',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-        icon: Lock,
-    },
-    draft: {
-        label: 'Draft',
-        bg: 'bg-slate-50',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-        icon: Pencil,
-    },
+    approved: { label: 'Approved', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', icon: FiCheckCircle },
+    pending: { label: 'Pending', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', icon: FiClock },
+    rejected: { label: 'Rejected', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200', icon: FiXCircle },
+    disabled: { label: 'Disabled', bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200', icon: FiLock },
+    draft: { label: 'Draft', bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200', icon: FiEdit2 },
 };
 
-const LOG_STATUS_META: Record<
-    MessageLogStatus,
-    { label: string; bg: string; text: string; border: string }
-> = {
-    accepted: {
-        label: 'Accepted',
-        bg: 'bg-slate-50',
-        text: 'text-slate-600',
-        border: 'border-slate-200',
-    },
-    sent: {
-        label: 'Sent',
-        bg: 'bg-blue-50',
-        text: 'text-blue-800',
-        border: 'border-blue-200',
-    },
-    delivered: {
-        label: 'Delivered',
-        bg: 'bg-emerald-50',
-        text: 'text-emerald-700',
-        border: 'border-emerald-200',
-    },
-    read: {
-        label: 'Read',
-        bg: 'bg-indigo-50',
-        text: 'text-indigo-700',
-        border: 'border-indigo-200',
-    },
-    failed: {
-        label: 'Failed',
-        bg: 'bg-rose-50',
-        text: 'text-rose-700',
-        border: 'border-rose-200',
-    },
+const LOG_STATUS_META: Record<MessageLogStatus, { label: string; bg: string; text: string; border: string }> = {
+    accepted: { label: 'Accepted', bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200' },
+    sent: { label: 'Sent', bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
+    delivered: { label: 'Delivered', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
+    read: { label: 'Read', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
+    failed: { label: 'Failed', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
 };
 
 function formatRelative(iso: string | null): string {
@@ -250,20 +169,13 @@ function formatRelative(iso: string | null): string {
 function formatDateTime(iso: string): string {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString([], {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function CategoryPill({ category }: { category: TemplateCategory }) {
     const m = CATEGORY_META[category] ?? CATEGORY_META.utility;
     return (
-        <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium ${m.bg} ${m.border} ${m.text}`}
-        >
+        <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[13px] font-medium ${m.bg} ${m.border} ${m.text}`}>
             {m.label}
         </span>
     );
@@ -273,10 +185,8 @@ function StatusPill({ status }: { status: TemplateStatus }) {
     const m = TEMPLATE_STATUS_META[status] ?? TEMPLATE_STATUS_META.draft;
     const Icon = m.icon;
     return (
-        <span
-            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium ${m.bg} ${m.border} ${m.text}`}
-        >
-            <Icon className="w-2.5 h-2.5" />
+        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[13px] font-medium ${m.bg} ${m.border} ${m.text}`}>
+            <Icon className="w-3 h-3" />
             {m.label}
         </span>
     );
@@ -285,9 +195,7 @@ function StatusPill({ status }: { status: TemplateStatus }) {
 function LogStatusPill({ status }: { status: MessageLogStatus }) {
     const m = LOG_STATUS_META[status] ?? LOG_STATUS_META.accepted;
     return (
-        <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium ${m.bg} ${m.border} ${m.text}`}
-        >
+        <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[13px] font-medium ${m.bg} ${m.border} ${m.text}`}>
             {m.label}
         </span>
     );
@@ -299,19 +207,19 @@ function SectionHeader({
     description,
     action,
 }: {
-    icon: typeof FileText;
+    icon: IconType;
     title: string;
     description: string;
     action?: React.ReactNode;
 }) {
     return (
         <div className="flex items-start gap-2 mb-2">
-            <div className="w-7 h-7 rounded bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
-                <Icon className="w-3.5 h-3.5" />
+            <div className="w-8 h-8 rounded bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+                <Icon className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
                 <h2 className="text-[13px] font-semibold text-slate-900">{title}</h2>
-                <p className="text-[11px] text-slate-500">{description}</p>
+                <p className="text-[13px] text-slate-500">{description}</p>
             </div>
             {action}
         </div>
@@ -337,44 +245,35 @@ function TemplateDetailDrawer({
     return (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex justify-end">
             <div className="w-full max-w-md bg-white h-full shadow-lg flex flex-col">
-                <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                        <FileText className="w-4 h-4 text-slate-500 shrink-0" />
-                        <span className="text-[13px] font-semibold text-slate-900 truncate">
-                            {template.name}
-                        </span>
+                <div className="flex items-center justify-between p-2 border-b border-slate-100">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <FiFileText className="w-4 h-4 text-slate-500 shrink-0" />
+                        <span className="text-[13px] font-semibold text-slate-900 truncate">{template.name}</span>
                     </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="text-slate-500 hover:text-slate-900"
-                    >
-                        <X className="w-4 h-4" />
+                    <button type="button" onClick={onClose} className="p-2 rounded text-slate-500 hover:bg-slate-100">
+                        <FiX className="w-4 h-4" />
                     </button>
                 </div>
-                <div className="flex-1 overflow-y-auto p-3 space-y-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex-1 overflow-y-auto p-2 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <CategoryPill category={template.category} />
                         <StatusPill status={template.status} />
-                        <span className="inline-flex items-center gap-1 text-[10px] text-slate-500">
-                            <Globe className="w-3 h-3" />
+                        <span className="inline-flex items-center gap-1 text-[13px] text-slate-500">
+                            <FiGlobe className="w-3.5 h-3.5" />
                             {template.language}
                         </span>
-                        <span className="text-[10px] text-slate-400">
-                            Updated {formatRelative(template.updatedAt)}
-                        </span>
+                        <span className="text-[13px] text-slate-400">Updated {formatRelative(template.updatedAt)}</span>
                     </div>
 
                     {template.metaTemplateId && (
-                        <div className="text-[11px] text-slate-500">
-                            Meta ID:{' '}
-                            <span className="font-mono">{template.metaTemplateId}</span>
+                        <div className="text-[13px] text-slate-500">
+                            Meta ID: <span className="font-mono">{template.metaTemplateId}</span>
                         </div>
                     )}
 
                     {template.status === 'rejected' && template.rejectionReason && (
-                        <div className="bg-rose-50 border border-rose-200 rounded px-2.5 py-1.5 text-[11px] text-rose-700 flex items-start gap-1.5">
-                            <AlertCircle className="w-3 h-3 mt-0.5 shrink-0" />
+                        <div className="bg-rose-50 border border-rose-200 rounded p-2 text-[13px] text-rose-700 flex items-start gap-2">
+                            <FiAlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                             <div>
                                 <p className="font-medium">Rejected by Meta</p>
                                 <p>{template.rejectionReason}</p>
@@ -383,68 +282,51 @@ function TemplateDetailDrawer({
                     )}
 
                     <div>
-                        <p className="text-[11px] font-medium text-slate-700 mb-1">
-                            Preview
-                        </p>
-                        <div className="bg-slate-50 border border-slate-200 rounded p-2 text-[12px] text-slate-700 whitespace-pre-wrap break-words">
+                        <p className="text-[13px] font-medium text-slate-700 mb-1">Preview</p>
+                        <div className="bg-slate-50 border border-slate-200 rounded p-2 text-[13px] text-slate-700 whitespace-pre-wrap break-words">
                             {template.headerType !== 'none' && (
-                                <div className="text-[10px] text-slate-500 mb-1 uppercase">
-                                    Header · {template.headerType}
-                                </div>
+                                <div className="text-[13px] text-slate-500 mb-1 uppercase">Header · {template.headerType}</div>
                             )}
                             {template.bodyPreview}
                             {template.footer && (
-                                <div className="text-[10px] text-slate-500 mt-1 border-t border-slate-200 pt-1">
-                                    {template.footer}
-                                </div>
+                                <div className="text-[13px] text-slate-500 mt-1 border-t border-slate-200 pt-1">{template.footer}</div>
                             )}
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5">
-                        <div className="bg-slate-50 rounded px-2 py-1.5">
-                            <p className="text-[10px] text-slate-500">Variables</p>
-                            <p className="text-[13px] font-semibold text-slate-900">
-                                {template.variableCount}
-                            </p>
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="bg-slate-50 rounded p-2">
+                            <p className="text-[13px] text-slate-500">Variables</p>
+                            <p className="text-[15px] font-semibold text-slate-900">{template.variableCount}</p>
                         </div>
-                        <div className="bg-slate-50 rounded px-2 py-1.5">
-                            <p className="text-[10px] text-slate-500">Buttons</p>
-                            <p className="text-[13px] font-semibold text-slate-900">
-                                {template.buttonCount}
-                            </p>
+                        <div className="bg-slate-50 rounded p-2">
+                            <p className="text-[13px] text-slate-500">Buttons</p>
+                            <p className="text-[15px] font-semibold text-slate-900">{template.buttonCount}</p>
                         </div>
                     </div>
 
-                    <div className="bg-blue-50 border border-blue-200 rounded px-2.5 py-1.5 text-[11px] text-blue-800 flex items-start gap-1.5">
-                        <Info className="w-3 h-3 mt-0.5 shrink-0" />
-                        <span>
-                            Approval and current status are managed by Meta. Refresh to
-                            synchronise the latest status.
-                        </span>
+                    <div className="bg-blue-50 border border-blue-200 rounded p-2 text-[13px] text-blue-800 flex items-start gap-2">
+                        <FiInfo className="w-4 h-4 mt-0.5 shrink-0" />
+                        <span>Approval and current status are managed by Meta. Refresh to synchronise the latest status.</span>
                     </div>
                 </div>
-                <div className="border-t border-slate-100 p-2 flex items-center gap-1.5">
+                <div className="border-t border-slate-100 p-2 flex items-center gap-2">
                     <button
                         type="button"
                         onClick={onSync}
                         disabled={syncing}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-slate-200 text-[11px] text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white border border-slate-200 text-[13px] text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     >
-                        {syncing ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                            <RotateCw className="w-3 h-3" />
-                        )}
+                        {syncing ? <FiLoader className="w-4 h-4 animate-spin" /> : <FiRotateCw className="w-4 h-4" />}
                         Sync status
                     </button>
                     <button
                         type="button"
                         disabled
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-slate-200 text-[11px] text-slate-400 cursor-not-allowed"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white border border-slate-200 text-[13px] text-slate-400 cursor-not-allowed"
                         title="Editing eligible templates is handled server-side"
                     >
-                        <Pencil className="w-3 h-3" />
+                        <FiEdit2 className="w-4 h-4" />
                         Edit
                     </button>
                     <span className="flex-1" />
@@ -452,13 +334,9 @@ function TemplateDetailDrawer({
                         type="button"
                         onClick={onDisable}
                         disabled={disabling || template.status === 'disabled'}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white border border-rose-200 text-[11px] text-rose-700 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded bg-white border border-rose-200 text-[13px] text-rose-700 hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        {disabling ? (
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                            <Archive className="w-3 h-3" />
-                        )}
+                        {disabling ? <FiLoader className="w-4 h-4 animate-spin" /> : <FiArchive className="w-4 h-4" />}
                         Disable
                     </button>
                 </div>
@@ -481,52 +359,34 @@ function NotificationRow({
     busy: boolean;
 }) {
     const [open, setOpen] = useState(false);
-    const resultIcon =
-        config.lastResult === 'success'
-            ? CheckCircle2
-            : config.lastResult === 'failed'
-                ? XCircle
-                : Clock;
+    const ResultIcon =
+        config.lastResult === 'success' ? FiCheckCircle : config.lastResult === 'failed' ? FiXCircle : FiClock;
     const resultColor =
-        config.lastResult === 'success'
-            ? 'text-emerald-500'
-            : config.lastResult === 'failed'
-                ? 'text-rose-500'
-                : 'text-slate-400';
-    const ResultIcon = resultIcon;
-
-    const eligibleTemplates = templates.filter(
-        (t) => t.status === 'approved' || t.id === config.templateId,
-    );
+        config.lastResult === 'success' ? 'text-emerald-500' : config.lastResult === 'failed' ? 'text-rose-500' : 'text-slate-400';
+    const eligibleTemplates = templates.filter((t) => t.status === 'approved' || t.id === config.templateId);
 
     return (
         <div className="border border-slate-200 rounded bg-white">
-            <div className="flex items-center gap-2 px-3 py-2">
+            <div className="flex items-center gap-2 p-2">
                 <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                        <p className="text-[12px] font-medium text-slate-900 truncate">
-                            {config.label}
-                        </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-[13px] font-medium text-slate-900 truncate">{config.label}</p>
                         {config.requiresConsent && (
-                            <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-1">
+                            <span className="text-[13px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-0.5">
                                 Consent
                             </span>
                         )}
                         {config.requiresVerifiedState && (
-                            <span className="text-[10px] text-blue-800 bg-blue-50 border border-blue-200 rounded px-1">
+                            <span className="text-[13px] text-blue-800 bg-blue-50 border border-blue-200 rounded px-2 py-0.5">
                                 Verified state
                             </span>
                         )}
                     </div>
-                    <p className="text-[11px] text-slate-500 truncate">
-                        {config.description}
-                    </p>
+                    <p className="text-[13px] text-slate-500 truncate">{config.description}</p>
                 </div>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-slate-500">
-                    <ResultIcon className={`w-3 h-3 ${resultColor}`} />
-                    {config.lastExecutedAt
-                        ? formatRelative(config.lastExecutedAt)
-                        : 'Never run'}
+                <span className="hidden sm:inline-flex items-center gap-1 text-[13px] text-slate-500">
+                    <ResultIcon className={`w-3.5 h-3.5 ${resultColor}`} />
+                    {config.lastExecutedAt ? formatRelative(config.lastExecutedAt) : 'Never run'}
                 </span>
                 <button
                     type="button"
@@ -543,29 +403,21 @@ function NotificationRow({
                 <button
                     type="button"
                     onClick={() => setOpen((o) => !o)}
-                    className="p-1 rounded text-slate-500 hover:bg-slate-100"
+                    className="p-2 rounded text-slate-500 hover:bg-slate-100"
                 >
-                    {open ? (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                    ) : (
-                        <ChevronRight className="w-3.5 h-3.5" />
-                    )}
+                    {open ? <FiChevronDown className="w-4 h-4" /> : <FiChevronRight className="w-4 h-4" />}
                 </button>
             </div>
 
             {open && (
-                <div className="border-t border-slate-100 px-3 py-2 space-y-2 bg-slate-50">
+                <div className="border-t border-slate-100 p-2 space-y-2 bg-slate-50">
                     <div>
-                        <label className="block text-[11px] font-medium text-slate-700 mb-1">
-                            Template
-                        </label>
+                        <label className="block text-[13px] font-medium text-slate-700 mb-1">Template</label>
                         <select
                             value={config.templateId ?? ''}
-                            onChange={(e) =>
-                                onSelectTemplate(e.target.value || null)
-                            }
+                            onChange={(e) => onSelectTemplate(e.target.value || null)}
                             disabled={busy}
-                            className="w-full bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40 disabled:opacity-50"
+                            className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40 disabled:opacity-50"
                         >
                             <option value="">Select a template…</option>
                             {eligibleTemplates.map((t) => (
@@ -575,14 +427,13 @@ function NotificationRow({
                             ))}
                         </select>
                         {eligibleTemplates.length === 0 && (
-                            <p className="text-[10px] text-rose-600 mt-1">
-                                No approved templates available. Create and get
-                                approval first.
+                            <p className="text-[13px] text-rose-600 mt-1">
+                                No approved templates available. Create and get approval first.
                             </p>
                         )}
                     </div>
                     {config.failureDetail && (
-                        <div className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1.5">
+                        <div className="text-[13px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1.5">
                             {config.failureDetail}
                         </div>
                     )}
@@ -612,21 +463,15 @@ function WhatsAppMessagesPageContent() {
     const [templatesLoading, setTemplatesLoading] = useState(true);
     const [templatesError, setTemplatesError] = useState('');
     const [templateSearch, setTemplateSearch] = useState('');
-    const [templateFilter, setTemplateFilter] = useState<
-        'all' | TemplateCategory
-    >('all');
+    const [templateFilter, setTemplateFilter] = useState<'all' | TemplateCategory>('all');
     const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
     const [syncingTemplateId, setSyncingTemplateId] = useState<string | null>(null);
-    const [disablingTemplateId, setDisablingTemplateId] = useState<string | null>(
-        null,
-    );
+    const [disablingTemplateId, setDisablingTemplateId] = useState<string | null>(null);
 
     const [notifications, setNotifications] = useState<NotificationConfig[]>([]);
     const [notificationsLoading, setNotificationsLoading] = useState(true);
     const [notificationsError, setNotificationsError] = useState('');
-    const [busyNotificationId, setBusyNotificationId] = useState<string | null>(
-        null,
-    );
+    const [busyNotificationId, setBusyNotificationId] = useState<string | null>(null);
 
     const [workflows, setWorkflows] = useState<Workflow[]>([]);
     const [workflowsLoading, setWorkflowsLoading] = useState(true);
@@ -746,10 +591,7 @@ function WhatsAppMessagesPageContent() {
         return templates.filter((t) => {
             if (templateFilter !== 'all' && t.category !== templateFilter) return false;
             if (!q) return true;
-            return (
-                t.name.toLowerCase().includes(q) ||
-                t.bodyPreview.toLowerCase().includes(q)
-            );
+            return t.name.toLowerCase().includes(q) || t.bodyPreview.toLowerCase().includes(q);
         });
     }, [templates, templateSearch, templateFilter]);
 
@@ -791,9 +633,7 @@ function WhatsAppMessagesPageContent() {
         setNotificationsError('');
         setBusyNotificationId(id);
         try {
-            await adminApi.whatsapp.notificationConfigs.update(id, {
-                enabled: !target.enabled,
-            });
+            await adminApi.whatsapp.notificationConfigs.update(id, { enabled: !target.enabled });
             await loadNotifications(true);
         } catch {
             setNotificationsError('Could not update notification status.');
@@ -802,16 +642,11 @@ function WhatsAppMessagesPageContent() {
         }
     };
 
-    const handleSelectNotificationTemplate = async (
-        id: string,
-        templateId: string | null,
-    ) => {
+    const handleSelectNotificationTemplate = async (id: string, templateId: string | null) => {
         setNotificationsError('');
         setBusyNotificationId(id);
         try {
-            await adminApi.whatsapp.notificationConfigs.update(id, {
-                template_id: templateId,
-            });
+            await adminApi.whatsapp.notificationConfigs.update(id, { template_id: templateId });
             await loadNotifications(true);
         } catch {
             setNotificationsError('Could not update notification template.');
@@ -826,9 +661,7 @@ function WhatsAppMessagesPageContent() {
         setWorkflowsError('');
         setBusyWorkflowId(id);
         try {
-            await adminApi.whatsapp.workflows.update(id, {
-                enabled: !target.enabled,
-            });
+            await adminApi.whatsapp.workflows.update(id, { enabled: !target.enabled });
             await loadWorkflows(true);
         } catch {
             setWorkflowsError('Could not update workflow status.');
@@ -839,13 +672,11 @@ function WhatsAppMessagesPageContent() {
 
     return (
         <div className="min-h-screen bg-slate-50">
-            <div className="px-3 sm:px-4 lg:px-5 py-3 space-y-3">
+            <div className="mx-auto w-full max-w-[1700px] p-2 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="min-w-0">
-                        <h1 className="text-[15px] font-semibold text-slate-900">
-                            Messages & Automation
-                        </h1>
-                        <p className="text-[12px] text-slate-500">
+                        <h1 className="text-[15px] font-semibold text-slate-900">Messages & Automation</h1>
+                        <p className="text-[13px] text-slate-500">
                             Templates, transactional notifications and automated workflows.
                         </p>
                     </div>
@@ -858,14 +689,14 @@ function WhatsAppMessagesPageContent() {
                             else if (tab === 'automations') void loadWorkflows(true);
                             else void loadLogs(true);
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded border border-slate-200 bg-white text-[12px] text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-950/20 transition"
+                        className="inline-flex items-center gap-2 px-3 py-2 rounded border border-slate-200 bg-white text-[13px] text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-950/20 transition"
                     >
-                        <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
+                        <FiRefreshCw className="w-4 h-4 text-slate-500" />
                         Refresh
                     </button>
                 </div>
 
-                <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto">
+                <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto">
                     {TABS.map((t) => {
                         const Icon = t.icon;
                         const active = tab === t.key;
@@ -874,9 +705,9 @@ function WhatsAppMessagesPageContent() {
                                 key={t.key}
                                 type="button"
                                 onClick={() => setTab(t.key)}
-                                className={`inline-flex items-center gap-1.5 px-3 py-2 text-[12px] border-b-2 -mb-px transition whitespace-nowrap ${active ? 'border-blue-950 text-blue-950 font-medium' : 'border-transparent text-slate-600 hover:text-slate-900'}`}
+                                className={`inline-flex items-center gap-2 px-3 py-2 text-[13px] border-b-2 -mb-px transition whitespace-nowrap ${active ? 'border-blue-950 text-blue-950 font-medium' : 'border-transparent text-slate-600 hover:text-slate-900'}`}
                             >
-                                <Icon className="w-3.5 h-3.5" />
+                                <Icon className="w-4 h-4" />
                                 {t.label}
                             </button>
                         );
@@ -886,67 +717,62 @@ function WhatsAppMessagesPageContent() {
                 {tab === 'templates' && (
                     <div className="space-y-2">
                         <SectionHeader
-                            icon={FileText}
+                            icon={FiFileText}
                             title="Message templates"
                             description="Manage WhatsApp message templates and their Meta approval status."
                             action={
                                 <button
                                     type="button"
                                     disabled
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-blue-950 text-white text-[11px] font-medium opacity-60 cursor-not-allowed"
+                                    className="inline-flex items-center gap-1 px-3 py-2 rounded bg-blue-950 text-white text-[13px] font-medium opacity-60 cursor-not-allowed"
                                     title="Template creation is handled via Analytics & Settings"
                                 >
-                                    <Plus className="w-3 h-3" />
+                                    <FiPlus className="w-4 h-4" />
                                     New template
                                 </button>
                             }
                         />
 
                         <div className="bg-white border border-slate-200 rounded">
-                            <div className="p-2 border-b border-slate-100 flex flex-wrap items-center gap-1.5">
-                                <div className="relative flex-1 min-w-[160px]">
-                                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                            <div className="p-2 border-b border-slate-100 flex flex-wrap items-center gap-2">
+                                <div className="relative flex-1 min-w-[200px]">
+                                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                     <input
                                         type="text"
                                         value={templateSearch}
                                         onChange={(e) => setTemplateSearch(e.target.value)}
                                         placeholder="Search templates…"
-                                        className="w-full bg-white border border-slate-200 rounded pl-8 pr-3 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                                        className="w-full bg-white border border-slate-200 rounded pl-10 pr-3 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                                     />
                                 </div>
                                 <div className="flex items-center gap-1">
-                                    {(['all', 'utility', 'marketing', 'authentication'] as const).map(
-                                        (k) => (
-                                            <button
-                                                key={k}
-                                                type="button"
-                                                onClick={() => setTemplateFilter(k)}
-                                                className={`inline-flex items-center px-2 py-1 rounded text-[11px] transition ${templateFilter === k ? 'bg-blue-950 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-                                            >
-                                                {k === 'all' ? 'All' : CATEGORY_META[k].label}
-                                            </button>
-                                        ),
-                                    )}
+                                    {(['all', 'utility', 'marketing', 'authentication'] as const).map((k) => (
+                                        <button
+                                            key={k}
+                                            type="button"
+                                            onClick={() => setTemplateFilter(k)}
+                                            className={`inline-flex items-center px-3 py-2 rounded text-[13px] transition ${templateFilter === k ? 'bg-blue-950 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                                        >
+                                            {k === 'all' ? 'All' : CATEGORY_META[k].label}
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
 
                             {templatesLoading ? (
-                                <div className="p-2 space-y-1.5">
+                                <div className="p-2 space-y-2">
                                     {Array.from({ length: 4 }).map((_, i) => (
-                                        <div
-                                            key={i}
-                                            className="h-12 bg-slate-50 rounded animate-pulse"
-                                        />
+                                        <div key={i} className="h-14 bg-slate-50 rounded animate-pulse" />
                                     ))}
                                 </div>
                             ) : templatesError ? (
-                                <div className="p-3 text-[12px] text-rose-600 flex items-center gap-1.5">
-                                    <AlertCircle className="w-3.5 h-3.5" />
+                                <div className="p-2 text-[13px] text-rose-600 flex items-center gap-2">
+                                    <FiAlertCircle className="w-4 h-4" />
                                     {templatesError}
                                 </div>
                             ) : filteredTemplates.length === 0 ? (
-                                <div className="py-8 text-center text-[12px] text-slate-500">
-                                    <FileText className="w-5 h-5 mx-auto text-slate-300 mb-1" />
+                                <div className="py-8 text-center text-[13px] text-slate-500">
+                                    <FiFileText className="w-5 h-5 mx-auto text-slate-300 mb-1" />
                                     No templates match this filter.
                                 </div>
                             ) : (
@@ -956,40 +782,29 @@ function WhatsAppMessagesPageContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => setSelectedTemplate(t)}
-                                                className="w-full text-left px-3 py-2 hover:bg-slate-50"
+                                                className="w-full text-left p-2 hover:bg-slate-50"
                                             >
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="text-[12px] font-medium text-slate-900 truncate">
-                                                        {t.name}
-                                                    </span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[13px] font-medium text-slate-900 truncate">{t.name}</span>
                                                     <CategoryPill category={t.category} />
                                                     <StatusPill status={t.status} />
                                                     <span className="flex-1" />
-                                                    <span className="text-[10px] text-slate-400 shrink-0 hidden sm:inline">
+                                                    <span className="text-[13px] text-slate-400 shrink-0 hidden sm:inline">
                                                         {formatRelative(t.updatedAt)}
                                                     </span>
-                                                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                                    <FiChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                                                 </div>
-                                                <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                                                    {t.bodyPreview}
-                                                </p>
-                                                <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+                                                <p className="text-[13px] text-slate-500 truncate mt-0.5">{t.bodyPreview}</p>
+                                                <div className="flex items-center gap-2 text-[13px] text-slate-500 mt-0.5">
                                                     <span className="inline-flex items-center gap-1">
-                                                        <Globe className="w-2.5 h-2.5" />
+                                                        <FiGlobe className="w-3.5 h-3.5" />
                                                         {t.language}
                                                     </span>
-                                                    {t.variableCount > 0 && (
-                                                        <span>{t.variableCount} var</span>
+                                                    {t.variableCount > 0 && <span>{t.variableCount} var</span>}
+                                                    {t.buttonCount > 0 && <span>{t.buttonCount} btns</span>}
+                                                    {t.status === 'rejected' && t.rejectionReason && (
+                                                        <span className="text-rose-600 truncate">{t.rejectionReason}</span>
                                                     )}
-                                                    {t.buttonCount > 0 && (
-                                                        <span>{t.buttonCount} btns</span>
-                                                    )}
-                                                    {t.status === 'rejected' &&
-                                                        t.rejectionReason && (
-                                                            <span className="text-rose-600 truncate">
-                                                                {t.rejectionReason}
-                                                            </span>
-                                                        )}
                                                 </div>
                                             </button>
                                         </li>
@@ -997,66 +812,51 @@ function WhatsAppMessagesPageContent() {
                                 </ul>
                             )}
                         </div>
-
-                        <div className="bg-blue-50 border border-blue-200 rounded px-2.5 py-1.5 text-[11px] text-blue-800 flex items-start gap-1.5">
-                            <Info className="w-3 h-3 mt-0.5 shrink-0" />
-                            <span>
-                                Template approval status is controlled by Meta. Newly
-                                created templates remain pending until Meta confirms
-                                approval.
-                            </span>
-                        </div>
                     </div>
                 )}
 
                 {tab === 'notifications' && (
                     <div className="space-y-2">
                         <SectionHeader
-                            icon={Bell}
+                            icon={FiBell}
                             title="Transactional notifications"
                             description="Automatically send approved templates on verified e-commerce events."
                         />
                         {notificationsError && (
-                            <div className="bg-rose-50 border border-rose-200 rounded px-3 py-2 text-[12px] text-rose-700 flex items-center gap-1.5">
-                                <AlertCircle className="w-3.5 h-3.5" />
+                            <div className="bg-rose-50 border border-rose-200 rounded p-2 text-[13px] text-rose-700 flex items-center gap-2">
+                                <FiAlertCircle className="w-4 h-4" />
                                 {notificationsError}
                             </div>
                         )}
                         {notificationsLoading ? (
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                                 {Array.from({ length: 4 }).map((_, i) => (
-                                    <div
-                                        key={i}
-                                        className="h-14 bg-white border border-slate-200 rounded animate-pulse"
-                                    />
+                                    <div key={i} className="h-14 bg-white border border-slate-200 rounded animate-pulse" />
                                 ))}
                             </div>
                         ) : notifications.length === 0 ? (
-                            <div className="bg-white border border-slate-200 rounded p-6 text-center text-[12px] text-slate-500">
+                            <div className="bg-white border border-slate-200 rounded p-6 text-center text-[13px] text-slate-500">
                                 No notification configuration available.
                             </div>
                         ) : (
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                                 {notifications.map((n) => (
                                     <NotificationRow
                                         key={n.id}
                                         config={n}
                                         templates={templates}
                                         onToggle={() => void handleToggleNotification(n.id)}
-                                        onSelectTemplate={(id) =>
-                                            void handleSelectNotificationTemplate(n.id, id)
-                                        }
+                                        onSelectTemplate={(id) => void handleSelectNotificationTemplate(n.id, id)}
                                         busy={busyNotificationId === n.id}
                                     />
                                 ))}
                             </div>
                         )}
-                        <div className="bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5 text-[11px] text-amber-800 flex items-start gap-1.5">
-                            <ShieldAlert className="w-3 h-3 mt-0.5 shrink-0" />
+                        <div className="bg-amber-50 border border-amber-200 rounded p-2 text-[13px] text-amber-800 flex items-start gap-2">
+                            <FiShield className="w-4 h-4 mt-0.5 shrink-0" />
                             <span>
-                                Notifications are only dispatched after verified events from
-                                the Payments and Delivery systems. Marketing messages respect
-                                customer consent.
+                                Notifications are only dispatched after verified events from the Payments and Delivery systems. Marketing
+                                messages respect customer consent.
                             </span>
                         </div>
                     </div>
@@ -1065,99 +865,82 @@ function WhatsAppMessagesPageContent() {
                 {tab === 'automations' && (
                     <div className="space-y-2">
                         <SectionHeader
-                            icon={Zap}
+                            icon={FiZap}
                             title="Automation workflows"
                             description="Configure triggered workflows using supported events and actions."
                             action={
                                 <button
                                     type="button"
                                     disabled
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-blue-950 text-white text-[11px] font-medium opacity-60 cursor-not-allowed"
+                                    className="inline-flex items-center gap-1 px-3 py-2 rounded bg-blue-950 text-white text-[13px] font-medium opacity-60 cursor-not-allowed"
                                     title="Workflow creation is handled via Analytics & Settings"
                                 >
-                                    <Plus className="w-3 h-3" />
+                                    <FiPlus className="w-4 h-4" />
                                     New workflow
                                 </button>
                             }
                         />
                         {workflowsLoading ? (
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                                 {Array.from({ length: 3 }).map((_, i) => (
-                                    <div
-                                        key={i}
-                                        className="h-20 bg-white border border-slate-200 rounded animate-pulse"
-                                    />
+                                    <div key={i} className="h-24 bg-white border border-slate-200 rounded animate-pulse" />
                                 ))}
                             </div>
                         ) : workflowsError ? (
-                            <div className="bg-rose-50 border border-rose-200 rounded px-3 py-2 text-[12px] text-rose-700 flex items-center gap-1.5">
-                                <AlertCircle className="w-3.5 h-3.5" />
+                            <div className="bg-rose-50 border border-rose-200 rounded p-2 text-[13px] text-rose-700 flex items-center gap-2">
+                                <FiAlertCircle className="w-4 h-4" />
                                 {workflowsError}
                             </div>
                         ) : workflows.length === 0 ? (
-                            <div className="bg-white border border-slate-200 rounded p-6 text-center text-[12px] text-slate-500">
-                                <Zap className="w-5 h-5 mx-auto text-slate-300 mb-1" />
+                            <div className="bg-white border border-slate-200 rounded p-6 text-center text-[13px] text-slate-500">
+                                <FiZap className="w-5 h-5 mx-auto text-slate-300 mb-1" />
                                 No automation workflows configured yet.
                             </div>
                         ) : (
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                                 {workflows.map((w) => (
-                                    <div
-                                        key={w.id}
-                                        className="bg-white border border-slate-200 rounded"
-                                    >
-                                        <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100">
+                                    <div key={w.id} className="bg-white border border-slate-200 rounded">
+                                        <div className="flex items-center gap-2 p-2 border-b border-slate-100">
                                             <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-1.5">
-                                                    <p className="text-[12px] font-medium text-slate-900 truncate">
-                                                        {w.name}
-                                                    </p>
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <p className="text-[13px] font-medium text-slate-900 truncate">{w.name}</p>
                                                     <span
-                                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] ${w.enabled ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-600'}`}
+                                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[13px] ${w.enabled ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-50 border-slate-200 text-slate-600'}`}
                                                     >
                                                         {w.enabled ? 'Active' : 'Paused'}
                                                     </span>
                                                 </div>
-                                                <p className="text-[10px] text-slate-500 mt-0.5">
+                                                <p className="text-[13px] text-slate-500 mt-0.5">
                                                     Trigger: {w.triggerLabel} →{' '}
                                                     {w.action === 'send_template'
                                                         ? `Send template${w.templateName ? ` (${w.templateName})` : ''}`
                                                         : 'Route to Inbox'}
-                                                    {w.delaySeconds > 0 &&
-                                                        ` · ${w.delaySeconds}s delay`}
+                                                    {w.delaySeconds > 0 && ` · ${w.delaySeconds}s delay`}
                                                 </p>
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => void handleToggleWorkflow(w.id)}
                                                 disabled={busyWorkflowId === w.id}
-                                                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white text-[11px] text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                                className="inline-flex items-center gap-1 px-3 py-2 rounded border border-slate-200 bg-white text-[13px] text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                                             >
                                                 {busyWorkflowId === w.id ? (
-                                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                                    <FiLoader className="w-4 h-4 animate-spin" />
                                                 ) : w.enabled ? (
-                                                    <Pause className="w-3 h-3" />
+                                                    <FiPause className="w-4 h-4" />
                                                 ) : (
-                                                    <Play className="w-3 h-3" />
+                                                    <FiPlay className="w-4 h-4" />
                                                 )}
                                                 {w.enabled ? 'Pause' : 'Enable'}
                                             </button>
                                         </div>
-                                        <div className="px-3 py-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                                        <div className="p-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[13px]">
                                             <div>
-                                                <p className="text-[10px] text-slate-500">
-                                                    Last run
-                                                </p>
-                                                <p className="text-slate-800">
-                                                    {w.lastRunAt
-                                                        ? formatRelative(w.lastRunAt)
-                                                        : '—'}
-                                                </p>
+                                                <p className="text-[13px] text-slate-500">Last run</p>
+                                                <p className="text-slate-800">{w.lastRunAt ? formatRelative(w.lastRunAt) : '—'}</p>
                                             </div>
                                             <div>
-                                                <p className="text-[10px] text-slate-500">
-                                                    Last result
-                                                </p>
+                                                <p className="text-[13px] text-slate-500">Last result</p>
                                                 <p
                                                     className={
                                                         w.lastRunResult === 'success'
@@ -1171,29 +954,15 @@ function WhatsAppMessagesPageContent() {
                                                 </p>
                                             </div>
                                             <div>
-                                                <p className="text-[10px] text-slate-500">
-                                                    Success
-                                                </p>
-                                                <p className="text-slate-800">
-                                                    {w.successCount}
-                                                </p>
+                                                <p className="text-[13px] text-slate-500">Success</p>
+                                                <p className="text-slate-800">{w.successCount}</p>
                                             </div>
                                             <div>
-                                                <p className="text-[10px] text-slate-500">
-                                                    Failures
-                                                </p>
-                                                <p
-                                                    className={
-                                                        w.failureCount > 0
-                                                            ? 'text-rose-600'
-                                                            : 'text-slate-800'
-                                                    }
-                                                >
-                                                    {w.failureCount}
-                                                </p>
+                                                <p className="text-[13px] text-slate-500">Failures</p>
+                                                <p className={w.failureCount > 0 ? 'text-rose-600' : 'text-slate-800'}>{w.failureCount}</p>
                                             </div>
                                             {w.conditions.length > 0 && (
-                                                <div className="col-span-full text-[10px] text-slate-500">
+                                                <div className="col-span-full text-[13px] text-slate-500">
                                                     Conditions: {w.conditions.join(', ')}
                                                 </div>
                                             )}
@@ -1208,30 +977,26 @@ function WhatsAppMessagesPageContent() {
                 {tab === 'history' && (
                     <div className="space-y-2">
                         <SectionHeader
-                            icon={History}
+                            icon={FiList}
                             title="Message history & logs"
                             description="Every outbound WhatsApp message with its delivery status."
                         />
                         <div className="bg-white border border-slate-200 rounded">
-                            <div className="p-2 border-b border-slate-100 flex flex-wrap items-center gap-1.5">
-                                <div className="relative flex-1 min-w-[160px]">
-                                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                            <div className="p-2 border-b border-slate-100 flex flex-wrap items-center gap-2">
+                                <div className="relative flex-1 min-w-[200px]">
+                                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                     <input
                                         type="text"
                                         value={logSearch}
                                         onChange={(e) => setLogSearch(e.target.value)}
                                         placeholder="Search recipient, order, template…"
-                                        className="w-full bg-white border border-slate-200 rounded pl-8 pr-3 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                                        className="w-full bg-white border border-slate-200 rounded pl-10 pr-3 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                                     />
                                 </div>
                                 <select
                                     value={logStatus}
-                                    onChange={(e) =>
-                                        setLogStatus(
-                                            e.target.value as 'all' | MessageLogStatus,
-                                        )
-                                    }
-                                    className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                                    onChange={(e) => setLogStatus(e.target.value as 'all' | MessageLogStatus)}
+                                    className="bg-white border border-slate-200 rounded px-3 py-2 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                                 >
                                     <option value="all">All status</option>
                                     <option value="accepted">Accepted</option>
@@ -1242,12 +1007,8 @@ function WhatsAppMessagesPageContent() {
                                 </select>
                                 <select
                                     value={logCategory}
-                                    onChange={(e) =>
-                                        setLogCategory(
-                                            e.target.value as 'all' | TemplateCategory,
-                                        )
-                                    }
-                                    className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                                    onChange={(e) => setLogCategory(e.target.value as 'all' | TemplateCategory)}
+                                    className="bg-white border border-slate-200 rounded px-3 py-2 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                                 >
                                     <option value="all">All categories</option>
                                     <option value="utility">Utility</option>
@@ -1258,99 +1019,75 @@ function WhatsAppMessagesPageContent() {
                                     type="date"
                                     value={logDateFrom}
                                     onChange={(e) => setLogDateFrom(e.target.value)}
-                                    className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                                    className="bg-white border border-slate-200 rounded px-3 py-2 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                                 />
                                 <input
                                     type="date"
                                     value={logDateTo}
                                     onChange={(e) => setLogDateTo(e.target.value)}
-                                    className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                                    className="bg-white border border-slate-200 rounded px-3 py-2 text-[13px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                                 />
                             </div>
 
                             {logsLoading ? (
-                                <div className="p-2 space-y-1.5">
+                                <div className="p-2 space-y-2">
                                     {Array.from({ length: 5 }).map((_, i) => (
-                                        <div
-                                            key={i}
-                                            className="h-12 bg-slate-50 rounded animate-pulse"
-                                        />
+                                        <div key={i} className="h-12 bg-slate-50 rounded animate-pulse" />
                                     ))}
                                 </div>
                             ) : logsError ? (
-                                <div className="p-3 text-[12px] text-rose-600 flex items-center gap-1.5">
-                                    <AlertCircle className="w-3.5 h-3.5" />
+                                <div className="p-2 text-[13px] text-rose-600 flex items-center gap-2">
+                                    <FiAlertCircle className="w-4 h-4" />
                                     {logsError}
                                 </div>
                             ) : logs.length === 0 ? (
-                                <div className="py-8 text-center text-[12px] text-slate-500">
-                                    <History className="w-5 h-5 mx-auto text-slate-300 mb-1" />
+                                <div className="py-8 text-center text-[13px] text-slate-500">
+                                    <FiList className="w-5 h-5 mx-auto text-slate-300 mb-1" />
                                     No messages match these filters.
                                 </div>
                             ) : (
                                 <div className="overflow-x-auto">
                                     <table className="w-full">
                                         <thead>
-                                            <tr className="border-b border-slate-100 text-[10px] uppercase text-slate-500">
-                                                <th className="text-left font-medium px-3 py-1.5">
-                                                    Recipient
-                                                </th>
-                                                <th className="text-left font-medium px-3 py-1.5">
-                                                    Template
-                                                </th>
-                                                <th className="text-left font-medium px-3 py-1.5">
-                                                    Category
-                                                </th>
-                                                <th className="text-left font-medium px-3 py-1.5">
-                                                    Order
-                                                </th>
-                                                <th className="text-left font-medium px-3 py-1.5">
-                                                    Sent
-                                                </th>
-                                                <th className="text-left font-medium px-3 py-1.5">
-                                                    Status
-                                                </th>
+                                            <tr className="border-b border-slate-100 text-[13px] uppercase text-slate-500">
+                                                <th className="text-left font-medium px-3 py-2">Recipient</th>
+                                                <th className="text-left font-medium px-3 py-2">Template</th>
+                                                <th className="text-left font-medium px-3 py-2">Category</th>
+                                                <th className="text-left font-medium px-3 py-2">Order</th>
+                                                <th className="text-left font-medium px-3 py-2">Sent</th>
+                                                <th className="text-left font-medium px-3 py-2">Status</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
                                             {logs.map((l) => (
                                                 <tr key={l.id} className="hover:bg-slate-50">
-                                                    <td className="px-3 py-1.5">
-                                                        <div className="text-[12px] text-slate-800 truncate max-w-[180px]">
+                                                    <td className="px-3 py-2">
+                                                        <div className="text-[13px] text-slate-800 truncate max-w-[180px]">
                                                             {l.customerName ?? l.recipient}
                                                         </div>
-                                                        <div className="text-[10px] text-slate-500 font-mono">
-                                                            {l.recipient}
-                                                        </div>
+                                                        <div className="text-[13px] text-slate-500 font-mono">{l.recipient}</div>
                                                     </td>
-                                                    <td className="px-3 py-1.5 text-[12px] text-slate-700 truncate max-w-[160px]">
+                                                    <td className="px-3 py-2 text-[13px] text-slate-700 truncate max-w-[160px]">
                                                         {l.templateName ?? '—'}
                                                     </td>
-                                                    <td className="px-3 py-1.5">
+                                                    <td className="px-3 py-2">
                                                         <CategoryPill category={l.category} />
                                                     </td>
-                                                    <td className="px-3 py-1.5 text-[12px]">
+                                                    <td className="px-3 py-2 text-[13px]">
                                                         {l.orderReference ? (
-                                                            <span className="font-mono text-slate-700">
-                                                                {l.orderReference}
-                                                            </span>
+                                                            <span className="font-mono text-slate-700">{l.orderReference}</span>
                                                         ) : (
-                                                            <span className="text-slate-400">
-                                                                —
-                                                            </span>
+                                                            <span className="text-slate-400">—</span>
                                                         )}
                                                     </td>
-                                                    <td className="px-3 py-1.5 text-[11px] text-slate-600 whitespace-nowrap">
+                                                    <td className="px-3 py-2 text-[13px] text-slate-600 whitespace-nowrap">
                                                         {formatDateTime(l.sentAt)}
                                                     </td>
-                                                    <td className="px-3 py-1.5">
-                                                        <div className="flex items-center gap-1.5">
+                                                    <td className="px-3 py-2">
+                                                        <div className="flex items-center gap-2">
                                                             <LogStatusPill status={l.status} />
                                                             {l.failureReason && (
-                                                                <span
-                                                                    className="text-[10px] text-rose-600 truncate max-w-[140px]"
-                                                                    title={l.failureReason}
-                                                                >
+                                                                <span className="text-[13px] text-rose-600 truncate max-w-[140px]" title={l.failureReason}>
                                                                     {l.failureReason}
                                                                 </span>
                                                             )}
@@ -1370,12 +1107,8 @@ function WhatsAppMessagesPageContent() {
             <TemplateDetailDrawer
                 template={selectedTemplate}
                 onClose={() => setSelectedTemplate(null)}
-                onSync={() =>
-                    selectedTemplate && void handleSyncTemplate(selectedTemplate.id)
-                }
-                onDisable={() =>
-                    selectedTemplate && void handleDisableTemplate(selectedTemplate.id)
-                }
+                onSync={() => selectedTemplate && void handleSyncTemplate(selectedTemplate.id)}
+                onDisable={() => selectedTemplate && void handleDisableTemplate(selectedTemplate.id)}
                 syncing={syncingTemplateId === selectedTemplate?.id}
                 disabling={disablingTemplateId === selectedTemplate?.id}
             />
@@ -1388,7 +1121,7 @@ export default function WhatsAppMessagesPage() {
         <Suspense
             fallback={
                 <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-                    <Loader2 className="w-4 h-4 text-slate-400 animate-spin" />
+                    <FiLoader className="w-5 h-5 text-slate-400 animate-spin" />
                 </div>
             }
         >

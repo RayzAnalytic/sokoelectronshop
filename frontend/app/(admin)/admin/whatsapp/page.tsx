@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { adminApi } from '@/lib/admin-api';
 import { FaWhatsapp } from 'react-icons/fa';
@@ -39,6 +39,7 @@ import {
   FiAlertTriangle,
 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
 type ConnectionState =
   | 'connected'
@@ -195,9 +196,7 @@ function formatRelative(iso: string | null): string {
 }
 
 function DeltaBadge({ current, previous }: { current: number | null; previous: number | null }) {
-  if (current === null || previous === null || previous === 0) {
-    return <span className="text-[13px] text-slate-400">—</span>;
-  }
+  if (current === null || previous === null || previous === 0) return null;
   const pct = ((current - previous) / previous) * 100;
   if (Math.abs(pct) < 0.5) {
     return (
@@ -232,19 +231,19 @@ function KpiCard({
   const formatted = format === 'currency' ? formatCurrency(metric.value) : formatNumber(metric.value);
   return (
     <div className="bg-white border border-slate-200 rounded p-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="w-7 h-7 rounded bg-slate-50 text-slate-600 flex items-center justify-center shrink-0">
-          <Icon className="w-4 h-4" />
+      <div className="flex items-center justify-between gap-1 min-h-[24px]">
+        <div className="w-6 h-6 rounded bg-slate-50 text-slate-600 flex items-center justify-center shrink-0">
+          <Icon className="w-3.5 h-3.5" />
         </div>
-        {metric.available && metric.previous !== null && (
+        {metric.available && metric.previous !== null && metric.previous !== 0 && (
           <DeltaBadge current={metric.value} previous={metric.previous} />
         )}
       </div>
-      <p className="mt-2 text-[13px] text-slate-500 truncate">{label}</p>
-      <p className="text-[18px] font-semibold text-slate-900 leading-tight mt-0.5">
+      <p className="mt-1 text-[13px] text-slate-500 truncate">{label}</p>
+      <p className="text-[16px] font-semibold text-slate-900 leading-tight">
         {metric.available ? formatted : <span className="text-slate-300">—</span>}
       </p>
-      {!metric.available && <p className="text-[13px] text-slate-400 mt-0.5">Not tracked</p>}
+      {!metric.available && <p className="text-[13px] text-slate-400">Not tracked</p>}
     </div>
   );
 }
@@ -361,17 +360,9 @@ function ConnectionPanel({ connection, loading }: { connection: ConnectionSummar
 }
 
 function Chart({ points, loading }: { points: ChartPoint[]; loading: boolean }) {
-  const max = useMemo(() => {
-    let m = 0;
-    for (const p of points) {
-      m = Math.max(m, p.sent, p.incoming);
-    }
-    return m || 1;
-  }, [points]);
-
   if (loading) {
     return (
-      <div className="h-48 flex items-center justify-center text-[13px] text-slate-500">
+      <div className="h-44 flex items-center justify-center text-[13px] text-slate-500">
         <FiLoader className="w-4 h-4 animate-spin mr-2" />
         Loading activity…
       </div>
@@ -379,39 +370,49 @@ function Chart({ points, loading }: { points: ChartPoint[]; loading: boolean }) 
   }
   if (points.length === 0) {
     return (
-      <div className="h-48 flex flex-col items-center justify-center text-[13px] text-slate-500">
+      <div className="h-44 flex flex-col items-center justify-center text-[13px] text-slate-500">
         <BsBarChartFill className="w-5 h-5 text-slate-300 mb-1" />
         No messaging activity in this period.
       </div>
     );
   }
 
+  const data = points.map((p) => ({
+    date: p.date,
+    shortDate: p.date.length >= 10 ? p.date.slice(5) : p.date,
+    sent: p.sent,
+  }));
+
   return (
-    <div>
-      <div className="flex items-center gap-2 flex-wrap mb-2">
-        <span className="inline-flex items-center gap-1 text-[13px] text-slate-600">
-          <span className="w-2 h-2 rounded-sm bg-blue-950" />
-          Messages sent
-        </span>
-      </div>
-      <div className="flex items-end gap-1 h-40">
-        {points.map((p) => (
-          <div
-            key={p.date}
-            className="flex-1 h-full flex items-end"
-            title={`${p.date}\nSent ${p.sent}\nDelivered ${p.delivered}\nRead ${p.read}\nFailed ${p.failed}\nIncoming ${p.incoming}`}
-          >
-            <div
-              className="w-full bg-blue-950 rounded-sm"
-              style={{ height: `${Math.max((p.sent / max) * 100, p.sent > 0 ? 2 : 0)}%` }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-between text-[13px] text-slate-400 mt-1">
-        <span>{points[0]?.date}</span>
-        <span>{points[points.length - 1]?.date}</span>
-      </div>
+    <div className="h-44">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+          <XAxis
+            dataKey="shortDate"
+            tick={{ fontSize: 11, fill: '#94a3b8' }}
+            tickLine={false}
+            axisLine={{ stroke: '#e2e8f0' }}
+            interval="preserveStartEnd"
+            minTickGap={20}
+          />
+          <YAxis
+            tick={{ fontSize: 11, fill: '#94a3b8' }}
+            tickLine={false}
+            axisLine={false}
+            allowDecimals={false}
+          />
+          <Tooltip
+            cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+            contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid #e2e8f0' }}
+            labelStyle={{ color: '#0f172a', fontWeight: 600 }}
+            labelFormatter={(label, payload) => {
+              const full = payload?.[0]?.payload?.date;
+              return full ?? label;
+            }}
+          />
+          <Bar dataKey="sent" fill="#172554" radius={[2, 2, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   );
 }
@@ -532,13 +533,13 @@ function WhatsAppOverviewPage() {
             </Link>
           </div>
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-[92px] bg-white border border-slate-200 rounded animate-pulse" />
+                <div key={i} className="h-[80px] bg-white border border-slate-200 rounded animate-pulse" />
               ))}
             </div>
           ) : messaging ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2">
               <KpiCard label="Sent" icon={FiSend} metric={messaging.sent} />
               <KpiCard label="Delivered" icon={BsCheckAll} metric={messaging.delivered} />
               <KpiCard label="Read" icon={FiEye} metric={messaging.read} />
@@ -570,13 +571,13 @@ function WhatsAppOverviewPage() {
             </Link>
           </div>
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-[92px] bg-white border border-slate-200 rounded animate-pulse" />
+                <div key={i} className="h-[80px] bg-white border border-slate-200 rounded animate-pulse" />
               ))}
             </div>
           ) : customerCommerce ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-2">
               <KpiCard label="New contacts" icon={FiUserPlus} metric={customerCommerce.newContacts} />
               <KpiCard label="Returning" icon={FiUserCheck} metric={customerCommerce.returningCustomers} />
               <KpiCard label="Enquiries" icon={FiHelpCircle} metric={customerCommerce.enquiries} />
@@ -677,17 +678,17 @@ function WhatsAppOverviewPage() {
                 <div className="grid grid-cols-3 gap-2">
                   <div className="bg-slate-50 rounded px-2 py-2">
                     <p className="text-[13px] text-slate-500">Enquiries</p>
-                    <p className="text-[18px] font-semibold text-slate-900">{formatNumber(products.productEnquiries)}</p>
+                    <p className="text-[16px] font-semibold text-slate-900">{formatNumber(products.productEnquiries)}</p>
                   </div>
                   <div className="bg-slate-50 rounded px-2 py-2">
                     <p className="text-[13px] text-slate-500">Sync issues</p>
-                    <p className={`text-[18px] font-semibold ${products.syncIssues > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                    <p className={`text-[16px] font-semibold ${products.syncIssues > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
                       {formatNumber(products.syncIssues)}
                     </p>
                   </div>
                   <div className="bg-slate-50 rounded px-2 py-2">
                     <p className="text-[13px] text-slate-500">WA orders</p>
-                    <p className="text-[18px] font-semibold text-slate-900">{formatNumber(products.whatsappOrders)}</p>
+                    <p className="text-[16px] font-semibold text-slate-900">{formatNumber(products.whatsappOrders)}</p>
                   </div>
                 </div>
 
@@ -770,21 +771,21 @@ function WhatsAppOverviewPage() {
                     <FiZap className="w-3.5 h-3.5" />
                     <span className="text-[13px]">Active</span>
                   </div>
-                  <p className="text-[18px] font-semibold text-slate-900 mt-0.5">{formatNumber(automation.activeAutomations)}</p>
+                  <p className="text-[16px] font-semibold text-slate-900 mt-0.5">{formatNumber(automation.activeAutomations)}</p>
                 </div>
                 <div className="bg-slate-50 rounded px-2 py-2">
                   <div className="flex items-center gap-1 text-slate-500">
                     <FiCheckCircle className="w-3.5 h-3.5" />
                     <span className="text-[13px]">Successful</span>
                   </div>
-                  <p className="text-[18px] font-semibold text-slate-900 mt-0.5">{formatNumber(automation.successfulRuns)}</p>
+                  <p className="text-[16px] font-semibold text-slate-900 mt-0.5">{formatNumber(automation.successfulRuns)}</p>
                 </div>
                 <div className="bg-slate-50 rounded px-2 py-2">
                   <div className="flex items-center gap-1 text-slate-500">
                     <FiXCircle className="w-3.5 h-3.5" />
                     <span className="text-[13px]">Failed</span>
                   </div>
-                  <p className={`text-[18px] font-semibold mt-0.5 ${automation.failedRuns > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
+                  <p className={`text-[16px] font-semibold mt-0.5 ${automation.failedRuns > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
                     {formatNumber(automation.failedRuns)}
                   </p>
                 </div>
@@ -793,14 +794,14 @@ function WhatsAppOverviewPage() {
                     <FiVolume2 className="w-3.5 h-3.5" />
                     <span className="text-[13px]">Scheduled</span>
                   </div>
-                  <p className="text-[18px] font-semibold text-slate-900 mt-0.5">{formatNumber(automation.scheduledCampaigns)}</p>
+                  <p className="text-[16px] font-semibold text-slate-900 mt-0.5">{formatNumber(automation.scheduledCampaigns)}</p>
                 </div>
                 <div className="bg-slate-50 rounded px-2 py-2">
                   <div className="flex items-center gap-1 text-slate-500">
                     <FiAlertCircle className="w-3.5 h-3.5" />
                     <span className="text-[13px]">Needs attention</span>
                   </div>
-                  <p className={`text-[18px] font-semibold mt-0.5 ${automation.campaignsNeedingAttention > 0 ? 'text-amber-600' : 'text-slate-900'}`}>
+                  <p className={`text-[16px] font-semibold mt-0.5 ${automation.campaignsNeedingAttention > 0 ? 'text-amber-600' : 'text-slate-900'}`}>
                     {formatNumber(automation.campaignsNeedingAttention)}
                   </p>
                 </div>
