@@ -31,15 +31,11 @@ import {
 import { FaInstagram, FaFacebook } from 'react-icons/fa';
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
   BarChart,
   Bar,
   PieChart,
   Pie,
   Cell,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   Tooltip,
@@ -567,26 +563,27 @@ function AnalyticsPageInner() {
 
                     <div className="h-56 sm:h-72 w-full pt-1">
                       <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={sessionsTimeline}>
-                          <defs>
-                            <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#172554" stopOpacity={0.3} />
-                              <stop offset="95%" stopColor="#172554" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
+                        <BarChart
+                          data={sessionsTimeline}
+                          margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                          barCategoryGap="15%"
+                        >
                           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                          <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                          <YAxis stroke="#172554" fontSize={13} />
-                          <Tooltip />
-                          <Area
-                            type="monotone"
-                            dataKey={areaMetric}
-                            stroke="#172554"
-                            strokeWidth={2}
-                            fillOpacity={1}
-                            fill="url(#colorMetric)"
+                          <XAxis
+                            dataKey="date"
+                            stroke="#94a3b8"
+                            fontSize={11}
+                            tickLine={false}
+                            interval="preserveStartEnd"
+                            minTickGap={16}
                           />
-                        </AreaChart>
+                          <YAxis stroke="#172554" fontSize={11} tickLine={false} width={36} />
+                          <Tooltip
+                            cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                            contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                          />
+                          <Bar dataKey={areaMetric} fill="#172554" radius={[2, 2, 0, 0]} />
+                        </BarChart>
                       </ResponsiveContainer>
                     </div>
                   </div>
@@ -658,11 +655,25 @@ function AnalyticsPageInner() {
 
                     <div className="h-52 sm:h-60 w-full">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={devicesData} layout="vertical">
+                        <BarChart
+                          data={devicesData}
+                          layout="vertical"
+                          margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        >
                           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                          <XAxis type="number" stroke="#94a3b8" fontSize={13} />
-                          <YAxis dataKey="device" type="category" width={100} stroke="#172554" fontSize={13} />
-                          <Tooltip />
+                          <XAxis type="number" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                          <YAxis
+                            dataKey="device"
+                            type="category"
+                            width={90}
+                            stroke="#172554"
+                            fontSize={11}
+                            tickLine={false}
+                          />
+                          <Tooltip
+                            cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                            contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                          />
                           <Bar dataKey="users" radius={[0, 2, 2, 0]} barSize={20}>
                             {devicesData.map((d, i) => (
                               <Cell key={i} fill={d.fill} />
@@ -740,42 +751,39 @@ function AnalyticsPageInner() {
 
                   <div className="h-44 sm:h-52 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={abandonedTrend}>
+                      <BarChart
+                        data={abandonedTrend}
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        barCategoryGap="15%"
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                        <YAxis stroke="#f43f5e" fontSize={13} />
-                        <Tooltip />
-                        <Line
-                          type="monotone"
+                        <XAxis
+                          dataKey="date"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={16}
+                        />
+                        <YAxis stroke="#f43f5e" fontSize={11} tickLine={false} width={36} />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(244, 63, 94, 0.08)' }}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
+                        <Bar
                           dataKey="carts"
                           name="Abandoned Carts"
-                          stroke="#f43f5e"
-                          strokeWidth={2}
-                          dot={{ r: 3 }}
-                          activeDot={(props: unknown) => {
-                            const { cx, cy, payload } = props as {
-                              cx: number;
-                              cy: number;
-                              payload: { date: string };
-                            };
-                            return (
-                              <circle
-                                cx={cx}
-                                cy={cy}
-                                r={5}
-                                fill="#f43f5e"
-                                stroke="#fff"
-                                strokeWidth={2}
-                                className="cursor-pointer"
-                                onClick={() => {
-                                  setSelectedCartDay(payload.date);
-                                  setCartModalOpen(true);
-                                }}
-                              />
-                            );
+                          fill="#f43f5e"
+                          radius={[2, 2, 0, 0]}
+                          cursor="pointer"
+                          onClick={(data: { date?: string }) => {
+                            if (data?.date) {
+                              setSelectedCartDay(data.date);
+                              setCartModalOpen(true);
+                            }
                           }}
                         />
-                      </LineChart>
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
@@ -820,24 +828,36 @@ function AnalyticsPageInner() {
                   <h3 className="text-[13px] font-semibold text-slate-900">Sales Trend — Gross vs Net</h3>
                   <div className="h-56 sm:h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={sales.trend}>
-                        <defs>
-                          <linearGradient id="fillGross" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#172554" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="#172554" stopOpacity={0} />
-                          </linearGradient>
-                          <linearGradient id="fillNet" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
+                      <BarChart
+                        data={sales.trend}
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        barGap={2}
+                        barCategoryGap="15%"
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                        <YAxis stroke="#172554" fontSize={13} tickFormatter={(v) => `${v / 1000}k`} />
-                        <Tooltip formatter={(v: unknown) => formatKES(Number(v))} />
-                        <Area type="monotone" dataKey="gross" stroke="#172554" strokeWidth={2} fill="url(#fillGross)" />
-                        <Area type="monotone" dataKey="net" stroke="#10b981" strokeWidth={2} fill="url(#fillNet)" />
-                      </AreaChart>
+                        <XAxis
+                          dataKey="date"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={16}
+                        />
+                        <YAxis
+                          stroke="#172554"
+                          fontSize={11}
+                          tickLine={false}
+                          width={40}
+                          tickFormatter={(v) => `${v / 1000}k`}
+                        />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                          formatter={(v: unknown) => formatKES(Number(v))}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
+                        <Bar dataKey="gross" name="Gross" fill="#172554" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="net" name="Net" fill="#10b981" radius={[2, 2, 0, 0]} />
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px] text-slate-600 pt-1">
@@ -927,11 +947,25 @@ function AnalyticsPageInner() {
                   <h3 className="text-[13px] font-semibold text-slate-900">New vs Returning Customers</h3>
                   <div className="h-56 sm:h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={customers.new_vs_returning}>
+                      <BarChart
+                        data={customers.new_vs_returning}
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        barCategoryGap="15%"
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                        <YAxis stroke="#172554" fontSize={13} />
-                        <Tooltip />
+                        <XAxis
+                          dataKey="date"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={16}
+                        />
+                        <YAxis stroke="#172554" fontSize={11} tickLine={false} width={36} />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
                         <Bar dataKey="new" name="New" stackId="a" fill="#172554" />
                         <Bar dataKey="returning" name="Returning" stackId="a" fill="#10b981" radius={[2, 2, 0, 0]} />
                       </BarChart>
@@ -1181,18 +1215,55 @@ function AnalyticsPageInner() {
                   <h3 className="text-[13px] font-semibold text-slate-900">Channel Traffic Trend</h3>
                   <div className="h-52 sm:h-60 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={channels.trend}>
+                      <BarChart
+                        data={channels.trend}
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        barGap={1}
+                        barCategoryGap="10%"
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                        <YAxis stroke="#172554" fontSize={13} />
-                        <Tooltip />
-                        <Line type="monotone" dataKey="website" name="Website" stroke="#172554" strokeWidth={2} dot={{ r: 3 }} />
-                        <Line type="monotone" dataKey="whatsapp" name="WhatsApp" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-                        <Line type="monotone" dataKey="instagram" name="Instagram" stroke="#ec4899" strokeWidth={2} dot={{ r: 3 }} />
-                        <Line type="monotone" dataKey="facebook" name="Facebook" stroke="#0284c7" strokeWidth={2} dot={{ r: 3 }} />
-                        <Line type="monotone" dataKey="tiktok" name="TikTok" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} />
-                      </LineChart>
+                        <XAxis
+                          dataKey="date"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={16}
+                        />
+                        <YAxis stroke="#172554" fontSize={11} tickLine={false} width={36} />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
+                        <Bar dataKey="website" name="Website" fill="#172554" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="whatsapp" name="WhatsApp" fill="#10b981" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="instagram" name="Instagram" fill="#ec4899" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="facebook" name="Facebook" fill="#0284c7" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="tiktok" name="TikTok" fill="#f59e0b" radius={[2, 2, 0, 0]} />
+                      </BarChart>
                     </ResponsiveContainer>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px] text-slate-600 pt-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-blue-950" />
+                      Website
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                      WhatsApp
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-pink-500" />
+                      Instagram
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-sky-600" />
+                      Facebook
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                      TikTok
+                    </span>
                   </div>
                 </div>
 

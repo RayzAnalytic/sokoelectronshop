@@ -24,7 +24,6 @@ import {
   Share2,
   AlertTriangle,
   ArrowUpRight,
-  ArrowDownRight,
   Play,
   Music2,
   Video,
@@ -38,14 +37,12 @@ import { FaFacebook, FaInstagram, FaYoutube } from 'react-icons/fa';
 
 import {
   ResponsiveContainer,
-  ComposedChart,
+  BarChart,
   Bar,
-  Line,
   XAxis,
   YAxis,
   Tooltip,
   CartesianGrid,
-  BarChart,
   PieChart,
   Pie,
   Cell,
@@ -388,7 +385,7 @@ export default function ReportsPage() {
         });
         if (res?.filename) filename = res.filename;
       } catch {
-        // Continue with client download even if export log fails
+        // fall through to client download
       }
       if (format === 'PDF') {
         const win = window.open('', '_blank', 'width=960,height=720');
@@ -470,9 +467,9 @@ export default function ReportsPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16 relative">
       {toastMessage && (
-        <div className="fixed bottom-3 right-3 z-[110] bg-slate-900 text-white px-3 py-2 rounded shadow-lg flex items-center gap-2 text-[13px]">
+        <div className="fixed bottom-3 right-3 left-3 sm:left-auto z-[110] bg-slate-900 text-white px-3 py-2 rounded shadow-lg flex items-center gap-2 text-[13px]">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
+          <span className="flex-1">{toastMessage}</span>
           <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-white">
             <X className="w-3.5 h-3.5" />
           </button>
@@ -483,7 +480,7 @@ export default function ReportsPage() {
         <div className="max-w-[1700px] mx-auto px-2 py-2 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-[15px] font-semibold text-slate-900">Reports</h1>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={handleRefresh}
               disabled={isLoading}
@@ -512,8 +509,8 @@ export default function ReportsPage() {
                         key={opt.id}
                         onClick={() => handleRangePick(opt.id)}
                         className={`w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center justify-between ${dateRange === opt.id
-                            ? 'text-blue-950 font-medium bg-blue-50/40'
-                            : 'text-slate-700'
+                          ? 'text-blue-950 font-medium bg-blue-50/40'
+                          : 'text-slate-700'
                           }`}
                       >
                         <span>{opt.label}</span>
@@ -599,7 +596,7 @@ export default function ReportsPage() {
       </header>
 
       <div className="bg-white border-b border-slate-200 sticky top-[57px] z-40">
-        <div className="max-w-[1700px] mx-auto px-2 flex items-stretch gap-1">
+        <div className="max-w-[1700px] mx-auto px-2 flex items-stretch gap-1 overflow-x-auto">
           {TAB_GROUPS.map((group) => {
             const GroupIcon = group.icon;
             const isGroupActive = group.tabs.includes(activeTab);
@@ -612,8 +609,8 @@ export default function ReportsPage() {
                 <button
                   onClick={() => setOpenTabGroup(isOpen ? null : group.id)}
                   className={`flex items-center gap-1.5 px-2 py-3 text-[13px] font-medium border-b-2 transition whitespace-nowrap ${isGroupActive
-                      ? 'border-blue-950 text-blue-950 bg-blue-50/30'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    ? 'border-blue-950 text-blue-950 bg-blue-50/30'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
                     }`}
                 >
                   <GroupIcon className={`w-3.5 h-3.5 ${isGroupActive ? 'text-blue-950' : 'text-slate-400'}`} />
@@ -662,17 +659,17 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <main className="max-w-[1700px] mx-auto px-0.5 py-2">
+      <main className="max-w-[1700px] mx-auto px-2 py-2">
         {error && !isLoading && (
           <div className="bg-red-50 border border-red-100 rounded p-2 mb-2 flex items-start gap-2 text-[13px]">
             <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <p className="font-medium text-red-700">Couldn&apos;t load this report</p>
-              <p className="text-red-600 mt-0.5">{error}</p>
+              <p className="text-red-600 mt-0.5 break-words">{error}</p>
             </div>
             <button
               onClick={handleRefresh}
-              className="bg-white border border-red-200 hover:bg-red-100 text-red-700 font-medium px-2 py-1 rounded text-[13px]"
+              className="bg-white border border-red-200 hover:bg-red-100 text-red-700 font-medium px-2 py-1 rounded text-[13px] shrink-0"
             >
               Retry
             </button>
@@ -690,11 +687,11 @@ export default function ReportsPage() {
               <div className="space-y-2">
                 <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-[13px] font-semibold text-slate-900">Revenue & Orders Timeline</h3>
                       <p className="text-[13px] text-slate-500">{sales.range_label}</p>
                     </div>
-                    <div className="flex items-center gap-3 text-[13px]">
+                    <div className="flex flex-wrap items-center gap-3 text-[13px]">
                       <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 bg-blue-950 rounded" />
                         <span className="text-slate-600">Revenue</span>
@@ -706,23 +703,38 @@ export default function ReportsPage() {
                     </div>
                   </div>
 
-                  <div className="h-72 w-full">
+                  <div className="h-56 sm:h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={sales.daily}>
+                      <BarChart
+                        data={sales.daily}
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        barGap={2}
+                        barCategoryGap="15%"
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                        <YAxis yAxisId="left" stroke="#172554" fontSize={13} />
-                        <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={13} />
-                        <Tooltip />
-                        <Bar yAxisId="left" dataKey="revenue" fill="#172554" radius={[2, 2, 0, 0]} barSize={24} />
-                        <Line yAxisId="right" type="monotone" dataKey="orders" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-                      </ComposedChart>
+                        <XAxis
+                          dataKey="date"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={16}
+                        />
+                        <YAxis yAxisId="left" stroke="#172554" fontSize={11} tickLine={false} width={40} />
+                        <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={11} tickLine={false} width={40} />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
+                        <Bar yAxisId="left" dataKey="revenue" name="Revenue" fill="#172554" radius={[2, 2, 0, 0]} />
+                        <Bar yAxisId="right" dataKey="orders" name="Orders" fill="#10b981" radius={[2, 2, 0, 0]} />
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700">Daily Sales</span>
                     <button
                       onClick={() => openInAdmin('sales')}
@@ -733,7 +745,7 @@ export default function ReportsPage() {
                     </button>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[13px]">
+                    <table className="w-full text-left border-collapse text-[13px] min-w-[640px]">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                           <th className="py-2 px-2 font-medium">Date</th>
@@ -764,7 +776,7 @@ export default function ReportsPage() {
 
             {activeTab === 'orders' && orders && (
               <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] font-medium text-slate-700">Orders · {orders.range_label}</span>
                   <button
                     onClick={() => openInAdmin('orders')}
@@ -799,10 +811,10 @@ export default function ReportsPage() {
                           <td className="py-2 px-2 text-slate-600">{o.channel}</td>
                           <td className="py-2 px-2">
                             <span className={`text-[13px] font-medium px-2 py-0.5 rounded border ${o.status === 'Delivered' ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                : o.status === 'Processing' ? 'bg-blue-50 text-blue-950 border-blue-100'
-                                  : o.status === 'Shipped' ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
-                                    : o.status === 'Pending' ? 'bg-amber-50 text-amber-700 border-amber-100'
-                                      : 'bg-red-50 text-red-600 border-red-100'
+                              : o.status === 'Processing' ? 'bg-blue-50 text-blue-950 border-blue-100'
+                                : o.status === 'Shipped' ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
+                                  : o.status === 'Pending' ? 'bg-amber-50 text-amber-700 border-amber-100'
+                                    : 'bg-red-50 text-red-600 border-red-100'
                               }`}>
                               {o.status}
                             </span>
@@ -820,13 +832,27 @@ export default function ReportsPage() {
               <div className="space-y-2">
                 <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                   <h3 className="text-[13px] font-semibold text-slate-900">Top Selling Products</h3>
-                  <div className="h-72 w-full">
+                  <div className="h-56 sm:h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={products.rows} layout="vertical">
+                      <BarChart
+                        data={products.rows}
+                        layout="vertical"
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis type="number" stroke="#94a3b8" fontSize={13} />
-                        <YAxis dataKey="product" type="category" width={180} stroke="#172554" fontSize={13} />
-                        <Tooltip />
+                        <XAxis type="number" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                        <YAxis
+                          dataKey="product"
+                          type="category"
+                          width={140}
+                          stroke="#172554"
+                          fontSize={11}
+                          tickLine={false}
+                        />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
                         <Bar dataKey="revenue" fill="#0284c7" radius={[0, 2, 2, 0]} barSize={18} />
                       </BarChart>
                     </ResponsiveContainer>
@@ -834,7 +860,7 @@ export default function ReportsPage() {
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700">Product Performance</span>
                     <button
                       onClick={() => openInAdmin('products')}
@@ -877,23 +903,50 @@ export default function ReportsPage() {
             {activeTab === 'customers' && customers && (
               <div className="space-y-2">
                 <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
-                  <h3 className="text-[13px] font-semibold text-slate-900">New vs Returning Customers</h3>
-                  <div className="h-72 w-full">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-[13px] font-semibold text-slate-900">New vs Returning Customers</h3>
+                    <div className="flex flex-wrap items-center gap-3 text-[13px]">
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 bg-sky-600 rounded" />
+                        <span className="text-slate-600">New</span>
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 bg-emerald-500 rounded" />
+                        <span className="text-slate-600">Returning</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-56 sm:h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={customers.new_vs_returning}>
+                      <BarChart
+                        data={customers.new_vs_returning}
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        barGap={2}
+                        barCategoryGap="15%"
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                        <YAxis stroke="#172554" fontSize={13} />
-                        <Tooltip />
-                        <Line type="monotone" dataKey="newCust" name="New" stroke="#0284c7" strokeWidth={2} dot={{ r: 3 }} />
-                        <Line type="monotone" dataKey="returning" name="Returning" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-                      </ComposedChart>
+                        <XAxis
+                          dataKey="date"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={16}
+                        />
+                        <YAxis stroke="#172554" fontSize={11} tickLine={false} width={36} />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
+                        <Bar dataKey="newCust" name="New" fill="#0284c7" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="returning" name="Returning" fill="#10b981" radius={[2, 2, 0, 0]} />
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700">Top Buyers</span>
                     <button
                       onClick={() => openInAdmin('customers')}
@@ -941,8 +994,8 @@ export default function ReportsPage() {
                     { label: 'Out of Stock', value: inventory.counts.out, icon: X, color: 'text-red-600 bg-red-50' },
                   ].map((s) => (
                     <div key={s.label} className="bg-white border border-slate-200 rounded p-2 space-y-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`w-6 h-6 rounded-sm flex items-center justify-center ${s.color}`}>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`w-6 h-6 rounded-sm flex items-center justify-center shrink-0 ${s.color}`}>
                           <s.icon className="w-3.5 h-3.5" />
                         </span>
                         <span className="text-[13px] font-medium text-slate-500 truncate">{s.label}</span>
@@ -953,7 +1006,7 @@ export default function ReportsPage() {
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700">Inventory Levels</span>
                     <button
                       onClick={() => openInAdmin('inventory')}
@@ -990,7 +1043,7 @@ export default function ReportsPage() {
                             <td className="py-2 px-2 text-right font-mono font-semibold text-slate-900">{r.available}</td>
                             <td className="py-2 px-2 text-right font-mono text-slate-500">{r.reorderPoint}</td>
                             <td className="py-2 px-2">
-                              <span className={`text-[13px] font-medium px-2 py-0.5 rounded border ${INVENTORY_STATUS_STYLES[r.status]}`}>
+                              <span className={`text-[13px] font-medium px-2 py-0.5 rounded border whitespace-nowrap ${INVENTORY_STATUS_STYLES[r.status]}`}>
                                 {r.status}
                               </span>
                             </td>
@@ -1007,7 +1060,7 @@ export default function ReportsPage() {
             {activeTab === 'payments' && payments && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
                 <div className="lg:col-span-8 bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700">M-Pesa Settlement · {payments.range_label}</span>
                     <button
                       onClick={() => openInAdmin('payments')}
@@ -1071,11 +1124,11 @@ export default function ReportsPage() {
                         key={slice.name}
                         className="flex items-center justify-between rounded px-2 py-1.5"
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: slice.color }} />
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
                           <span className="text-slate-700 truncate">{slice.name}</span>
                         </div>
-                        <span className="font-medium text-slate-900">KES {(slice.value / 1000).toFixed(0)}k</span>
+                        <span className="font-medium text-slate-900 shrink-0">KES {(slice.value / 1000).toFixed(0)}k</span>
                       </div>
                     ))}
                   </div>
@@ -1085,7 +1138,7 @@ export default function ReportsPage() {
 
             {activeTab === 'taxes' && taxes && (
               <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] font-medium text-slate-700">KRA VAT (16%) & Taxable Sales</span>
                   <button
                     onClick={() => openInAdmin('taxes')}
@@ -1136,8 +1189,8 @@ export default function ReportsPage() {
                     { label: 'Failed', value: shipping.totals.failed.toLocaleString(), icon: X, color: 'text-red-600 bg-red-50' },
                   ].map((s) => (
                     <div key={s.label} className="bg-white border border-slate-200 rounded p-2 space-y-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`w-6 h-6 rounded flex items-center justify-center ${s.color}`}>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`w-6 h-6 rounded flex items-center justify-center shrink-0 ${s.color}`}>
                           <s.icon className="w-3.5 h-3.5" />
                         </span>
                         <span className="text-[13px] font-medium text-slate-500 truncate">{s.label}</span>
@@ -1148,7 +1201,7 @@ export default function ReportsPage() {
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700">Carrier Performance</span>
                     <button
                       onClick={() => openInAdmin('shipping')}
@@ -1194,7 +1247,7 @@ export default function ReportsPage() {
 
             {activeTab === 'discounts' && discounts && (
               <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] font-medium text-slate-700">Discount Code Performance</span>
                   <button
                     onClick={() => openInAdmin('discounts')}
@@ -1248,14 +1301,14 @@ export default function ReportsPage() {
                     { label: 'Orders from Videos', value: social.summary.orders.toLocaleString(), change: social.summary.changes.orders, icon: ShoppingCart, color: 'text-emerald-700 bg-emerald-50' },
                     { label: 'Video Revenue', value: `KES ${social.summary.revenue.toLocaleString()}`, change: social.summary.changes.revenue, icon: CircleDollarSign, color: 'text-emerald-700 bg-emerald-50' },
                   ].map((s) => (
-                    <div key={s.label} className="bg-white border border-slate-200 rounded p-2 space-y-1.5">
-                      <div className="flex items-center gap-1.5">
+                    <div key={s.label} className="bg-white border border-slate-200 rounded p-2 space-y-1.5 min-w-0">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <span className={`w-6 h-6 rounded flex items-center justify-center shrink-0 ${s.color}`}>
                           <s.icon className="w-3.5 h-3.5" />
                         </span>
                         <span className="text-[13px] font-medium text-slate-500 truncate">{s.label}</span>
                       </div>
-                      <div className="text-[15px] font-bold text-slate-900">{s.value}</div>
+                      <div className="text-[15px] font-bold text-slate-900 truncate">{s.value}</div>
                       <div className="flex items-center gap-1 text-[13px]">
                         <ArrowUpRight className="w-3 h-3 text-emerald-600" />
                         <span className="text-emerald-700">{s.change}</span>
@@ -1268,7 +1321,7 @@ export default function ReportsPage() {
                 <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-[13px] font-semibold text-slate-900">Social Sales Funnel</h3>
-                    <div className="flex items-center gap-3 text-[13px]">
+                    <div className="flex flex-wrap items-center gap-3 text-[13px]">
                       <span className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 bg-blue-950 rounded" />
                         <span className="text-slate-600">Views</span>
@@ -1280,23 +1333,38 @@ export default function ReportsPage() {
                     </div>
                   </div>
 
-                  <div className="h-72 w-full">
+                  <div className="h-56 sm:h-72 w-full">
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={social.funnel}>
+                      <BarChart
+                        data={social.funnel}
+                        margin={{ top: 4, right: 4, left: -14, bottom: 0 }}
+                        barGap={2}
+                        barCategoryGap="15%"
+                      >
                         <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
-                        <YAxis yAxisId="left" stroke="#172554" fontSize={13} />
-                        <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={13} />
-                        <Tooltip />
-                        <Bar yAxisId="left" dataKey="views" fill="#172554" radius={[2, 2, 0, 0]} barSize={20} />
-                        <Line yAxisId="right" type="monotone" dataKey="orders" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
-                      </ComposedChart>
+                        <XAxis
+                          dataKey="date"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={16}
+                        />
+                        <YAxis yAxisId="left" stroke="#172554" fontSize={11} tickLine={false} width={40} />
+                        <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={11} tickLine={false} width={40} />
+                        <Tooltip
+                          cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
+                          contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
+                        />
+                        <Bar yAxisId="left" dataKey="views" name="Views" fill="#172554" radius={[2, 2, 0, 0]} />
+                        <Bar yAxisId="right" dataKey="orders" name="Orders" fill="#10b981" radius={[2, 2, 0, 0]} />
+                      </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700 truncate">Product Videos</span>
                     <button
                       onClick={() => openInAdmin('social')}
