@@ -31,8 +31,6 @@ import {
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
   XAxis,
   YAxis,
   Tooltip,
@@ -388,13 +386,7 @@ function AdminDashboardInner() {
             ) : (
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={revenueChart} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="fillBlue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor={BLUE} stopOpacity={0.25} />
-                        <stop offset="95%" stopColor={BLUE} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
+                  <BarChart data={revenueChart} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                     <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} />
                     <YAxis
                       stroke="#94a3b8"
@@ -403,6 +395,7 @@ function AdminDashboardInner() {
                       tickFormatter={(val) => `${val / 1000}k`}
                     />
                     <Tooltip
+                      cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
                       formatter={(value: unknown) => [formatKES(Number(value)), 'Revenue']}
                       contentStyle={{
                         backgroundColor: '#ffffff',
@@ -412,15 +405,8 @@ function AdminDashboardInner() {
                         fontSize: '13px',
                       }}
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="revenue"
-                      stroke={BLUE}
-                      strokeWidth={2}
-                      fillOpacity={1}
-                      fill="url(#fillBlue)"
-                    />
-                  </AreaChart>
+                    <Bar dataKey="revenue" fill={BLUE} radius={[2, 2, 0, 0]} />
+                  </BarChart>
                 </ResponsiveContainer>
               </div>
             )}
@@ -1035,7 +1021,7 @@ function KpiCard({ kpi, isLoading }: { kpi: OverviewKpi; isLoading: boolean }) {
       <div className="h-7 mt-1.5 -mx-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={kpi.sparklineData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
-            <Bar dataKey="value" fill="#172554" radius={[1, 1, 0, 0]} />
+            <Bar dataKey="value" fill={BLUE} radius={[1, 1, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
