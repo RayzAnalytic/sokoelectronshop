@@ -4,7 +4,7 @@ import hashlib
 import hmac
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
 
 import requests
@@ -170,7 +170,7 @@ def _iso_ts(raw) -> datetime:
     if not raw:
         return timezone.now()
     try:
-        return datetime.fromtimestamp(int(raw), tz=timezone.utc)
+        return datetime.fromtimestamp(int(raw), tz=dt_timezone.utc)
     except (ValueError, TypeError):
         return timezone.now()
 
@@ -1277,6 +1277,303 @@ def send_automation_message(automation_id: int, conversation_id: int):
     return f"automation:{automation_id}:{auto.last_run_result}"
 
 
+def _wa_inject_product_urls(obj, frontend_url: str):
+    """Strip bulky presigned S3 image URLs to save tokens and add clickable storefront product links."""
+    base = (frontend_url or "").rstrip("/")
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            if k == "images":
+                continue
+            if k == "url" and isinstance(v, str) and v.startswith("/") and base:
+                out["product_url"] = f"{base}{v}"
+            else:
+                out[k] = _wa_inject_product_urls(v, base)
+        if "id" in out and "price" in out and "product_url" not in out and base:
+            out["product_url"] = f"{base}/pages/products?open={out['id']}"
+        return out
+    if isinstance(obj, list):
+        return [_wa_inject_product_urls(i, base) for i in obj]
+    return obj
+
+
+def _wa_extra_tool_schemas() -> list[dict]:
+    return [
+        {
+            "type": "function",
+            "function": {
+                "name": "track_my_order",
+                "description": (
+                    "Look up the customer's orders and payment/delivery status using their WhatsApp phone "
+                    "number or an order reference (e.g. ORD-123 or WA-123)."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "reference": {"type": "string", "description": "Optional order reference number"},
+                    },
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_product_link",
+                "description": "Get the direct clickable storefront link, price, and stock for a product id.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"product_id": {"type": "string"}},
+                    "required": ["product_id"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_deals_or_bestsellers",
+                "description": "Fetch featured, best-selling, top-rated, or newest products in stock.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "kind": {"type": "string", "enum": ["featured", "rating", "newest"]},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 6},
+                    },
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "handoff_to_human",
+                "description": (
+                    "Pause the AI bot and alert a human support agent to take over this WhatsApp chat. "
+                    "Use when the customer explicitly asks for a human/agent, has a complaint, or needs manual help."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {"reason": {"type": "string"}},
+                },
+            },
+        },
+    ]
+
+
+def _wa_execute_extra_tool(name: str, args: dict, conv: WhatsAppConversation, frontend_url: str):
+    if name == "track_my_order":
+        from checkout.models import Order
+
+        ref = (args.get("reference") or "").strip()
+        wa_digits = _normalize_phone(conv.contact.wa_id)
+        tail9 = wa_digits[-9:] if len(wa_digits) >= 9 else wa_digits
+
+        qs = Order.objects.all().order_by("-created_at")
+        if ref:
+            qs = qs.filter(reference__iexact=ref)
+        elif tail9:
+            qs = qs.filter(contact_phone__endswith=tail9)
+        else:
+            qs = qs.none()
+
+        orders = []
+        for o in qs[:3]:
+            if ref and tail9 and not (o.contact_phone or "").endswith(tail9):
+                continue
+            orders.append({
+                "reference": o.reference,
+                "status": o.status,
+                "payment_status": o.payment_status,
+                "total_kes": str(o.total),
+                "delivery_method": o.delivery_method,
+                "created_at": o.created_at.strftime("%Y-%m-%d %H:%M"),
+            })
+
+        wa_qs = WhatsAppOrder.objects.filter(contact=conv.contact).order_by("-created_at")
+        if ref:
+            wa_qs = wa_qs.filter(order_number__iexact=ref)
+        for wo in wa_qs[:3]:
+            if not any(x["reference"] == wo.order_number for x in orders):
+                orders.append({
+                    "reference": wo.order_number,
+                    "status": wo.status,
+                    "total_kes": str(wo.total),
+                    "created_at": wo.created_at.strftime("%Y-%m-%d %H:%M"),
+                })
+
+        if not orders:
+            return {"found": False, "message": "No matching orders found for this WhatsApp number."}
+        return {"found": True, "orders": orders}
+
+    if name == "get_product_link":
+        from ai import services as ai_services
+
+        pid = str(args.get("product_id") or "").strip()
+        res = ai_services.execute_tool("get_product", {"product_id": pid}, None)
+        return _wa_inject_product_urls(res, frontend_url)
+
+    if name == "get_deals_or_bestsellers":
+        from ai import services as ai_services
+
+        kind = args.get("kind") or "featured"
+        limit = min(int(args.get("limit") or 5), 6)
+        res = ai_services.execute_tool(
+            "search_products",
+            {"sort_by": kind, "in_stock_only": True, "limit": limit},
+            None,
+        )
+        return _wa_inject_product_urls(res, frontend_url)
+
+    if name == "handoff_to_human":
+        reason = (args.get("reason") or "Customer requested human assistance")[:200]
+        conv.bot_paused = True
+        conv.save(update_fields=["bot_paused", "updated_at"])
+        WhatsAppNotification.objects.create(
+            type="message",
+            title="Human agent requested on WhatsApp",
+            body=f"{conv.contact.profile_name or conv.contact.wa_id}: {reason}",
+            link_tab="Inbox",
+            payload={"conversation_id": conv.pk, "contact_id": conv.contact_id},
+        )
+        return {"handed_off": True, "reason": reason}
+
+    return None
+
+
+def _run_whatsapp_ai_reply(conv: WhatsAppConversation, inbound_body: str) -> str:
+    import json as _json
+    from django.core.cache import cache
+    from openai import OpenAI, RateLimitError, APIError
+    from ai import services as ai_services
+
+    api_key = getattr(settings, "GROQ_API_KEY", "") or ""
+    if not api_key:
+        logger.warning("WHATSAPP_BOT: GROQ_API_KEY is empty; skipping AI reply")
+        return "bot:no_groq_key"
+
+    rl_secs = int(getattr(settings, "WHATSAPP_BOT_RATE_LIMIT_SECONDS", 5) or 0)
+    rl_key = f"wa_bot_rl:{conv.pk}"
+    if rl_secs > 0 and cache.get(rl_key):
+        return "bot:rate_limited"
+    if rl_secs > 0:
+        cache.set(rl_key, 1, timeout=rl_secs)
+
+    shop_name = getattr(settings, "SHOP_NAME", "Racetech Hub")
+    frontend_url = getattr(settings, "FRONTEND_URL", "").rstrip("/")
+    model_name = getattr(settings, "WHATSAPP_BOT_MODEL", "openai/gpt-oss-120b") or "openai/gpt-oss-120b"
+    fallback_model = "openai/gpt-oss-20b"
+    max_turns = int(getattr(settings, "WHATSAPP_BOT_HISTORY_TURNS", 6) or 6)
+    max_iters = int(getattr(settings, "AI_MAX_TOOL_ITERATIONS", 5) or 5)
+
+    system_prompt = (
+        f"You are the WhatsApp shopping assistant for {shop_name}, an electronics store in Kenya.\n"
+        "RULES:\n"
+        "1. Never invent products, prices, stock, specs, policies, links, or order statuses — always call a tool first.\n"
+        "2. Before answering payment, delivery, warranty, or return questions, call get_shop_policies or get_shipping_quote.\n"
+        "3. When recommending products, include the product name, price in KES (e.g. KES 22,500), stock status, key specs, and product_url returned by the tool.\n"
+        "4. For product comparisons: call search_products (if IDs unknown) then compare_products. Format cleanly for mobile WhatsApp: list each model with *Model Name*, price, key specs, warranty, stock, and a short recommendation.\n"
+        "5. For order tracking: call track_my_order.\n"
+        "6. If the customer asks for a human agent or complains, call handoff_to_human.\n"
+        "STYLE (WhatsApp):\n"
+        "- Use *single asterisks* for bold (NEVER **double asterisks**).\n"
+        "- Use clean bullet points (•). NEVER use markdown tables (| col |).\n"
+        "- Match the customer's language (English or Swahili). Keep replies warm and concise."
+    )
+
+    history_qs = list(
+        WhatsAppMessage.objects.filter(conversation=conv)
+        .exclude(body="")
+        .order_by("-timestamp", "-id")[: max_turns * 2 + 1]
+    )
+    history_qs.reverse()
+    if history_qs and history_qs[-1].direction == "IN" and (history_qs[-1].body or "").strip() == (inbound_body or "").strip():
+        history_qs = history_qs[:-1]
+
+    messages = [{"role": "system", "content": system_prompt}]
+    for hm in history_qs[-(max_turns * 2) :]:
+        role = "user" if hm.direction == "IN" else "assistant"
+        messages.append({"role": role, "content": hm.body})
+    messages.append({"role": "user", "content": inbound_body})
+
+    client = OpenAI(api_key=api_key, base_url="https://api.groq.com/openai/v1")
+    tools = ai_services.build_tool_schemas(is_authenticated=False) + _wa_extra_tool_schemas()
+    reply_text = ""
+
+    for _ in range(max_iters):
+        kwargs = {
+            "model": model_name,
+            "messages": messages,
+            "temperature": 0.3,
+            "max_tokens": 900,
+            "parallel_tool_calls": False,
+            "tools": tools,
+            "tool_choice": "auto",
+        }
+        try:
+            resp = client.chat.completions.create(**kwargs)
+        except (RateLimitError, APIError):
+            if model_name != fallback_model:
+                kwargs["model"] = fallback_model
+                resp = client.chat.completions.create(**kwargs)
+            else:
+                raise
+
+        choice = resp.choices[0].message
+        tool_calls = getattr(choice, "tool_calls", None) or []
+        if not tool_calls:
+            reply_text = (choice.content or "").strip()
+            break
+
+        messages.append(
+            {
+                "role": "assistant",
+                "content": choice.content or "",
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {
+                            "name": tc.function.name,
+                            "arguments": tc.function.arguments or "{}",
+                        },
+                    }
+                    for tc in tool_calls
+                ],
+            }
+        )
+        for tc in tool_calls:
+            try:
+                args = _json.loads(tc.function.arguments or "{}")
+            except ValueError:
+                args = {}
+            extra_res = _wa_execute_extra_tool(tc.function.name, args, conv, frontend_url)
+            if extra_res is not None:
+                tool_res = extra_res
+            else:
+                tool_res = _wa_inject_product_urls(
+                    ai_services.execute_tool(tc.function.name, args, None),
+                    frontend_url,
+                )
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": tc.id,
+                    "content": _json.dumps(tool_res, default=str),
+                }
+            )
+
+    if not reply_text:
+        reply_text = f"Hi! Welcome to {shop_name}. How can I help you with products, comparisons, or delivery today?"
+
+    reply_text = reply_text.replace("**", "*")
+
+    _send_via_meta(
+        contact=conv.contact,
+        conv=conv,
+        msg_type="text",
+        body=reply_text[:4000],
+    )
+    return "bot:ai_replied"
+
+
 @shared_task(name="dashboard.whatsapp.tasks.run_bot_flow")
 def run_bot_flow(conversation_id: int, inbound_body: str):
     from .models import WhatsAppBotFlow
@@ -1288,61 +1585,78 @@ def run_bot_flow(conversation_id: int, inbound_body: str):
     )
     if not conv or conv.bot_paused:
         return "bot:skip"
+
+    text_clean = (inbound_body or "").strip()
+    text_lower = text_clean.lower()
+
     flow = WhatsAppBotFlow.get_solo()
-    if not flow.is_published:
-        return "bot:not_published"
-    nodes = {n.key: n for n in flow.nodes.all()}
-    entry_key = flow.entry_node_key or (
-        flow.nodes.order_by("order").first().key if flow.nodes.exists() else ""
+    nodes = {n.key: n for n in flow.nodes.all()} if flow.is_published else {}
+    entry_key = (
+        flow.entry_node_key
+        or (flow.nodes.order_by("order").first().key if flow.is_published and flow.nodes.exists() else "")
     )
-    if not entry_key or entry_key not in nodes:
-        return "bot:no_entry"
 
     last = (conv.notes or "").strip()
+    next_key = None
 
-    next_key = entry_key
-    if last.startswith("bot:"):
-        prev_key = last.split(":", 1)[1].strip()
-        prev = nodes.get(prev_key)
-        if prev:
-            matched = None
-            for opt in prev.options or []:
-                if (opt.get("label") or "").strip().lower() == inbound_body.strip().lower():
-                    matched = opt.get("nextId") or "end"
-                    break
-            next_key = matched or prev_key
-    node = nodes.get(next_key)
-    if not node:
-        return "bot:no_node"
+    if flow.is_published and entry_key in nodes:
+        if text_lower in ("menu", "start", "options"):
+            next_key = entry_key
+        elif last.startswith("bot:"):
+            prev_key = last.split(":", 1)[1].strip()
+            prev = nodes.get(prev_key)
+            if prev:
+                for opt in prev.options or []:
+                    lbl = (opt.get("label") or "").strip().lower()
+                    oid = (opt.get("id") or "").strip().lower()
+                    if text_lower and text_lower in (lbl, oid):
+                        next_key = opt.get("nextId") or opt.get("next_id") or "end"
+                        break
 
-    if node.kind in ("message", "list"):
-        buttons = [
-            {"id": o.get("id") or "", "label": o.get("label") or ""}
-            for o in (node.options or [])
-        ]
-        if buttons:
-            _send_via_meta(
-                contact=conv.contact,
-                conv=conv,
-                msg_type="interactive",
-                body=node.body or node.title,
-                interactive_buttons=buttons[:3],
-            )
-        else:
+    if next_key and next_key in nodes:
+        node = nodes[next_key]
+        if node.kind in ("message", "list"):
+            buttons = [
+                {"id": o.get("id") or "", "label": o.get("label") or ""}
+                for o in (node.options or [])
+            ]
+            if buttons:
+                _send_via_meta(
+                    contact=conv.contact,
+                    conv=conv,
+                    msg_type="interactive",
+                    body=node.body or node.title,
+                    interactive_buttons=buttons[:3],
+                )
+            else:
+                _send_via_meta(
+                    contact=conv.contact,
+                    conv=conv,
+                    msg_type="text",
+                    body=node.body or node.title,
+                )
+            conv.notes = f"bot:{node.key}"
+            conv.save(update_fields=["notes", "updated_at"])
+            return f"bot:flow:{node.key}"
+        elif node.kind == "handoff":
+            conv.bot_paused = True
+            conv.notes = f"bot:{node.key}"
+            conv.save(update_fields=["bot_paused", "notes", "updated_at"])
             _send_via_meta(
                 contact=conv.contact,
                 conv=conv,
                 msg_type="text",
-                body=node.body or node.title,
+                body=node.body or "Connecting you to a human support agent shortly.",
             )
-    elif node.kind == "handoff":
-        conv.bot_paused = True
-        conv.save(update_fields=["bot_paused", "updated_at"])
-    elif node.kind == "end":
+            return "bot:handoff"
+        elif node.kind == "end":
+            conv.notes = ""
+            conv.save(update_fields=["notes", "updated_at"])
+            return "bot:end"
+
+    if conv.notes.startswith("bot:"):
         conv.notes = ""
         conv.save(update_fields=["notes", "updated_at"])
-        return "bot:end"
 
-    conv.notes = f"bot:{node.key}"
-    conv.save(update_fields=["notes", "updated_at"])
+    return _run_whatsapp_ai_reply(conv, text_clean)
     return f"bot:node={node.key}"

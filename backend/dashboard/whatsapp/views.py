@@ -1,4 +1,6 @@
 import logging
+
+from django.http import HttpResponse
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
@@ -2138,10 +2140,13 @@ class WhatsAppWebhookReceiver(APIView):
         challenge = params.get("hub.challenge", "")
         expected = getattr(dj_settings, "WHATSAPP_VERIFY_TOKEN", "")
         if mode == "subscribe" and token and token == expected:
-            return Response(challenge, content_type="text/plain")
+            return HttpResponse(challenge, content_type="text/plain")
         return Response({"detail": "Forbidden"}, status=403)
 
     def post(self, request):
+        from .models import WhatsAppAccount, WhatsAppIntegrationError
+        from .tasks import process_whatsapp_event
+
         raw = request.body
         signature = request.META.get("HTTP_X_HUB_SIGNATURE_256", "")
         started = timezone.now()
@@ -2157,16 +2162,38 @@ class WhatsAppWebhookReceiver(APIView):
             for change in entry.get("changes") or []:
                 field = change.get("field") or field
                 break
-        event = log_webhook_event(
-            payload,
-            kind=field,
+
+        account = WhatsAppAccount.get_solo()
+        event = WhatsAppWebhookEvent.objects.create(
+            type=field,
+            event_type=(payload.get("field") or "")[:120] if isinstance(payload, dict) else "",
+            payload=payload,
+            status="QUEUED" if valid else "FAILED",
             signature_valid=valid,
             latency_ms=latency_ms,
             error="" if valid else "Invalid signature",
         )
-        
+        if not valid:
+            WhatsAppIntegrationError.objects.create(
+                account=account,
+                kind="webhook",
+                message="Invalid webhook signature",
+                detail={"event_id": event.pk},
+            )
+            return Response(
+                {"received": False, "detail": "Invalid signature", "event_id": event.pk},
+                status=403,
+            )
+
         account.last_webhook_event_at = timezone.now()
         account.webhook_verified = True
-        account.save(update_fields=["last_webhook_event_at", "webhook_verified"])
+        account.save(update_fields=["last_webhook_event_at", "webhook_verified", "updated_at"])
+
+        try:
+            process_whatsapp_event.delay(event.pk)
+        except Exception:
+            logger.exception("Celery dispatch failed; running event %s inline", event.pk)
+            process_whatsapp_event(event.pk)
+
         logger.info("Received webhook event id=%s field=%s", event.pk, field)
         return Response({"received": True, "event_id": event.pk})
