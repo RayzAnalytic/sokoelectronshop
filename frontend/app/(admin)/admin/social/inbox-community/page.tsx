@@ -28,7 +28,7 @@ import {
 import { type IconType } from 'react-icons';
 import { FaFacebook, FaInstagram, FaTiktok, FaYoutube } from 'react-icons/fa';
 import { adminApi as api } from '@/lib/admin-api';
-import { ApiError, type Me } from '@/lib/api';
+import { API_BASE, ApiError, getAccessToken, type Me } from '@/lib/api';
 
 type Platform = 'youtube' | 'facebook' | 'instagram' | 'tiktok';
 type InteractionType = 'dm' | 'comment' | 'mention';
@@ -217,9 +217,15 @@ function formatMoney(amount: number, currency?: string | null): string {
 }
 
 async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(url, {
+    const fullUrl = url.startsWith('/') ? `${API_BASE}${url}` : url;
+    const access = getAccessToken();
+    const res = await fetch(fullUrl, {
         ...init,
-        headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+        headers: {
+            'Content-Type': 'application/json',
+            ...(access ? { Authorization: `Bearer ${access}` } : {}),
+            ...(init?.headers ?? {}),
+        },
         credentials: 'include',
     });
     if (!res.ok) {
@@ -383,7 +389,7 @@ async function searchProductCatalogue(q: string): Promise<LinkedProduct[]> {
 
 async function searchCustomerRecords(q: string): Promise<CustomerRecord[]> {
     const res = await jsonFetch<CustomerRecord[] | { customers?: CustomerRecord[]; results?: CustomerRecord[] }>(
-        `/api/customers/search?q=${encodeURIComponent(q)}&limit=10`,
+        `/api/v1/admin/customers/?search=${encodeURIComponent(q)}`,
     );
     if (Array.isArray(res)) return res;
     return res.customers ?? res.results ?? [];

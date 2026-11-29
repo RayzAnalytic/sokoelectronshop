@@ -61,7 +61,7 @@ const GREEN = '#059669';
 const RED = '#dc2626';
 
 const BACKEND_URL =
-  (process.env.NEXT_PUBLIC_BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
+  (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
 
 function resolveImageUrl(url: string | null | undefined): string {
   if (!url) return '';

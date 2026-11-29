@@ -473,6 +473,23 @@ class SocialAccountSyncView(APIView):
         return Response({"ok": True, "account": SocialAccountSerializer(account).data})
 
 
+class SocialAccountSyncAllView(APIView):
+    permission_classes = [IsStaff, CanManageAccounts]
+
+    def post(self, request):
+        accounts = SocialAccount.objects.exclude(
+            status=AccountConnectionStatus.NOT_CONNECTED
+        )
+        synced = 0
+        for acct in accounts:
+            try:
+                sync_social_account(str(acct.pk), actor=request.user)
+                synced += 1
+            except SocialServiceError:
+                continue
+        return Response({"ok": True, "synced": synced})
+
+
 class SocialAccountDisconnectView(APIView):
     permission_classes = [IsStaff, CanManageAccounts]
 

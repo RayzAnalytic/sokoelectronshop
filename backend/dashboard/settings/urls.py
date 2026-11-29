@@ -257,6 +257,11 @@ public_urls = [
         views.PublicSettingsView.as_view(),
         name="settings-public",
     ),
+    path(
+        "store-status/",
+        views.StoreStatusPublicView.as_view(),
+        name="store-status",
+    ),
     # Router URLs for the storefront reads that *are* viewsets.
     *public_router.urls,
 ]

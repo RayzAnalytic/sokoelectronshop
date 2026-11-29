@@ -6,7 +6,7 @@ from io import StringIO
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status
@@ -22,10 +22,14 @@ from .exceptions import (
     MpesaError,
     PricingError,
 )
+from catalog.models import Product
+from dashboard.inventory.models import StockMovement
+
 from .models import (
     MpesaCallbackLog,
     Order,
     OrderItem,
+    OrderStatusEvent,
     Payment,
     ReconciliationLog,
 )
@@ -1299,6 +1303,7 @@ class C2BConfirmationView(APIView):
         except (InvalidOperation, ValueError):
             amount = Decimal("0")
 
+        bill_ref = (data.get("BillRefNumber") or "").strip()
         phone = (data.get("MSISDN") or "").strip()
         full_name = " ".join(
             part.strip()
@@ -1311,6 +1316,53 @@ class C2BConfirmationView(APIView):
         ) or "Walk-in customer"
 
         with transaction.atomic():
+            existing_order = None
+            if bill_ref:
+                existing_order = (
+                    Order.objects.select_for_update()
+                    .filter(reference__iexact=bill_ref)
+                    .first()
+                )
+
+            if existing_order and existing_order.status != Order.Status.CANCELLED:
+                Payment.objects.create(
+                    method=Payment.Method.MPS,
+                    source=Payment.Source.C2B,
+                    status=Payment.Status.SUCCESS,
+                    amount=amount,
+                    phone_number=phone,
+                    idempotency_key=trans_id,
+                    mpesa_receipt_number=trans_id,
+                    result_code=0,
+                    result_description="Paybill C2B payment",
+                    raw_callback=data,
+                    settled_at=timezone.now(),
+                    order=existing_order,
+                )
+                total_settled = sum(
+                    (
+                        p.amount
+                        for p in existing_order.payments.filter(status=Payment.Status.SUCCESS)
+                    ),
+                    Decimal("0"),
+                )
+                if total_settled >= existing_order.total:
+                    prev_status = existing_order.status
+                    existing_order.payment_status = Order.PaymentStatus.PAID
+                    existing_order.payment_method = Order.PaymentMethod.MPESA
+                    if existing_order.status == Order.Status.PENDING:
+                        existing_order.status = Order.Status.CONFIRMED
+                    existing_order.save(update_fields=["payment_status", "payment_method", "status"])
+                    OrderStatusEvent.objects.create(
+                        order=existing_order,
+                        from_status=prev_status,
+                        to_status=existing_order.status,
+                        actor_label="M-Pesa Paybill",
+                        note=f"Paybill payment {trans_id} (Ref: {bill_ref})",
+                    )
+                return Response({"ResultCode": 0, "ResultDesc": "Accepted"})
+
+            ref_note = f" (Ref: {bill_ref})" if bill_ref else ""
             order = Order.objects.create(
                 status=Order.Status.CONFIRMED,
                 payment_status=Order.PaymentStatus.PAID,
@@ -1328,7 +1380,7 @@ class C2BConfirmationView(APIView):
                 shipping=Decimal("0"),
                 tax=Decimal("0"),
                 total=amount,
-                notes=f"Auto-created from Till {trans_id}",
+                notes=f"Auto-created from C2B {trans_id}{ref_note}",
             )
             Payment.objects.create(
                 method=Payment.Method.MPS,
@@ -1339,9 +1391,17 @@ class C2BConfirmationView(APIView):
                 idempotency_key=trans_id,
                 mpesa_receipt_number=trans_id,
                 result_code=0,
-                result_description="Buy Goods payment",
+                result_description="Buy Goods / Paybill payment",
                 raw_callback=data,
+                settled_at=timezone.now(),
                 order=order,
+            )
+            OrderStatusEvent.objects.create(
+                order=order,
+                from_status="",
+                to_status=Order.Status.CONFIRMED,
+                actor_label="M-Pesa Paybill",
+                note=f"Walk-in C2B payment {trans_id}{ref_note}",
             )
 
         return Response({"ResultCode": 0, "ResultDesc": "Accepted"})
@@ -1365,23 +1425,54 @@ class CompleteOrderFromPaymentView(APIView):
         data = ser.validated_data
 
         subtotal = Decimal("0")
-        order.items.all().delete()
+        with transaction.atomic():
+            for old_item in order.items.all():
+                old_pid = (old_item.product_id or "").strip()
+                if old_pid and Product.objects.filter(pk=old_pid).exists():
+                    Product.objects.filter(pk=old_pid).update(
+                        stock_quantity=F("stock_quantity") + old_item.quantity
+                    )
+                    StockMovement.objects.create(
+                        product_id=old_pid,
+                        quantity_delta=old_item.quantity,
+                        reason=StockMovement.Reason.ADJUSTMENT,
+                        reference=order.reference,
+                        actor=request.user,
+                        notes=f"Reverted on C2B order edit {order.reference}",
+                    )
 
-        for row in data["items"]:
-            qty = row["quantity"]
-            unit = row["unit_price"]
-            OrderItem.objects.create(
-                order=order,
-                product_id=row.get("product_id", "") or "",
-                name=row["name"],
-                brand=row.get("brand", "") or "",
-                unit_price=unit,
-                quantity=qty,
-                image_url=row.get("image_url", "") or "",
-                serial_number=row.get("serial_number", "") or "",
-                imei=row.get("imei", "") or "",
-            )
-            subtotal += unit * qty
+            order.items.all().delete()
+
+            for row in data["items"]:
+                qty = row["quantity"]
+                unit = row["unit_price"]
+                pid = (row.get("product_id") or "").strip()
+                OrderItem.objects.create(
+                    order=order,
+                    product_id=pid,
+                    name=row["name"],
+                    brand=row.get("brand", "") or "",
+                    unit_price=unit,
+                    quantity=qty,
+                    image_url=row.get("image_url", "") or "",
+                    serial_number=row.get("serial_number", "") or "",
+                    imei=row.get("imei", "") or "",
+                )
+                subtotal += unit * qty
+                if pid and Product.objects.filter(pk=pid).exists():
+                    updated = Product.objects.filter(
+                        pk=pid, stock_quantity__gte=qty
+                    ).update(stock_quantity=F("stock_quantity") - qty)
+                    if updated == 0:
+                        Product.objects.filter(pk=pid).update(stock_quantity=0)
+                    StockMovement.objects.create(
+                        product_id=pid,
+                        quantity_delta=-qty,
+                        reason=StockMovement.Reason.SALE,
+                        reference=order.reference,
+                        actor=request.user,
+                        notes=f"Walk-in C2B sale {order.reference}",
+                    )
 
         order.subtotal = subtotal
         order.total = payment.amount

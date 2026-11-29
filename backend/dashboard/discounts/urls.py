@@ -10,6 +10,11 @@ urlpatterns = [
         name="discount-analytics",
     ),
     path(
+        "analytics/summary/",
+        AnalyticsView.as_view(),
+        name="discount-analytics-summary",
+    ),
+    path(
         "rules/",
         RulesView.as_view(),
         name="discount-rules",

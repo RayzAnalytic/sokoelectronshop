@@ -249,6 +249,28 @@ class PublicSettingsView(APIView):
         )
 
 
+class StoreStatusPublicView(APIView):
+    """GET /api/v1/store-status/ — storefront status snapshot."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        rt = get_runtime_settings()
+        return Response(
+            {
+                "status": rt.store_status,
+                "paused_message": rt.store_paused_message,
+                "business_name": rt.business_name,
+                "tagline": "",
+                "currency": rt.currency,
+                "timezone": rt.timezone,
+                "contact_email": rt.business_email,
+                "contact_phone": rt.business_phone,
+                "address": rt.business_address,
+            }
+        )
+
+
 # ══════════════════════════════════════════════════════════════
 # Status-only views — read-only, no credentials exposed
 # ══════════════════════════════════════════════════════════════

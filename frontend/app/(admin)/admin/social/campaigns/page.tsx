@@ -22,7 +22,7 @@ import {
 import { type IconType } from 'react-icons';
 import { FaFacebook, FaInstagram, FaTiktok, FaYoutube } from 'react-icons/fa';
 import { adminApi as api } from '@/lib/admin-api';
-import { ApiError, type Me } from '@/lib/api';
+import { API_BASE, ApiError, getAccessToken, type Me } from '@/lib/api';
 
 type Platform = 'youtube' | 'facebook' | 'instagram' | 'tiktok';
 type CampaignStatus = 'draft' | 'pending_approval' | 'scheduled' | 'active' | 'paused' | 'completed' | 'cancelled';
@@ -330,9 +330,15 @@ function errorMessage(err: unknown, fallback: string): string {
 }
 
 async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(url, {
+    const fullUrl = url.startsWith('/') ? `${API_BASE}${url}` : url;
+    const access = getAccessToken();
+    const res = await fetch(fullUrl, {
         ...init,
-        headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+        headers: {
+            'Content-Type': 'application/json',
+            ...(access ? { Authorization: `Bearer ${access}` } : {}),
+            ...(init?.headers ?? {}),
+        },
         credentials: 'include',
     });
     if (!res.ok) {
@@ -440,7 +446,7 @@ async function fetchStaffOptions(): Promise<Staff[]> {
 }
 
 async function fetchDiscountOptions(): Promise<Discount[]> {
-    const res = await jsonFetch<Discount[] | { discounts?: Discount[]; results?: Discount[] }>('/api/discounts?active=true');
+    const res = await jsonFetch<Discount[] | { discounts?: Discount[]; results?: Discount[] }>('/api/v1/admin/discounts/');
     if (Array.isArray(res)) return res;
     return res.discounts ?? res.results ?? [];
 }

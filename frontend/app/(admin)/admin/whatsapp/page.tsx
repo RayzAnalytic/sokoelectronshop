@@ -398,7 +398,7 @@ function ConnectionPanel({
               </p>
             )}
             <Link
-              href="/whatsapp/analytics?tab=connection"
+              href="/admin/whatsapp/analytics?tab=connection"
               className="inline-flex items-center gap-1.5 mt-2 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-1.5 rounded text-[12px] transition"
             >
               <Settings className="w-3.5 h-3.5" />
@@ -467,7 +467,7 @@ function ConnectionPanel({
           <Clock className="w-3 h-3" />
           Last sync {formatRelative(connection.lastSyncedAt)}
           <Link
-            href="/whatsapp/analytics?tab=connection"
+            href="/admin/whatsapp/analytics?tab=connection"
             className="ml-1 inline-flex items-center gap-1 text-blue-950 hover:underline font-medium"
           >
             <Settings className="w-3 h-3" />
@@ -679,7 +679,7 @@ function WhatsAppOverviewPage() {
                   Messaging
                 </h2>
                 <Link
-                  href="/whatsapp/inbox"
+                  href="/admin/whatsapp/inbox"
                   className="text-[11px] font-medium text-blue-950 hover:underline inline-flex items-center gap-1"
                 >
                   Open Inbox
@@ -719,7 +719,7 @@ function WhatsAppOverviewPage() {
                   Customer & Commerce
                 </h2>
                 <Link
-                  href="/whatsapp/commerce"
+                  href="/admin/whatsapp/commerce"
                   className="text-[11px] font-medium text-blue-950 hover:underline inline-flex items-center gap-1"
                 >
                   Open Commerce
@@ -765,7 +765,7 @@ function WhatsAppOverviewPage() {
                 title="Recent conversations"
                 action={
                   <Link
-                    href="/whatsapp/inbox"
+                    href="/admin/whatsapp/inbox"
                     className="text-[11px] font-medium text-blue-950 hover:underline"
                   >
                     View all
@@ -790,7 +790,7 @@ function WhatsAppOverviewPage() {
                     {conversations.slice(0, 5).map((c) => (
                       <Link
                         key={c.id}
-                        href={`/whatsapp/inbox?conversation=${encodeURIComponent(c.id)}`}
+                        href={`/admin/whatsapp/inbox?conversation=${encodeURIComponent(c.id)}`}
                         className="flex items-start gap-2 px-3 py-2 hover:bg-slate-50"
                       >
                         <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-[10px] font-medium shrink-0 mt-0.5">
@@ -833,7 +833,7 @@ function WhatsAppOverviewPage() {
                 title="Product & sales activity"
                 action={
                   <Link
-                    href="/whatsapp/commerce"
+                    href="/admin/whatsapp/commerce"
                     className="text-[11px] font-medium text-blue-950 hover:underline"
                   >
                     Open Commerce
@@ -947,7 +947,7 @@ function WhatsAppOverviewPage() {
               title="Automation & campaigns"
               action={
                 <Link
-                  href="/whatsapp/messages?tab=automation"
+                  href="/admin/whatsapp/messages?tab=automation"
                   className="text-[11px] font-medium text-blue-950 hover:underline"
                 >
                   Open Messages
@@ -1120,7 +1120,7 @@ function WhatsAppOverviewPage() {
               WhatsApp Business Account is connected and verified.
             </p>
             <Link
-              href="/whatsapp/analytics?tab=connection"
+              href="/admin/whatsapp/analytics?tab=connection"
               className="inline-flex items-center gap-1.5 mt-2 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-1.5 rounded text-[12px] transition"
             >
               <Settings className="w-3.5 h-3.5" />

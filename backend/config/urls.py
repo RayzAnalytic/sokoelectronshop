@@ -50,9 +50,9 @@ urlpatterns = [
     path("api/v1/admin/invites/", include("dashboard.users.invites_urls")),
     path("api/v1/staff-invites/", include("dashboard.users.urls_public")),
     path("api/v1/admin/settings/", include("dashboard.settings.urls")),
-re_path(r"^api/staff/?$", StaffListView.as_view()),
-re_path(r"^api/products/search/?$", ProductSearchView.as_view()),
-re_path(r"^api/customers/(?P<pk>\d+)/orders/?$", CustomerOrdersView.as_view()),
+re_path(r"^api/(?:v1/)?staff/?$", StaffListView.as_view()),
+re_path(r"^api/(?:v1/)?products/search/?$", ProductSearchView.as_view()),
+re_path(r"^api/(?:v1/)?customers/(?P<pk>\d+)/orders/?$", CustomerOrdersView.as_view()),
     path("api/v1/", include(settings_public_urls)),
 
     path(

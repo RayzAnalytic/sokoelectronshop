@@ -23,4 +23,9 @@ urlpatterns = [
         MovementListView.as_view(),
         name="inventory-movements",
     ),
+    path(
+        "<str:pk>/",
+        InventoryViewSet.as_view({"get": "retrieve"}),
+        name="inventory-detail",
+    ),
 ]

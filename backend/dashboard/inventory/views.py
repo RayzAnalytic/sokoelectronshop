@@ -71,6 +71,22 @@ class InventoryViewSet(ViewSet):
         )
         return Response(serializer.data)
 
+    def retrieve(self, request, pk=None):
+        product = (
+            Product.objects
+            .select_related("category", "brand")
+            .prefetch_related("images")
+            .filter(pk=pk)
+            .first()
+        )
+        if not product:
+            return Response({"detail": "Product not found."}, status=http_status.HTTP_404_NOT_FOUND)
+        serializer = InventoryItemSerializer(
+            product,
+            context={"request": request, "reserved_map": _reserved_map()},
+        )
+        return Response(serializer.data)
+
     @action(detail=False, methods=["post"], url_path="adjust")
     def adjust(self, request):
         ser = AdjustStockWriteSerializer(data=request.data)
