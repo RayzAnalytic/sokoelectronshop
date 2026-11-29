@@ -421,7 +421,12 @@ function MessagingChart({
             </div>
             <div className="h-44">
                 <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                    <BarChart
+                        data={data}
+                        margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
+                        barGap={1}
+                        barCategoryGap="8%"
+                    >
                         <XAxis
                             dataKey="shortDate"
                             tick={{ fontSize: 11, fill: '#94a3b8' }}
@@ -441,11 +446,11 @@ function MessagingChart({
                             contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid #e2e8f0' }}
                             labelStyle={{ color: '#0f172a', fontWeight: 600 }}
                         />
-                        <Bar dataKey="sent" fill="#172554" radius={[2, 2, 0, 0]} />
-                        <Bar dataKey="delivered" fill="#10b981" radius={[2, 2, 0, 0]} />
-                        <Bar dataKey="read" fill="#6366f1" radius={[2, 2, 0, 0]} />
-                        <Bar dataKey="failed" fill="#f43f5e" radius={[2, 2, 0, 0]} />
-                        <Bar dataKey="incoming" fill="#f59e0b" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="sent" fill="#172554" radius={0} />
+                        <Bar dataKey="delivered" fill="#10b981" radius={0} />
+                        <Bar dataKey="read" fill="#6366f1" radius={0} />
+                        <Bar dataKey="failed" fill="#f43f5e" radius={0} />
+                        <Bar dataKey="incoming" fill="#f59e0b" radius={0} />
                     </BarChart>
                 </ResponsiveContainer>
             </div>
