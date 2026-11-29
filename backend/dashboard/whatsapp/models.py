@@ -95,19 +95,31 @@ class WhatsAppAccount(models.Model):
 
     @classmethod
     def get_solo(cls):
-        active = getattr(settings, "WHATSAPP_ENABLED", False)
-        obj, _ = cls.objects.get_or_create(
+        active = bool(getattr(settings, "WHATSAPP_ENABLED", False))
+        env_phone_id = (getattr(settings, "WHATSAPP_PHONE_NUMBER_ID", "") or "").strip()
+        env_waba_id = (getattr(settings, "WHATSAPP_WABA_ID", "") or "").strip()
+        env_display_phone = (getattr(settings, "WHATSAPP_DISPLAY_PHONE", "") or "").strip()
+        env_business_name = (getattr(settings, "WHATSAPP_BUSINESS_NAME", "") or "").strip()
+        env_verify_token = (getattr(settings, "WHATSAPP_VERIFY_TOKEN", "") or "").strip()
+        webhook_path = (
+            getattr(settings, "WHATSAPP_WEBHOOK_PATH", "/api/v1/whatsapp/webhooks/receive/")
+            or "/api/v1/whatsapp/webhooks/receive/"
+        ).strip()
+        if webhook_path.rstrip("/") == "/api/webhooks/whatsapp":
+            webhook_path = "/api/v1/whatsapp/webhooks/receive/"
+        env_webhook_url = getattr(settings, "BACKEND_PUBLIC_URL", "").rstrip("/") + webhook_path
+
+        obj, created = cls.objects.get_or_create(
             pk=1,
             defaults={
                 "is_active": active,
                 "connection_state": "connected" if active else "disconnected",
-                "display_phone": getattr(settings, "WHATSAPP_DISPLAY_PHONE", ""),
-                "business_name": getattr(settings, "WHATSAPP_BUSINESS_NAME", ""),
-                "phone_number_id": getattr(settings, "WHATSAPP_PHONE_NUMBER_ID", ""),
-                "waba_id": getattr(settings, "WHATSAPP_WABA_ID", ""),
-                "webhook_verify_token": getattr(settings, "WHATSAPP_VERIFY_TOKEN", ""),
-                "webhook_url": getattr(settings, "BACKEND_PUBLIC_URL", "").rstrip("/")
-                + getattr(settings, "WHATSAPP_WEBHOOK_PATH", "/api/webhooks/whatsapp/"),
+                "display_phone": env_display_phone,
+                "business_name": env_business_name,
+                "phone_number_id": env_phone_id,
+                "waba_id": env_waba_id,
+                "webhook_verify_token": env_verify_token,
+                "webhook_url": env_webhook_url,
                 "webhook_fields": [
                     "messages",
                     "message_template_status_update",
@@ -118,9 +130,39 @@ class WhatsAppAccount(models.Model):
                 ],
             },
         )
+
+        # Hydrate an existing unconfigured DB row (e.g. Render initial row) from env vars
+        if not created and active and env_phone_id and not obj.phone_number_id and not obj.waba_id:
+            update_fields = []
+            obj.phone_number_id = env_phone_id
+            update_fields.append("phone_number_id")
+            if env_waba_id:
+                obj.waba_id = env_waba_id
+                update_fields.append("waba_id")
+            if env_display_phone and (not obj.display_phone or obj.display_phone == "254712345678"):
+                obj.display_phone = env_display_phone
+                update_fields.append("display_phone")
+            if env_business_name and not obj.business_name:
+                obj.business_name = env_business_name
+                update_fields.append("business_name")
+            if env_verify_token and not obj.webhook_verify_token:
+                obj.webhook_verify_token = env_verify_token
+                update_fields.append("webhook_verify_token")
+            if env_webhook_url and (not obj.webhook_url or "/api/webhooks/whatsapp" in obj.webhook_url):
+                obj.webhook_url = env_webhook_url
+                update_fields.append("webhook_url")
+            if not obj.is_active:
+                obj.is_active = True
+                update_fields.append("is_active")
+            if obj.connection_state == "disconnected":
+                obj.connection_state = "connected"
+                update_fields.append("connection_state")
+            if update_fields:
+                obj.save(update_fields=update_fields + ["updated_at"])
+
         # For demo without Meta keys - show as connected
-        if getattr(settings, 'WHATSAPP_DRY_RUN', False):
-            obj.connection_state = 'connected'
+        if getattr(settings, "WHATSAPP_DRY_RUN", False):
+            obj.connection_state = "connected"
         return obj
 
     @property
