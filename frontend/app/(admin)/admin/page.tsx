@@ -31,8 +31,6 @@ import {
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
   AreaChart,
   Area,
   XAxis,
@@ -41,6 +39,8 @@ import {
   PieChart,
   Pie,
   Cell,
+  BarChart,
+  Bar,
 } from 'recharts';
 
 import { adminApi } from '@/lib/admin-api';
@@ -57,8 +57,6 @@ import type {
 type UiDateRange = 'Today' | '7d' | '30d' | '90d' | 'Custom';
 
 const BLUE = '#172554';
-const GREEN = '#059669';
-const RED = '#dc2626';
 
 const BACKEND_URL =
   (process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.NEXT_PUBLIC_BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
@@ -1036,15 +1034,9 @@ function KpiCard({ kpi, isLoading }: { kpi: OverviewKpi; isLoading: boolean }) {
 
       <div className="h-7 mt-1.5 -mx-1">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={kpi.sparklineData}>
-            <Line
-              type="monotone"
-              dataKey="value"
-              stroke={kpi.isPositive ? GREEN : RED}
-              strokeWidth={1.5}
-              dot={false}
-            />
-          </LineChart>
+          <BarChart data={kpi.sparklineData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+            <Bar dataKey="value" fill="#172554" radius={[1, 1, 0, 0]} />
+          </BarChart>
         </ResponsiveContainer>
       </div>
     </div>
