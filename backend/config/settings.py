@@ -500,6 +500,13 @@ if _FRONTEND_ORIGIN and _FRONTEND_ORIGIN not in CORS_ALLOWED_ORIGINS:
 if _FRONTEND_ORIGIN and _FRONTEND_ORIGIN not in CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS = list(CSRF_TRUSTED_ORIGINS) + [_FRONTEND_ORIGIN]
 
+if DEBUG:
+    for _dev_origin in ("http://localhost:3000", "http://127.0.0.1:3000"):
+        if _dev_origin not in CORS_ALLOWED_ORIGINS:
+            CORS_ALLOWED_ORIGINS = list(CORS_ALLOWED_ORIGINS) + [_dev_origin]
+        if _dev_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS = list(CSRF_TRUSTED_ORIGINS) + [_dev_origin]
+
 CORS_ALLOW_CREDENTIALS = True
 
 CORS_ALLOW_HEADERS = (
@@ -1065,11 +1072,7 @@ ANALYTICS_PAGEVIEW_RETENTION_DAYS = env.int(
 )
 
 
-AUTH_STRATEGY = env("AUTH_STRATEGY")
-
-# ⚠️ TEMPORARY DEBUG LOGGING — overrides the LOGGING above.
-# Removes per-app loggers and prints everything at DEBUG to console.
-# Delete this whole block once you finish debugging Google OAuth.
+AUTH_STRATEGY = env("AUTH_STRATEGY") 
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
