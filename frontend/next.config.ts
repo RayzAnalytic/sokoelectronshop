@@ -9,6 +9,16 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  experimental: {
+    optimizePackageImports: [
+      "lucide-react",
+      "react-icons",
+      "recharts",
+      "framer-motion",
+      "@maptiler/sdk",
+    ],
+  },
 };
 
 export default nextConfig;
+
