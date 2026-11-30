@@ -38,6 +38,7 @@ import {
     FiHash,
     FiBriefcase,
     FiBox,
+    FiCamera,
 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 
@@ -188,6 +189,13 @@ function PosSalesContent() {
     const [barcodeValue, setBarcodeValue] = useState('');
     const [barcodeBusy, setBarcodeBusy] = useState(false);
     const [barcodeError, setBarcodeError] = useState<string | null>(null);
+
+    const [scanOpen, setScanOpen] = useState(false);
+    const [scanError, setScanError] = useState<string | null>(null);
+    const scanVideoRef = useRef<HTMLVideoElement | null>(null);
+    const scanStreamRef = useRef<MediaStream | null>(null);
+    const scanAnimRef = useRef<number | null>(null);
+    const scanLockRef = useRef<boolean>(false);
 
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState<PosProduct[]>([]);
@@ -354,30 +362,128 @@ function PosSalesContent() {
         [focusBarcode, showToast],
     );
 
-    const handleBarcodeSubmit = useCallback(
-        async (e: React.FormEvent) => {
-            e.preventDefault();
-            const code = barcodeValue.trim();
-            if (!code || !salesApi?.lookupBarcode) return;
+    const lookupAndAdd = useCallback(
+        async (code: string) => {
+            const trimmed = code.trim();
+            if (!trimmed || !salesApi?.lookupBarcode) return;
             setBarcodeBusy(true);
             setBarcodeError(null);
             try {
-                const res = await salesApi.lookupBarcode(code);
+                const res = await salesApi.lookupBarcode(trimmed);
                 if (!res?.product) {
-                    setBarcodeError(`No product found for barcode ${code}.`);
+                    setBarcodeError(`No product found for barcode ${trimmed}.`);
                 } else {
                     addToCart(res.product);
                 }
             } catch {
-                setBarcodeError(`Barcode ${code} is not recognized.`);
+                setBarcodeError(`Barcode ${trimmed} is not recognized.`);
             } finally {
                 setBarcodeValue('');
                 setBarcodeBusy(false);
                 focusBarcode();
             }
         },
-        [addToCart, barcodeValue, focusBarcode, salesApi],
+        [addToCart, focusBarcode, salesApi],
     );
+
+    const handleBarcodeSubmit = useCallback(
+        async (e: React.FormEvent) => {
+            e.preventDefault();
+            await lookupAndAdd(barcodeValue);
+        },
+        [barcodeValue, lookupAndAdd],
+    );
+
+    const stopScan = useCallback(() => {
+        if (scanAnimRef.current) {
+            cancelAnimationFrame(scanAnimRef.current);
+            scanAnimRef.current = null;
+        }
+        if (scanStreamRef.current) {
+            scanStreamRef.current.getTracks().forEach((t) => t.stop());
+            scanStreamRef.current = null;
+        }
+        scanLockRef.current = false;
+        setScanOpen(false);
+        setScanError(null);
+    }, []);
+
+    const openScan = useCallback(() => {
+        setScanError(null);
+        scanLockRef.current = false;
+        setScanOpen(true);
+    }, []);
+
+    useEffect(() => {
+        if (!scanOpen) return;
+        let cancelled = false;
+        const init = async () => {
+            try {
+                const BarcodeDetectorApi = (window as unknown as {
+                    BarcodeDetector?: new (opts: { formats: string[] }) => {
+                        detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
+                    };
+                }).BarcodeDetector;
+                if (!BarcodeDetectorApi) {
+                    setScanError('Camera barcode scanning is not supported in this browser. Use a hardware scanner or type the code.');
+                    return;
+                }
+                if (!navigator.mediaDevices?.getUserMedia) {
+                    setScanError('Camera access is not available. Use a hardware scanner or type the code.');
+                    return;
+                }
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' },
+                    audio: false,
+                });
+                if (cancelled) {
+                    stream.getTracks().forEach((t) => t.stop());
+                    return;
+                }
+                scanStreamRef.current = stream;
+                if (scanVideoRef.current) {
+                    scanVideoRef.current.srcObject = stream;
+                    await scanVideoRef.current.play();
+                }
+                const detector = new BarcodeDetectorApi({
+                    formats: ['code_128', 'ean_13', 'ean_8', 'qr_code', 'code_39', 'upc_a', 'upc_e', 'itf', 'codabar', 'data_matrix', 'pdf417', 'aztec'],
+                });
+                const tick = async () => {
+                    if (cancelled || !scanVideoRef.current || !scanStreamRef.current) return;
+                    if (scanLockRef.current) return;
+                    try {
+                        const results = await detector.detect(scanVideoRef.current);
+                        if (results && results.length > 0 && results[0].rawValue) {
+                            scanLockRef.current = true;
+                            const code = results[0].rawValue;
+                            stopScan();
+                            await lookupAndAdd(code);
+                            return;
+                        }
+                    } catch {
+                    }
+                    scanAnimRef.current = requestAnimationFrame(tick);
+                };
+                scanAnimRef.current = requestAnimationFrame(tick);
+            } catch {
+                if (!cancelled) {
+                    setScanError('Could not access camera. Check permissions and try again.');
+                }
+            }
+        };
+        void init();
+        return () => {
+            cancelled = true;
+            if (scanStreamRef.current) {
+                scanStreamRef.current.getTracks().forEach((t) => t.stop());
+                scanStreamRef.current = null;
+            }
+            if (scanAnimRef.current) {
+                cancelAnimationFrame(scanAnimRef.current);
+                scanAnimRef.current = null;
+            }
+        };
+    }, [scanOpen, lookupAndAdd, stopScan]);
 
     const updateQty = useCallback(
         (productId: string, delta: number) => {
@@ -675,7 +781,6 @@ function PosSalesContent() {
                     return;
                 }
             } catch {
-                // keep polling
             }
             const elapsed = (Date.now() - startedAt) / 1000;
             const remaining = Math.max(0, 90 - elapsed);
@@ -874,6 +979,16 @@ function PosSalesContent() {
                                     autoComplete="off"
                                     disabled={barcodeBusy}
                                 />
+                                <button
+                                    type="button"
+                                    onClick={openScan}
+                                    disabled={barcodeBusy}
+                                    className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                    aria-label="Scan barcode with camera"
+                                    title="Scan barcode"
+                                >
+                                    <FiCamera className="w-4 h-4" />
+                                </button>
                             </div>
                             <button
                                 type="submit"
@@ -978,10 +1093,10 @@ function PosSalesContent() {
                                             <span className="text-[13px] font-semibold text-slate-900">{money(p.price)}</span>
                                             <span
                                                 className={`text-[11px] font-medium px-1.5 py-0.5 rounded border ${p.stock <= 0
-                                                        ? 'bg-rose-50 text-rose-600 border-rose-100'
-                                                        : p.stock <= 5
-                                                            ? 'bg-amber-50 text-amber-700 border-amber-100'
-                                                            : 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                                    ? 'bg-rose-50 text-rose-600 border-rose-100'
+                                                    : p.stock <= 5
+                                                        ? 'bg-amber-50 text-amber-700 border-amber-100'
+                                                        : 'bg-emerald-50 text-emerald-700 border-emerald-100'
                                                     }`}
                                             >
                                                 {p.stock} left
@@ -1241,6 +1356,48 @@ function PosSalesContent() {
                                 {regBusy ? <FiLoader className="w-4 h-4 animate-spin" /> : <FiSave className="w-4 h-4" />}
                                 Save Product
                             </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {scanOpen && (
+                <div className="fixed inset-0 z-[95] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-2">
+                    <div className="bg-white border border-slate-200 rounded max-w-md w-full overflow-hidden">
+                        <div className="flex items-center justify-between p-2 border-b border-slate-200">
+                            <div className="flex items-center gap-2">
+                                <FiCamera className="w-4 h-4 text-blue-950" />
+                                <h2 className="text-[13px] font-semibold text-slate-900">Scan barcode</h2>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={stopScan}
+                                className="w-8 h-8 rounded bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
+                                aria-label="Close scanner"
+                            >
+                                <FiX className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="p-2 space-y-2">
+                            {scanError ? (
+                                <Banner kind="error" message={scanError} />
+                            ) : (
+                                <div className="relative bg-black rounded overflow-hidden">
+                                    <video
+                                        ref={scanVideoRef}
+                                        autoPlay
+                                        muted
+                                        playsInline
+                                        className="w-full h-64 object-cover"
+                                    />
+                                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                        <div className="w-56 h-32 border-2 border-white/70 rounded" />
+                                    </div>
+                                </div>
+                            )}
+                            <p className="text-[12px] text-slate-500 text-center">
+                                Point the camera at a barcode. Scanning starts automatically.
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -1669,8 +1826,8 @@ function CartPanel(props: CartPanelProps) {
                                     type="button"
                                     onClick={() => setCustomerMode(m)}
                                     className={`px-2 py-2 rounded text-[12px] font-medium border transition ${customerMode === m
-                                            ? 'bg-blue-950 text-white border-blue-950'
-                                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                        ? 'bg-blue-950 text-white border-blue-950'
+                                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                                         }`}
                                 >
                                     {m === 'walkin' ? 'Walk-in' : m === 'search' ? 'Search' : 'New'}
@@ -1839,8 +1996,8 @@ function CartPanel(props: CartPanelProps) {
                                 setPaymentMethod(m);
                             }}
                             className={`px-2 py-3 rounded text-[12px] font-medium border flex items-center justify-center gap-1 transition ${paymentMethod === m
-                                    ? 'bg-blue-950 text-white border-blue-950'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                ? 'bg-blue-950 text-white border-blue-950'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                                 }`}
                         >
                             <Icon className="w-3.5 h-3.5" />
