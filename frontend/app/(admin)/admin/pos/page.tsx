@@ -39,8 +39,8 @@ import {
     YAxis,
     Tooltip,
     CartesianGrid,
-    Cell,
 } from 'recharts';
+import { adminApi } from '@/lib/admin-api';
 
 type Period = 'today' | '7d' | '30d' | '90d' | 'custom';
 
@@ -473,8 +473,8 @@ function CashierCard({ cashier }: { cashier: CashierActivity }) {
                 </div>
                 <span
                     className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded border ${cashier.shiftActive
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                        : 'bg-slate-50 text-slate-600 border-slate-200'
                         }`}
                 >
                     <span
@@ -521,35 +521,30 @@ function CashierCard({ cashier }: { cashier: CashierActivity }) {
 }
 
 function PosOverviewContent() {
+    const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
     const [period, setPeriod] = useState<Period>('today');
     const [periodOpen, setPeriodOpen] = useState(false);
-    const [customFrom, setCustomFrom] = useState('');
-    const [customTo, setCustomTo] = useState('');
+    const [customFrom, setCustomFrom] = useState(todayIso);
+    const [customTo, setCustomTo] = useState(todayIso);
     const [data, setData] = useState<PosOverviewData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
     const load = useCallback(
         async (signal?: AbortSignal) => {
+            if (period === 'custom' && (!customFrom || !customTo)) return;
             setLoading(true);
             setError('');
             try {
-                const query = {
-                    period,
-                    ...(period === 'custom' && customFrom ? { from: customFrom } : {}),
-                    ...(period === 'custom' && customTo ? { to: customTo } : {}),
+                const query: Record<string, unknown> = { period };
+                if (period === 'custom') {
+                    query.from = customFrom;
+                    query.to = customTo;
+                }
+                const res = (await adminApi.pos.overview.get(query, signal)) as PosOverviewData & {
+                    error?: string;
                 };
-                const res = await (adminApi as unknown as {
-                    pos: {
-                        overview: {
-                            get: (
-                                q: Record<string, unknown>,
-                                s?: AbortSignal,
-                            ) => Promise<PosOverviewData & { error?: string }>;
-                        };
-                    };
-                }).pos.overview.get(query, signal);
-                if ((res as { error?: string })?.error) {
+                if (res?.error) {
                     setError(res.error ?? 'Could not load POS overview.');
                     setData(null);
                 } else {
@@ -626,8 +621,8 @@ function PosOverviewContent() {
                                             setPeriodOpen(false);
                                         }}
                                         className={`w-full text-left px-3 py-2 hover:bg-slate-50 ${period === p.value
-                                                ? 'text-blue-950 font-medium'
-                                                : 'text-slate-700'
+                                            ? 'text-blue-950 font-medium'
+                                            : 'text-slate-700'
                                             }`}
                                     >
                                         {p.label}

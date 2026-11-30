@@ -42,6 +42,7 @@ urlpatterns = [
     path("api/v1/admin/inventory/",  include("dashboard.inventory.urls")),
     path("api/v1/admin/reviews/",    include("dashboard.reviews.urls")),
     path("api/v1/admin/discounts/",  include("dashboard.discounts.urls")),
+    path("api/v1/dashboard/pos/", include("dashboard.pos.urls")),
     path(
         "api/v1/admin/reports/",
         include("dashboard.reports.urls", namespace="reports"),

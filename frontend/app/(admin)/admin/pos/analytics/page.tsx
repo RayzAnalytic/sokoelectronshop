@@ -11,8 +11,6 @@ import {
     FiCalendar,
     FiCheckCircle,
     FiChevronDown,
-    FiChevronLeft,
-    FiChevronRight,
     FiClock,
     FiCreditCard,
     FiDollarSign,
@@ -27,7 +25,6 @@ import {
     FiPackage,
     FiPercent,
     FiPieChart,
-    FiPlus,
     FiPrinter,
     FiRefreshCw,
     FiRepeat,
@@ -51,6 +48,7 @@ import {
     CartesianGrid,
     Cell,
 } from 'recharts';
+import { adminApi } from '@/lib/admin-api';
 
 type UiRange = 'today' | 'yesterday' | '7d' | '30d' | 'this_month' | 'prev_month' | 'custom';
 
@@ -154,18 +152,6 @@ type AnalyticsResponse = {
     };
 };
 
-type PosAnalyticsApi = {
-    get?: (q: Record<string, unknown>, s?: AbortSignal) => Promise<AnalyticsResponse>;
-    export?: (q: Record<string, unknown>, format: 'csv' | 'pdf') => Promise<{ url: string; filename?: string }>;
-};
-
-const adminApiRef = require('@/lib/admin-api').adminApi;
-
-function getAnalyticsApi(): PosAnalyticsApi | null {
-    const api = (adminApiRef as unknown as { pos?: { analytics?: PosAnalyticsApi } })?.pos?.analytics;
-    return api ?? null;
-}
-
 function money(v: number | null | undefined): string {
     if (v == null) return '—';
     return new Intl.NumberFormat('en-KE', {
@@ -186,7 +172,10 @@ function pct(v: number | null | undefined): string {
 }
 
 function toISODate(d: Date): string {
-    return d.toISOString().slice(0, 10);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
 }
 
 function daysAgoISO(days: number): string {
@@ -198,12 +187,6 @@ function daysAgoISO(days: number): string {
 function startOfMonth(d: Date): Date {
     const x = new Date(d);
     x.setDate(1);
-    return x;
-}
-
-function endOfMonth(d: Date): Date {
-    const x = new Date(d);
-    x.setMonth(x.getMonth() + 1, 0);
     return x;
 }
 
@@ -363,7 +346,6 @@ function LoadingBlock({ rows = 3, height = 96 }: { rows?: number; height?: numbe
 }
 
 function PosAnalyticsContent() {
-    const api = useMemo(() => getAnalyticsApi(), []);
     const [filters, setFilters] = useState<AnalyticsFilters>(DEFAULT_FILTERS);
     const [data, setData] = useState<AnalyticsResponse | null>(null);
     const [loading, setLoading] = useState(true);
@@ -384,15 +366,11 @@ function PosAnalyticsContent() {
 
     const load = useCallback(
         async (signal?: AbortSignal) => {
-            if (!api?.get) {
-                setLoading(false);
-                setError('POS analytics API not configured.');
-                return;
-            }
+            if (!filters.from || !filters.to) return;
             setLoading(true);
             setError(null);
             try {
-                const query = {
+                const query: Record<string, unknown> = {
                     from: filters.from,
                     to: filters.to,
                     cashierId: filters.cashierId === 'all' ? undefined : filters.cashierId,
@@ -401,7 +379,7 @@ function PosAnalyticsContent() {
                     categoryId: filters.categoryId === 'all' ? undefined : filters.categoryId,
                     channel: 'walk_in',
                 };
-                const res = await api.get(query, signal);
+                const res = (await adminApi.pos.analytics.get(query, signal)) as AnalyticsResponse;
                 setData(res);
             } catch (err) {
                 if ((err as { name?: string })?.name === 'AbortError') return;
@@ -411,7 +389,7 @@ function PosAnalyticsContent() {
                 setLoading(false);
             }
         },
-        [api, filters],
+        [filters],
     );
 
     useEffect(() => {
@@ -452,32 +430,12 @@ function PosAnalyticsContent() {
             if (exporting) return;
             setExporting(format);
             try {
-                if (api?.export) {
-                    const q = {
-                        from: filters.from,
-                        to: filters.to,
-                        cashierId: filters.cashierId === 'all' ? undefined : filters.cashierId,
-                        paymentMethod: filters.paymentMethod === 'all' ? undefined : filters.paymentMethod,
-                        productId: filters.productId === 'all' ? undefined : filters.productId,
-                        categoryId: filters.categoryId === 'all' ? undefined : filters.categoryId,
-                        channel: 'walk_in',
-                        format,
-                    };
-                    const res = await api.export(q, format);
-                    if (res?.url) {
-                        window.open(res.url, '_blank', 'noopener,noreferrer');
-                        showToast(`Export ready (${format.toUpperCase()}).`);
-                        return;
-                    }
-                    showToast('Export did not return a file.');
-                    return;
-                }
                 if (!data) {
                     showToast('Load analytics first to export.');
                     return;
                 }
                 if (format === 'pdf') {
-                    showToast('PDF export is not available.');
+                    window.print();
                     return;
                 }
                 const rows: Array<[string, string | number]> = [
@@ -512,7 +470,7 @@ function PosAnalyticsContent() {
                 setExporting(null);
             }
         },
-        [api, data, exporting, filters, showToast],
+        [data, exporting, filters, showToast],
     );
 
     const rangeLabel = rangeLabelOf(filters.range, filters.from, filters.to);
@@ -1149,8 +1107,8 @@ function PosAnalyticsContent() {
                         action={
                             <span
                                 className={`inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded border ${profitability.available
-                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                        : 'bg-amber-50 text-amber-700 border-amber-100'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                    : 'bg-amber-50 text-amber-700 border-amber-100'
                                     }`}
                             >
                                 {profitability.available ? <FiCheckCircle className="w-3 h-3" /> : <FiAlertCircle className="w-3 h-3" />}

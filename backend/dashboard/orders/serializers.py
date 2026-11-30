@@ -6,20 +6,7 @@ from .constants import (
     FULFILLMENT_STATUS_LABELS,
     PAYMENT_STATUS_LABELS,
 )
-
-
-# ─────────────────────────────────────────────────────────────────────
-# Field helpers
-#
-# The Order model stores status / payment_status as UPPERCASE choice
-# keys. The storefront and admin SPA both expect the lowercase contract
-# (e.g. 'pending', 'paid'). Rather than change the model or the clients,
-# we normalise at the API boundary:
-#
-#   LowercaseValueField       — emits model values lowercased on read
-#   CaseInsensitiveChoiceField — accepts either case on write, returns
-#                                the matched uppercase model value
-# ─────────────────────────────────────────────────────────────────────
+ 
 
 class LowercaseValueField(serializers.CharField):
     def __init__(self, **kwargs):

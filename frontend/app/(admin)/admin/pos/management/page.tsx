@@ -6,35 +6,23 @@ import {
     FiAlertCircle,
     FiBarChart2,
     FiCheckCircle,
-    FiChevronDown,
     FiClock,
     FiCreditCard,
     FiDollarSign,
-    FiDownload,
-    FiEdit3,
     FiFileText,
-    FiFilter,
-    FiGrid,
     FiInfo,
-    FiKey,
     FiList,
     FiLoader,
     FiLock,
     FiMonitor,
-    FiPercent,
     FiPlus,
     FiPrinter,
     FiRefreshCw,
     FiRepeat,
-    FiRotateCcw,
     FiSave,
     FiSettings,
     FiShield,
     FiShoppingCart,
-    FiTag,
-    FiTool,
-    FiTrash2,
-    FiTrendingUp,
     FiUserCheck,
     FiUserPlus,
     FiUsers,
@@ -52,6 +40,7 @@ import {
     CartesianGrid,
     Cell,
 } from 'recharts';
+import { adminApi } from '@/lib/admin-api';
 
 type CashierRole = 'pos_admin' | 'pos_manager' | 'cashier';
 
@@ -186,27 +175,6 @@ type ManagementResponse = {
     };
 };
 
-type PosMgmtApi = {
-    get?: (s?: AbortSignal) => Promise<ManagementResponse>;
-    createCashier?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string; cashier?: PosCashier }>;
-    updateCashier?: (id: string, payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
-    openShift?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string; shift?: Shift }>;
-    closeShift?: (id: string, payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
-    recordMovement?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
-    updateDevice?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
-    testPrint?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string; message?: string }>;
-    updatePayment?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
-    updateReceipt?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
-    updatePreferences?: (payload: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
-};
-
-const adminApiRef = require('@/lib/admin-api').adminApi;
-
-function getMgmtApi(): PosMgmtApi | null {
-    const api = (adminApiRef as unknown as { pos?: { management?: PosMgmtApi } })?.pos?.management;
-    return api ?? null;
-}
-
 function money(v: number | null | undefined): string {
     if (v == null) return '—';
     return new Intl.NumberFormat('en-KE', {
@@ -246,13 +214,6 @@ function fmtRelative(iso: string | null | undefined): string {
     if (h < 24) return `${h}h ago`;
     const d = Math.floor(h / 24);
     return `${d}d ago`;
-}
-
-function nowLocalIso(): string {
-    const d = new Date();
-    d.setSeconds(0, 0);
-    const tz = d.getTimezoneOffset() * 60000;
-    return new Date(d.getTime() - tz).toISOString().slice(0, 16);
 }
 
 const ROLE_LABELS: Record<CashierRole, string> = {
@@ -418,7 +379,6 @@ function ToggleSwitch({
 }
 
 function PosManagementContent() {
-    const api = useMemo(() => getMgmtApi(), []);
     const [data, setData] = useState<ManagementResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -477,32 +437,24 @@ function PosManagementContent() {
         window.setTimeout(() => setToast(null), 2800);
     }, []);
 
-    const load = useCallback(
-        async (signal?: AbortSignal) => {
-            if (!api?.get) {
-                setLoading(false);
-                setError('POS management API not configured.');
-                return;
-            }
-            setLoading(true);
-            setError(null);
-            try {
-                const res = await api.get(signal);
-                setData(res);
-                setDeviceDraft(res.device);
-                setPaymentDraft(res.payment);
-                setReceiptDraft(res.receipt);
-                setPrefsDraft(res.preferences);
-            } catch (err) {
-                if ((err as { name?: string })?.name === 'AbortError') return;
-                setError('Could not load POS management settings.');
-                setData(null);
-            } finally {
-                setLoading(false);
-            }
-        },
-        [api],
-    );
+    const load = useCallback(async (signal?: AbortSignal) => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res = (await adminApi.pos.management.get(signal)) as ManagementResponse;
+            setData(res);
+            setDeviceDraft(res.device);
+            setPaymentDraft(res.payment);
+            setReceiptDraft(res.receipt);
+            setPrefsDraft(res.preferences);
+        } catch (err) {
+            if ((err as { name?: string })?.name === 'AbortError') return;
+            setError('Could not load POS management settings.');
+            setData(null);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
         const c = new AbortController();
@@ -540,10 +492,6 @@ function PosManagementContent() {
     }, [movements]);
 
     const handleCreateCashier = useCallback(async () => {
-        if (!api?.createCashier) {
-            setCashierError('Cashier API not configured.');
-            return;
-        }
         if (!cashierForm.userId) {
             setCashierError('Select a user account.');
             return;
@@ -551,7 +499,7 @@ function PosManagementContent() {
         setCashierBusy(true);
         setCashierError(null);
         try {
-            const res = await api.createCashier({
+            const res = await adminApi.pos.management.createCashier({
                 userId: cashierForm.userId,
                 role: cashierForm.role,
                 discountLimit: cashierForm.discountLimit ? Number(cashierForm.discountLimit) : null,
@@ -569,13 +517,12 @@ function PosManagementContent() {
         } finally {
             setCashierBusy(false);
         }
-    }, [api, cashierForm, load, showToast]);
+    }, [cashierForm, load, showToast]);
 
     const handleToggleCashier = useCallback(
         async (c: PosCashier) => {
-            if (!api?.updateCashier) return;
             try {
-                const res = await api.updateCashier(c.id, { active: !c.active });
+                const res = await adminApi.pos.management.updateCashier(c.id, { active: !c.active });
                 if (!res?.ok) {
                     showToast(res?.error || 'Could not update cashier.');
                     return;
@@ -586,15 +533,14 @@ function PosManagementContent() {
                 showToast('Could not update cashier.');
             }
         },
-        [api, load, showToast],
+        [load, showToast],
     );
 
     const handleTogglePermission = useCallback(
         async (c: PosCashier, key: keyof PosCashier['permissions']) => {
-            if (!api?.updateCashier) return;
             try {
                 const next = { ...c.permissions, [key]: !c.permissions[key] };
-                const res = await api.updateCashier(c.id, { permissions: next });
+                const res = await adminApi.pos.management.updateCashier(c.id, { permissions: next });
                 if (!res?.ok) {
                     showToast(res?.error || 'Could not update permissions.');
                     return;
@@ -604,14 +550,10 @@ function PosManagementContent() {
                 showToast('Could not update permissions.');
             }
         },
-        [api, load, showToast],
+        [load, showToast],
     );
 
     const handleOpenShift = useCallback(async () => {
-        if (!api?.openShift) {
-            setOpenShiftError('Shift API not configured.');
-            return;
-        }
         if (!openShiftCashier) {
             setOpenShiftError('Select a cashier.');
             return;
@@ -624,7 +566,10 @@ function PosManagementContent() {
         setOpenShiftBusy(true);
         setOpenShiftError(null);
         try {
-            const res = await api.openShift({ cashierId: openShiftCashier, openingBalance: bal });
+            const res = await adminApi.pos.management.openShift({
+                cashierId: openShiftCashier,
+                openingBalance: bal,
+            });
             if (!res?.ok) {
                 setOpenShiftError(res?.error || 'Could not open shift.');
                 return;
@@ -639,10 +584,10 @@ function PosManagementContent() {
         } finally {
             setOpenShiftBusy(false);
         }
-    }, [api, load, openShiftBalance, openShiftCashier, showToast]);
+    }, [load, openShiftBalance, openShiftCashier, showToast]);
 
     const handleCloseShift = useCallback(async () => {
-        if (!api?.closeShift || !closeShiftTarget) return;
+        if (!closeShiftTarget) return;
         const bal = Number(closeShiftBalance);
         if (!Number.isFinite(bal) || bal < 0) {
             setCloseShiftError('Enter a valid closing cash balance.');
@@ -651,7 +596,7 @@ function PosManagementContent() {
         setCloseShiftBusy(true);
         setCloseShiftError(null);
         try {
-            const res = await api.closeShift(closeShiftTarget.id, {
+            const res = await adminApi.pos.management.closeShift(closeShiftTarget.id, {
                 closingBalance: bal,
                 notes: closeShiftNotes.trim() || null,
             });
@@ -669,13 +614,9 @@ function PosManagementContent() {
         } finally {
             setCloseShiftBusy(false);
         }
-    }, [api, closeShiftBalance, closeShiftNotes, closeShiftTarget, load, showToast]);
+    }, [closeShiftBalance, closeShiftNotes, closeShiftTarget, load, showToast]);
 
     const handleRecordMovement = useCallback(async () => {
-        if (!api?.recordMovement) {
-            setMovementError('Cash movement API not configured.');
-            return;
-        }
         const amt = Number(movementAmount);
         if (!Number.isFinite(amt) || amt <= 0) {
             setMovementError('Enter a valid amount.');
@@ -688,7 +629,7 @@ function PosManagementContent() {
         setMovementBusy(true);
         setMovementError(null);
         try {
-            const res = await api.recordMovement({
+            const res = await adminApi.pos.management.recordMovement({
                 type: movementType,
                 amount: amt,
                 reason: movementReason.trim(),
@@ -707,13 +648,13 @@ function PosManagementContent() {
         } finally {
             setMovementBusy(false);
         }
-    }, [api, load, movementAmount, movementReason, movementType, showToast]);
+    }, [load, movementAmount, movementReason, movementType, showToast]);
 
     const handleSaveDevice = useCallback(async () => {
-        if (!api?.updateDevice || !deviceDraft) return;
+        if (!deviceDraft) return;
         setDeviceBusy(true);
         try {
-            const res = await api.updateDevice(deviceDraft);
+            const res = await adminApi.pos.management.updateDevice(deviceDraft);
             if (!res?.ok) {
                 showToast(res?.error || 'Could not save device settings.');
                 return;
@@ -725,16 +666,16 @@ function PosManagementContent() {
         } finally {
             setDeviceBusy(false);
         }
-    }, [api, deviceDraft, load, showToast]);
+    }, [deviceDraft, load, showToast]);
 
     const handleTestPrint = useCallback(async () => {
-        if (!api?.testPrint || !deviceDraft) {
-            showToast('Test print API not configured.');
-            return;
-        }
+        if (!deviceDraft) return;
         setDeviceTesting(true);
         try {
-            const res = await api.testPrint({ printerName: deviceDraft.printerName, paperSize: deviceDraft.paperSize });
+            const res = await adminApi.pos.management.testPrint({
+                printerName: deviceDraft.printerName,
+                paperSize: deviceDraft.paperSize,
+            });
             if (!res?.ok) {
                 showToast(res?.error || 'Test print failed.');
                 return;
@@ -745,13 +686,13 @@ function PosManagementContent() {
         } finally {
             setDeviceTesting(false);
         }
-    }, [api, deviceDraft, showToast]);
+    }, [deviceDraft, showToast]);
 
     const handleSavePayment = useCallback(async () => {
-        if (!api?.updatePayment || !paymentDraft) return;
+        if (!paymentDraft) return;
         setPaymentBusy(true);
         try {
-            const res = await api.updatePayment(paymentDraft);
+            const res = await adminApi.pos.management.updatePayment(paymentDraft);
             if (!res?.ok) {
                 showToast(res?.error || 'Could not save payment settings.');
                 return;
@@ -763,13 +704,13 @@ function PosManagementContent() {
         } finally {
             setPaymentBusy(false);
         }
-    }, [api, load, paymentDraft, showToast]);
+    }, [load, paymentDraft, showToast]);
 
     const handleSaveReceipt = useCallback(async () => {
-        if (!api?.updateReceipt || !receiptDraft) return;
+        if (!receiptDraft) return;
         setReceiptBusy(true);
         try {
-            const res = await api.updateReceipt(receiptDraft);
+            const res = await adminApi.pos.management.updateReceipt(receiptDraft);
             if (!res?.ok) {
                 showToast(res?.error || 'Could not save receipt settings.');
                 return;
@@ -781,13 +722,13 @@ function PosManagementContent() {
         } finally {
             setReceiptBusy(false);
         }
-    }, [api, load, receiptDraft, showToast]);
+    }, [load, receiptDraft, showToast]);
 
     const handleSavePrefs = useCallback(async () => {
-        if (!api?.updatePreferences || !prefsDraft) return;
+        if (!prefsDraft) return;
         setPrefsBusy(true);
         try {
-            const res = await api.updatePreferences(prefsDraft);
+            const res = await adminApi.pos.management.updatePreferences(prefsDraft);
             if (!res?.ok) {
                 showToast(res?.error || 'Could not save preferences.');
                 return;
@@ -799,7 +740,7 @@ function PosManagementContent() {
         } finally {
             setPrefsBusy(false);
         }
-    }, [api, load, prefsDraft, showToast]);
+    }, [load, prefsDraft, showToast]);
 
     return (
         <div className="space-y-2">
@@ -954,8 +895,8 @@ function PosManagementContent() {
                                                     <td className="py-2 px-2">
                                                         <span
                                                             className={`inline-flex items-center text-[11px] font-medium px-1.5 py-0.5 rounded border ${c.active
-                                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                                                    : 'bg-slate-50 text-slate-600 border-slate-200'
+                                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                                                : 'bg-slate-50 text-slate-600 border-slate-200'
                                                                 }`}
                                                         >
                                                             {c.active ? 'Active' : 'Inactive'}
@@ -977,8 +918,8 @@ function PosManagementContent() {
                                                                     type="button"
                                                                     onClick={() => void handleTogglePermission(c, k)}
                                                                     className={`inline-flex items-center text-[10px] font-medium px-1 py-0.5 rounded border ${c.permissions[k]
-                                                                            ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
-                                                                            : 'bg-slate-50 text-slate-500 border-slate-200'
+                                                                        ? 'bg-indigo-50 text-indigo-700 border-indigo-100'
+                                                                        : 'bg-slate-50 text-slate-500 border-slate-200'
                                                                         }`}
                                                                 >
                                                                     {label}
@@ -999,8 +940,8 @@ function PosManagementContent() {
                                                             type="button"
                                                             onClick={() => void handleToggleCashier(c)}
                                                             className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[12px] font-medium ${c.active
-                                                                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                                                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                                                ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                                                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                                                                 }`}
                                                         >
                                                             {c.active ? <FiXCircle className="w-3.5 h-3.5" /> : <FiCheckCircle className="w-3.5 h-3.5" />}
@@ -1093,8 +1034,8 @@ function PosManagementContent() {
                                                             <td className="py-2 px-2">
                                                                 <span
                                                                     className={`inline-flex items-center text-[11px] font-medium px-1.5 py-0.5 rounded border ${s.status === 'open'
-                                                                            ? 'bg-amber-50 text-amber-700 border-amber-100'
-                                                                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                                                                        ? 'bg-amber-50 text-amber-700 border-amber-100'
+                                                                        : 'bg-slate-50 text-slate-600 border-slate-200'
                                                                         }`}
                                                                 >
                                                                     {s.status === 'open' ? 'Open' : 'Closed'}
@@ -1341,8 +1282,8 @@ function PosManagementContent() {
                                                 </span>
                                                 <span
                                                     className={`inline-flex items-center text-[11px] font-medium px-1.5 py-0.5 rounded border ${s.connected
-                                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                                            : 'bg-slate-50 text-slate-600 border-slate-200'
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                                        : 'bg-slate-50 text-slate-600 border-slate-200'
                                                         }`}
                                                 >
                                                     {s.connected ? 'Connected' : 'Disconnected'}

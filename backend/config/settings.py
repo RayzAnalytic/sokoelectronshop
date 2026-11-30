@@ -271,6 +271,7 @@ INSTALLED_APPS = [
     'dashboard.payments',
     'dashboard.campaigns',
     "dashboard.posters",
+    "dashboard.pos",
 ]
 SITE_ID = 1
 

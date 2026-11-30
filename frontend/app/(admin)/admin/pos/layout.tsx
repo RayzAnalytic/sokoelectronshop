@@ -149,8 +149,8 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
     }, [router]);
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-            <header className="sticky top-0 z-50 bg-white border-b border-slate-200">
+        <div className="min-h-screen bg-slate-50 text-slate-900 font-sans print:min-h-0 print:bg-white">
+            <header className="sticky top-0 z-50 bg-white border-b border-slate-200 no-print print:hidden">
                 <div className="max-w-[1700px] mx-auto px-2 py-2 flex flex-wrap items-center gap-2">
                     <Link
                         href="/admin/pos"
@@ -160,7 +160,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                             <FaStore className="w-4 h-4" />
                         </span>
                         <span className="hidden sm:flex flex-col leading-tight">
-                            <span className="text-[13px] font-semibold text-slate-900">Soko Electron Shop</span>
+                            <span className="text-[13px] font-semibold text-slate-900">RazeStore</span>
                             <span className="text-[12px] text-slate-500">Point of Sale</span>
                         </span>
                     </Link>
@@ -368,7 +368,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                 </div>
             </header>
 
-            <div className="bg-white border-b border-slate-200 relative z-40">
+            <div className="bg-white border-b border-slate-200 relative z-40 no-print print:hidden">
                 <div className="max-w-[1700px] mx-auto px-2 flex items-center gap-1 overflow-x-auto">
                     {POS_NAV.map((item) => {
                         const Icon = item.icon;
@@ -378,8 +378,8 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                                 key={item.key}
                                 href={item.href}
                                 className={`inline-flex items-center gap-2 px-3 py-2.5 text-[13px] font-medium border-b-2 -mb-px whitespace-nowrap transition ${active
-                                        ? 'border-blue-950 text-blue-950 bg-blue-50/30'
-                                        : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                                    ? 'border-blue-950 text-blue-950 bg-blue-50/30'
+                                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
                                     }`}
                             >
                                 <Icon className={`w-4 h-4 ${active ? 'text-blue-950' : 'text-slate-400'}`} />
@@ -392,7 +392,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
             </div>
 
             {mobileNavOpen && (
-                <div className="md:hidden border-b border-slate-200 bg-white">
+                <div className="md:hidden border-b border-slate-200 bg-white no-print print:hidden">
                     <div className="max-w-[1700px] mx-auto px-2 py-2 space-y-2">
                         <div className="flex items-center gap-2 p-2 rounded border border-slate-200 bg-slate-50">
                             <span className={`w-2 h-2 rounded-full ${cashier.shiftActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
@@ -432,7 +432,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                 </div>
             )}
 
-            <main className="max-w-[1700px] mx-auto p-2 space-y-2">
+            <main className="max-w-[1700px] mx-auto p-2 space-y-2 print:max-w-none print:p-0 print:m-0 print:space-y-0">
                 {children}
             </main>
         </div>

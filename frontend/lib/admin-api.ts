@@ -6972,7 +6972,222 @@ export const adminApi = {
                 { method: 'POST', body: payload },
             ),
     },
+    pos: {
+        overview: {
+            get: (query: Record<string, unknown> = {}, signal?: AbortSignal) =>
+                request<any>(
+                    `/api/v1/dashboard/pos/overview/${qsOf(query)}`,
+                    { signal },
+                ),
+        },
 
+        sales: {
+            searchProducts: (
+                query: { q?: string; limit?: number } = {},
+                signal?: AbortSignal,
+            ) =>
+                request<{ products: any[] }>(
+                    `/api/v1/dashboard/pos/sales/products/${qsOf(query)}`,
+                    { signal },
+                ),
+
+            lookupBarcode: (barcode: string, signal?: AbortSignal) =>
+                request<{ product: any }>(
+                    `/api/v1/dashboard/pos/sales/products/barcode/${qsOf({ barcode })}`,
+                    { signal },
+                ),
+
+            createProduct: (data: Record<string, unknown>) =>
+                request<{ product: any }>(
+                    '/api/v1/dashboard/pos/sales/products/create/',
+                    { method: 'POST', body: data },
+                ),
+
+            searchCustomers: (q: string, signal?: AbortSignal) =>
+                request<{ customers: any[] }>(
+                    `/api/v1/dashboard/pos/sales/customers/${qsOf({ q })}`,
+                    { signal },
+                ),
+
+            createCustomer: (data: {
+                name: string;
+                phone: string;
+                email?: string | null;
+            }) =>
+                request<{ customer: any }>(
+                    '/api/v1/dashboard/pos/sales/customers/create/',
+                    { method: 'POST', body: data },
+                ),
+
+            initiateStk: (data: {
+                phone: string;
+                amount: number;
+                reference: string;
+            }) =>
+                request<{ checkoutRequestId: string; message?: string }>(
+                    '/api/v1/dashboard/pos/sales/mpesa/stk/',
+                    { method: 'POST', body: data },
+                ),
+
+            checkStk: (checkoutRequestId: string, signal?: AbortSignal) =>
+                request<{
+                    status: 'pending' | 'success' | 'failed';
+                    receipt?: string;
+                    error?: string;
+                }>(
+                    `/api/v1/dashboard/pos/sales/mpesa/stk/status/${qsOf({ checkoutRequestId })}`,
+                    { signal },
+                ),
+
+            verifyMpesaRef: (data: {
+                reference: string;
+                phone?: string;
+                amount: number;
+            }) =>
+                request<{
+                    verified: boolean;
+                    error?: string;
+                    unavailable?: boolean;
+                }>(
+                    '/api/v1/dashboard/pos/sales/mpesa/verify-ref/',
+                    { method: 'POST', body: data },
+                ),
+
+            completeSale: (data: Record<string, unknown>) =>
+                request<{ saleId: string; receipt: any }>(
+                    '/api/v1/dashboard/pos/sales/complete/',
+                    { method: 'POST', body: data },
+                ),
+        },
+
+        transactions: {
+            list: (query: Record<string, unknown> = {}, signal?: AbortSignal) =>
+                request<any>(
+                    `/api/v1/dashboard/pos/transactions/${qsOf(query)}`,
+                    { signal },
+                ),
+
+            get: (id: string, signal?: AbortSignal) =>
+                request<any>(
+                    `/api/v1/dashboard/pos/transactions/${encodeURIComponent(id)}/`,
+                    { signal },
+                ),
+
+            lookupQr: (code: string, signal?: AbortSignal) =>
+                request<{ transactionId: string }>(
+                    `/api/v1/dashboard/pos/transactions/lookup-qr/${qsOf({ code })}`,
+                    { signal },
+                ),
+
+            reprint: (id: string) =>
+                request<{ receipt: string; url: string }>(
+                    `/api/v1/dashboard/pos/transactions/${encodeURIComponent(id)}/reprint/`,
+                    { method: 'POST' },
+                ),
+
+            createReturn: (id: string, payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    `/api/v1/dashboard/pos/transactions/${encodeURIComponent(id)}/returns/`,
+                    { method: 'POST', body: payload },
+                ),
+
+            approveReturn: (
+                id: string,
+                returnId: string,
+                payload: Record<string, unknown> = {},
+            ) =>
+                request<{ ok: boolean; error?: string }>(
+                    `/api/v1/dashboard/pos/transactions/${encodeURIComponent(id)}/returns/${encodeURIComponent(returnId)}/approve/`,
+                    { method: 'POST', body: payload },
+                ),
+
+            processRefund: (
+                id: string,
+                returnId: string,
+                payload: Record<string, unknown> = {},
+            ) =>
+                request<{ ok: boolean; reference?: string; error?: string }>(
+                    `/api/v1/dashboard/pos/transactions/${encodeURIComponent(id)}/returns/${encodeURIComponent(returnId)}/refund/`,
+                    { method: 'POST', body: payload },
+                ),
+        },
+
+        analytics: {
+            get: (query: Record<string, unknown> = {}, signal?: AbortSignal) =>
+                request<any>(
+                    `/api/v1/dashboard/pos/analytics/${qsOf(query)}`,
+                    { signal },
+                ),
+        },
+
+        management: {
+            get: (signal?: AbortSignal) =>
+                request<any>(
+                    '/api/v1/dashboard/pos/management/',
+                    { signal },
+                ),
+
+            createCashier: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string; cashier?: any }>(
+                    '/api/v1/dashboard/pos/management/cashiers/',
+                    { method: 'POST', body: payload },
+                ),
+
+            updateCashier: (id: string, payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    `/api/v1/dashboard/pos/management/cashiers/${encodeURIComponent(id)}/`,
+                    { method: 'PATCH', body: payload },
+                ),
+
+            openShift: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string; shift?: any }>(
+                    '/api/v1/dashboard/pos/management/shifts/open/',
+                    { method: 'POST', body: payload },
+                ),
+
+            closeShift: (id: string, payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    `/api/v1/dashboard/pos/management/shifts/${encodeURIComponent(id)}/close/`,
+                    { method: 'POST', body: payload },
+                ),
+
+            recordMovement: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    '/api/v1/dashboard/pos/management/drawer/movements/',
+                    { method: 'POST', body: payload },
+                ),
+
+            updateDevice: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    '/api/v1/dashboard/pos/management/device/',
+                    { method: 'POST', body: payload },
+                ),
+
+            testPrint: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string; message?: string }>(
+                    '/api/v1/dashboard/pos/management/device/test-print/',
+                    { method: 'POST', body: payload },
+                ),
+
+            updatePayment: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    '/api/v1/dashboard/pos/management/payment/',
+                    { method: 'POST', body: payload },
+                ),
+
+            updateReceipt: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    '/api/v1/dashboard/pos/management/receipt/',
+                    { method: 'POST', body: payload },
+                ),
+
+            updatePreferences: (payload: Record<string, unknown>) =>
+                request<{ ok: boolean; error?: string }>(
+                    '/api/v1/dashboard/pos/management/preferences/',
+                    { method: 'POST', body: payload },
+                ),
+        },
+    },
     analytics: {
         traffic: (query: AnalyticsQuery = {}, signal?: AbortSignal) =>
             request<AnalyticsTrafficResponse>(
