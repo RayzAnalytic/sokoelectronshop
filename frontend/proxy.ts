@@ -51,7 +51,7 @@ function isProtectedAdminPath(pathname: string): boolean {
     );
 }
 
-export function middleware(request: NextRequest) {
+export function _proxy1(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
 
     // 1) Scanner magnets → 404.
@@ -101,3 +101,4 @@ export const config = {
         "/ops-7f3k9z/:path*",
     ],
 };
+export { _proxy1 as proxy };
