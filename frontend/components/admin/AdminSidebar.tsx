@@ -77,6 +77,7 @@ export const navItems: NavItem[] = [
   { label: "Reviews", href: "/admin/reviews", icon: Star, badgeKey: "reviews_pending", section: "Catalog" },
 
   { label: "Orders", href: "/admin/orders", icon: ShoppingBag, badgeKey: "orders_pending", section: "Sales" },
+  { label: "POS", href: "/admin/pos", icon: Store, section: "Sales" },
   { label: "Transactions", href: "/admin/transactions", icon: Receipt, section: "Sales" },
   { label: "Payments", href: "/admin/payments", icon: HiCreditCard, section: "Sales" },
   { label: "Shipping", href: "/admin/shipping", icon: Truck, section: "Sales" },
