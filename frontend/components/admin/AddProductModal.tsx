@@ -1,10 +1,25 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import { createPortal } from "react-dom";
 import {
-    X, Plus, Image as ImageIcon, Package, Loader2, AlertCircle,
-    ChevronDown, Check, Search,
+    X,
+    Plus,
+    Image as ImageIcon,
+    Package,
+    Loader2,
+    AlertCircle,
+    ChevronDown,
+    Check,
+    Search,
+    Barcode,
+    Camera,
 } from "lucide-react";
 import { adminApi } from "@/lib/admin-api";
 import type { AdminBrandRef, AdminCategoryRef } from "@/lib/admin-types";
@@ -31,6 +46,7 @@ const EMPTY = {
     stock: "",
     lowStockThreshold: "10",
     sku: "",
+    barcode: "",
     shortDescription: "",
     status: "published" as "published" | "draft",
     featured: false,
@@ -88,7 +104,8 @@ function compressImage(
                         resolve(file);
                         return;
                     }
-                    const baseName = file.name.replace(/\.[^.]+$/, "") || "image";
+                    const baseName =
+                        file.name.replace(/\.[^.]+$/, "") || "image";
                     resolve(
                         new File([blob], `${baseName}.jpg`, {
                             type: "image/jpeg",
@@ -133,6 +150,34 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
     const [error, setError] = useState("");
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+    const [barcodeInput, setBarcodeInput] = useState("");
+    const [scanOpen, setScanOpen] = useState(false);
+    const [scanError, setScanError] = useState("");
+    const scanVideoRef = useRef<HTMLVideoElement | null>(null);
+    const scanStreamRef = useRef<MediaStream | null>(null);
+    const scanAnimRef = useRef<number | null>(null);
+    const scanLockRef = useRef<boolean>(false);
+
+    const stopScan = useCallback(() => {
+        if (scanAnimRef.current) {
+            cancelAnimationFrame(scanAnimRef.current);
+            scanAnimRef.current = null;
+        }
+        if (scanStreamRef.current) {
+            scanStreamRef.current.getTracks().forEach((t) => t.stop());
+            scanStreamRef.current = null;
+        }
+        scanLockRef.current = false;
+        setScanOpen(false);
+        setScanError("");
+    }, []);
+
+    const openScan = useCallback(() => {
+        setScanError("");
+        scanLockRef.current = false;
+        setScanOpen(true);
+    }, []);
+
     useEffect(() => {
         if (!open) return;
         const original = document.body.style.overflow;
@@ -145,23 +190,28 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
     useEffect(() => {
         if (!open) return;
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape" && !saving && !processingImages) onClose();
+            if (e.key === "Escape") {
+                if (scanOpen) {
+                    stopScan();
+                } else if (!saving && !processingImages) {
+                    onClose();
+                }
+            }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [open, onClose, saving, processingImages]);
+    }, [open, onClose, saving, processingImages, scanOpen, stopScan]);
 
     useEffect(() => {
         if (!open) return;
 
         setForm(EMPTY);
         setError("");
+        setBarcodeInput("");
+        stopScan();
         setLoadingOptions(true);
 
-        Promise.all([
-            adminApi.brands.refs(),
-            adminApi.categories.refs(),
-        ])
+        Promise.all([adminApi.brands.refs(), adminApi.categories.refs()])
             .then(([brandList, categoryList]) => {
                 setBrands(brandList);
                 setCategories(categoryList);
@@ -178,7 +228,122 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
             .finally(() => {
                 setLoadingOptions(false);
             });
-    }, [open]);
+    }, [open, stopScan]);
+
+    useEffect(() => {
+        if (!scanOpen) return;
+        let cancelled = false;
+
+        const init = async () => {
+            try {
+                const BarcodeDetectorApi = (
+                    window as unknown as {
+                        BarcodeDetector?: new (opts: {
+                            formats: string[];
+                        }) => {
+                            detect: (
+                                source: HTMLVideoElement,
+                            ) => Promise<Array<{ rawValue: string }>>;
+                        };
+                    }
+                ).BarcodeDetector;
+
+                if (!BarcodeDetectorApi) {
+                    setScanError(
+                        "Camera barcode scanning is not supported in this browser. Use a hardware scanner or type the code.",
+                    );
+                    return;
+                }
+                if (!navigator.mediaDevices?.getUserMedia) {
+                    setScanError(
+                        "Camera access is not available. Use a hardware scanner or type the code.",
+                    );
+                    return;
+                }
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "environment" },
+                    audio: false,
+                });
+                if (cancelled) {
+                    stream.getTracks().forEach((t) => t.stop());
+                    return;
+                }
+
+                scanStreamRef.current = stream;
+                if (scanVideoRef.current) {
+                    scanVideoRef.current.srcObject = stream;
+                    await scanVideoRef.current.play();
+                }
+
+                const detector = new BarcodeDetectorApi({
+                    formats: [
+                        "code_128",
+                        "ean_13",
+                        "ean_8",
+                        "qr_code",
+                        "code_39",
+                        "upc_a",
+                        "upc_e",
+                        "itf",
+                        "codabar",
+                        "data_matrix",
+                        "pdf417",
+                        "aztec",
+                    ],
+                });
+
+                const tick = async () => {
+                    if (
+                        cancelled ||
+                        !scanVideoRef.current ||
+                        !scanStreamRef.current
+                    )
+                        return;
+                    if (scanLockRef.current) return;
+                    try {
+                        const results = await detector.detect(
+                            scanVideoRef.current,
+                        );
+                        if (
+                            results &&
+                            results.length > 0 &&
+                            results[0].rawValue
+                        ) {
+                            scanLockRef.current = true;
+                            const code = results[0].rawValue;
+                            setForm((prev) => ({ ...prev, barcode: code }));
+                            setBarcodeInput("");
+                            stopScan();
+                            return;
+                        }
+                    } catch { }
+                    scanAnimRef.current = requestAnimationFrame(tick);
+                };
+                scanAnimRef.current = requestAnimationFrame(tick);
+            } catch {
+                if (!cancelled) {
+                    setScanError(
+                        "Could not access camera. Check permissions and try again.",
+                    );
+                }
+            }
+        };
+
+        void init();
+
+        return () => {
+            cancelled = true;
+            if (scanStreamRef.current) {
+                scanStreamRef.current.getTracks().forEach((t) => t.stop());
+                scanStreamRef.current = null;
+            }
+            if (scanAnimRef.current) {
+                cancelAnimationFrame(scanAnimRef.current);
+                scanAnimRef.current = null;
+            }
+        };
+    }, [scanOpen, stopScan]);
 
     if (!open) return null;
 
@@ -189,6 +354,16 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
     const totalPayloadMB = totalPayloadBytes / (1024 * 1024);
     const overLimit = totalPayloadMB >= LIMIT_PAYLOAD_MB;
     const nearLimit = totalPayloadMB >= WARN_PAYLOAD_MB;
+
+    const handleAddBarcode = () => {
+        const v = barcodeInput.trim();
+        if (!v) return;
+        setForm((prev) => ({ ...prev, barcode: v }));
+        setBarcodeInput("");
+    };
+
+    const clearBarcode = () =>
+        setForm((prev) => ({ ...prev, barcode: "" }));
 
     const addImages = async (files: FileList | null) => {
         if (!files) return;
@@ -287,8 +462,14 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
         }
     };
 
-    const brandOptions = brands.map((b) => ({ value: b.name, label: b.name }));
-    const categoryOptions = categories.map((c) => ({ value: c.name, label: c.name }));
+    const brandOptions = brands.map((b) => ({
+        value: b.name,
+        label: b.name,
+    }));
+    const categoryOptions = categories.map((c) => ({
+        value: c.name,
+        label: c.name,
+    }));
 
     return (
         <div
@@ -296,7 +477,7 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
             onClick={() => !saving && !processingImages && onClose()}
         >
             <div
-                className="bg-white border border-slate-200 rounded w-full max-w-4xl max-h-[92vh] flex flex-col "
+                className="bg-white border border-slate-200 rounded w-full max-w-4xl max-h-[92vh] flex flex-col"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200 shrink-0">
@@ -309,7 +490,8 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                 Add New Product
                             </h2>
                             <p className="text-[13px] text-slate-500">
-                                Fill in the details below to add a product to your catalog
+                                Fill in the details below to add a product to
+                                your catalog
                             </p>
                         </div>
                     </div>
@@ -336,7 +518,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                         <div className="mb-3 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2 rounded text-[13px] flex items-start gap-2">
                             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                             <span>
-                                Image payload is {formatMB(totalPayloadBytes)}. Server limit is ~{LIMIT_PAYLOAD_MB} MB. Remove some images or use smaller ones.
+                                Image payload is {formatMB(totalPayloadBytes)}.
+                                Server limit is ~{LIMIT_PAYLOAD_MB} MB. Remove
+                                some images or use smaller ones.
                             </span>
                         </div>
                     )}
@@ -357,7 +541,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                     options={categoryOptions}
                                     loading={loadingOptions}
                                     disabled={saving}
-                                    onChange={(v) => setForm({ ...form, category: v })}
+                                    onChange={(v) =>
+                                        setForm({ ...form, category: v })
+                                    }
                                     placeholder="Select a category"
                                 />
                                 <FloatingSelect
@@ -366,7 +552,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                     options={brandOptions}
                                     loading={loadingOptions}
                                     disabled={saving}
-                                    onChange={(v) => setForm({ ...form, brand: v })}
+                                    onChange={(v) =>
+                                        setForm({ ...form, brand: v })
+                                    }
                                     placeholder="Select a brand"
                                 />
                             </div>
@@ -375,7 +563,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                 <Field
                                     label="List price (KES) *"
                                     value={form.price}
-                                    onChange={(v) => setForm({ ...form, price: v })}
+                                    onChange={(v) =>
+                                        setForm({ ...form, price: v })
+                                    }
                                     placeholder="89900"
                                     type="number"
                                     hint="What customers see before discount"
@@ -383,7 +573,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                 <Field
                                     label="Sale price (optional)"
                                     value={form.salePrice}
-                                    onChange={(v) => setForm({ ...form, salePrice: v })}
+                                    onChange={(v) =>
+                                        setForm({ ...form, salePrice: v })
+                                    }
                                     placeholder="79900"
                                     type="number"
                                     hint="The actual price paid if discounted"
@@ -394,7 +586,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                 <Field
                                     label="Stock quantity *"
                                     value={form.stock}
-                                    onChange={(v) => setForm({ ...form, stock: v })}
+                                    onChange={(v) =>
+                                        setForm({ ...form, stock: v })
+                                    }
                                     placeholder="10"
                                     type="number"
                                 />
@@ -402,7 +596,10 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                     label="Low-stock threshold"
                                     value={form.lowStockThreshold}
                                     onChange={(v) =>
-                                        setForm({ ...form, lowStockThreshold: v })
+                                        setForm({
+                                            ...form,
+                                            lowStockThreshold: v,
+                                        })
                                     }
                                     placeholder="10"
                                     type="number"
@@ -417,6 +614,84 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                 placeholder="APX-X1-5G"
                                 hint="Not yet persisted — SKU support comes later"
                             />
+
+                            <div>
+                                <label className="block text-[13px] font-medium text-slate-700 mb-1">
+                                    Barcode (optional)
+                                </label>
+
+                                {form.barcode ? (
+                                    <div className="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded px-3 py-2">
+                                        <Barcode className="w-4 h-4 text-blue-950 shrink-0" />
+                                        <span className="flex-1 min-w-0 font-mono text-[13px] text-slate-900 truncate">
+                                            {form.barcode}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={clearBarcode}
+                                            disabled={saving}
+                                            className="shrink-0 h-6 w-6 rounded hover:bg-white flex items-center justify-center text-slate-500 hover:text-red-600 transition-colors disabled:opacity-50"
+                                            aria-label="Clear barcode"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex items-stretch gap-1">
+                                        <div className="flex items-center gap-2 flex-1 min-w-0 bg-white border border-slate-200 rounded px-3 py-2 focus-within:ring-1 focus-within:ring-blue-950">
+                                            <Barcode className="w-4 h-4 text-slate-400 shrink-0" />
+                                            <input
+                                                type="text"
+                                                value={barcodeInput}
+                                                onChange={(e) =>
+                                                    setBarcodeInput(
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter") {
+                                                        e.preventDefault();
+                                                        handleAddBarcode();
+                                                    }
+                                                }}
+                                                placeholder="Scan or type barcode"
+                                                className="flex-1 min-w-0 bg-transparent border-none outline-none text-[13px] text-slate-900 font-mono placeholder:text-slate-400 placeholder:font-sans"
+                                                disabled={
+                                                    saving ||
+                                                    processingImages
+                                                }
+                                                autoComplete="off"
+                                            />
+                                            {barcodeInput.trim() && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleAddBarcode}
+                                                    disabled={saving}
+                                                    className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-950 hover:bg-blue-900 text-white text-[11px] font-medium disabled:opacity-50"
+                                                >
+                                                    <Plus className="w-3 h-3" />
+                                                    Add
+                                                </button>
+                                            )}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={openScan}
+                                            disabled={saving || processingImages}
+                                            className="shrink-0 inline-flex items-center justify-center w-10 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                                            aria-label="Scan barcode with camera"
+                                            title="Scan barcode"
+                                        >
+                                            <Camera className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                )}
+                                <p className="text-[11px] text-slate-400 mt-1">
+                                    Use a hardware scanner, type the code, or
+                                    tap the camera icon to scan with your
+                                    phone.
+                                </p>
+                            </div>
 
                             <div>
                                 <label className="block text-[13px] font-medium text-slate-700 mb-1">
@@ -459,7 +734,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                                                 : ""
                                                     }
                                                 >
-                                                    {formatMB(totalPayloadBytes)}
+                                                    {formatMB(
+                                                        totalPayloadBytes,
+                                                    )}
                                                 </span>
                                             </>
                                         )}
@@ -484,7 +761,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                             ) : (
                                                 <button
                                                     type="button"
-                                                    onClick={() => makePrimary(idx)}
+                                                    onClick={() =>
+                                                        makePrimary(idx)
+                                                    }
                                                     disabled={saving}
                                                     className="absolute bottom-1 left-1 text-[11px] font-medium bg-white/90 border border-slate-200 text-slate-700 px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition disabled:opacity-50"
                                                 >
@@ -505,7 +784,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
 
                                     {form.images.length < MAX_IMAGES && (
                                         <label
-                                            className={`aspect-square rounded border border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors ${processingImages ? "opacity-60 pointer-events-none" : ""
+                                            className={`aspect-square rounded border border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors ${processingImages
+                                                    ? "opacity-60 pointer-events-none"
+                                                    : ""
                                                 }`}
                                         >
                                             <input
@@ -514,8 +795,12 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                                 accept="image/*"
                                                 multiple
                                                 className="hidden"
-                                                onChange={(e) => addImages(e.target.files)}
-                                                disabled={saving || processingImages}
+                                                onChange={(e) =>
+                                                    addImages(e.target.files)
+                                                }
+                                                disabled={
+                                                    saving || processingImages
+                                                }
                                             />
                                             {processingImages ? (
                                                 <>
@@ -528,7 +813,9 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                                 <>
                                                     <ImageIcon className="h-5 w-5 text-slate-400" />
                                                     <span className="text-[13px] text-slate-500 mt-1">
-                                                        {form.images.length === 0 ? "Add image" : "Add"}
+                                                        {form.images.length === 0
+                                                            ? "Add image"
+                                                            : "Add"}
                                                     </span>
                                                 </>
                                             )}
@@ -537,10 +824,11 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                 </div>
 
                                 <p className="text-[11px] text-slate-500 mt-1">
-                                    Up to {MAX_IMAGES} images · max {MAX_FILE_MB}MB each ·
-                                    auto-compressed to {COMPRESS_MAX_DIM}px ·
-                                    first image is the primary thumbnail · hover an
-                                    image to change the primary
+                                    Up to {MAX_IMAGES} images · max{" "}
+                                    {MAX_FILE_MB}MB each · auto-compressed to{" "}
+                                    {COMPRESS_MAX_DIM}px · first image is the
+                                    primary thumbnail · hover an image to
+                                    change the primary
                                 </p>
                             </div>
 
@@ -553,12 +841,15 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                setForm({ ...form, status: "published" })
+                                                setForm({
+                                                    ...form,
+                                                    status: "published",
+                                                })
                                             }
                                             disabled={saving}
                                             className={`px-3 py-2 rounded text-[13px] font-medium border transition-colors ${form.status === "published"
-                                                ? "bg-blue-950 text-white border-blue-950"
-                                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                                                    ? "bg-blue-950 text-white border-blue-950"
+                                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                                                 }`}
                                         >
                                             Published
@@ -566,12 +857,15 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                setForm({ ...form, status: "draft" })
+                                                setForm({
+                                                    ...form,
+                                                    status: "draft",
+                                                })
                                             }
                                             disabled={saving}
                                             className={`px-3 py-2 rounded text-[13px] font-medium border transition-colors ${form.status === "draft"
-                                                ? "bg-blue-950 text-white border-blue-950"
-                                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                                                    ? "bg-blue-950 text-white border-blue-950"
+                                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                                                 }`}
                                         >
                                             Draft
@@ -648,27 +942,44 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                         <span className="text-[13px] font-bold text-slate-900">
                                             KES{" "}
                                             {form.salePrice
-                                                ? Number(form.salePrice).toLocaleString()
+                                                ? Number(
+                                                    form.salePrice,
+                                                ).toLocaleString()
                                                 : form.price
-                                                    ? Number(form.price).toLocaleString()
+                                                    ? Number(
+                                                        form.price,
+                                                    ).toLocaleString()
                                                     : "0"}
                                         </span>
                                         {form.salePrice && form.price && (
                                             <span className="text-[13px] text-slate-400 line-through">
-                                                KES {Number(form.price).toLocaleString()}
+                                                KES{" "}
+                                                {Number(
+                                                    form.price,
+                                                ).toLocaleString()}
                                             </span>
                                         )}
                                     </div>
-                                    <span
-                                        className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded mt-1 ${form.status === "published"
-                                            ? "bg-emerald-50 text-emerald-700"
-                                            : "bg-amber-50 text-amber-700"
-                                            }`}
-                                    >
-                                        {form.status === "published"
-                                            ? "Published"
-                                            : "Draft"}
-                                    </span>
+                                    <div className="flex items-center gap-1 flex-wrap pt-1">
+                                        <span
+                                            className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded ${form.status === "published"
+                                                    ? "bg-emerald-50 text-emerald-700"
+                                                    : "bg-amber-50 text-amber-700"
+                                                }`}
+                                        >
+                                            {form.status === "published"
+                                                ? "Published"
+                                                : "Draft"}
+                                        </span>
+                                        {form.barcode && (
+                                            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-950 max-w-full">
+                                                <Barcode className="w-3 h-3 shrink-0" />
+                                                <span className="font-mono truncate">
+                                                    {form.barcode}
+                                                </span>
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -709,6 +1020,57 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                     </div>
                 </div>
             </div>
+
+            {scanOpen && (
+                <div
+                    className="fixed inset-0 z-[120] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-2"
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="bg-white border border-slate-200 rounded max-w-md w-full overflow-hidden">
+                        <div className="flex items-center justify-between p-2 border-b border-slate-200">
+                            <div className="flex items-center gap-2">
+                                <Camera className="w-4 h-4 text-blue-950" />
+                                <h3 className="text-[13px] font-semibold text-slate-900">
+                                    Scan barcode
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={stopScan}
+                                className="w-8 h-8 rounded bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
+                                aria-label="Close scanner"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <div className="p-2 space-y-2">
+                            {scanError ? (
+                                <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-2 rounded text-[13px] flex items-start gap-2">
+                                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                                    <span>{scanError}</span>
+                                </div>
+                            ) : (
+                                <div className="relative bg-black rounded overflow-hidden">
+                                    <video
+                                        ref={scanVideoRef}
+                                        autoPlay
+                                        muted
+                                        playsInline
+                                        className="w-full h-64 object-cover"
+                                    />
+                                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                        <div className="w-56 h-32 border-2 border-white/70 rounded" />
+                                    </div>
+                                </div>
+                            )}
+                            <p className="text-[12px] text-slate-500 text-center">
+                                Point the camera at a barcode. Scanning starts
+                                automatically.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
@@ -787,7 +1149,8 @@ function FloatingSelect({
         const rect = triggerRef.current.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom;
         const estimatedHeight = 260;
-        const flipAbove = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
+        const flipAbove =
+            spaceBelow < estimatedHeight && rect.top > estimatedHeight;
 
         setCoords({
             top: flipAbove ? rect.top - 4 : rect.bottom + 4,
@@ -881,7 +1244,9 @@ function FloatingSelect({
             >
                 <span
                     className={
-                        selected ? "text-slate-900 truncate" : "text-slate-400 truncate"
+                        selected
+                            ? "text-slate-900 truncate"
+                            : "text-slate-400 truncate"
                     }
                 >
                     {loading
@@ -938,10 +1303,12 @@ function FloatingSelect({
                                         <button
                                             key={opt.value}
                                             type="button"
-                                            onClick={() => handleSelect(opt.value)}
+                                            onClick={() =>
+                                                handleSelect(opt.value)
+                                            }
                                             className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[13px] text-left transition-colors ${isSelected
-                                                ? "bg-blue-50 text-blue-950 font-medium"
-                                                : "text-slate-700 hover:bg-slate-50"
+                                                    ? "bg-blue-50 text-blue-950 font-medium"
+                                                    : "text-slate-700 hover:bg-slate-50"
                                                 }`}
                                         >
                                             <span className="truncate">
