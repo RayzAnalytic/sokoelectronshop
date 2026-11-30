@@ -21,12 +21,6 @@ import {
   RefreshCw,
   AlertCircle,
   Loader2,
-  Truck,
-  MessageCircle,
-  Share2,
-  Tag,
-  Star,
-  FileText,
   ArrowUpRight,
 } from 'lucide-react';
 import {
