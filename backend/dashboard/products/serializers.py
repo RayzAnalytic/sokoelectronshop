@@ -79,7 +79,7 @@ class AdminProductReadSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            "id", "name", "slug", "description",
+            "id", "name", "slug", "barcode", "description",
             "brand", "category",
             "price", "compare_at_price",
             "stock_quantity", "low_stock_threshold",
@@ -122,7 +122,7 @@ class AdminProductWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            "id", "name", "slug", "description",
+            "id", "name", "slug", "barcode", "description",
             "brand_id", "category_id",
             "price", "compare_at_price",
             "stock_quantity", "low_stock_threshold",
@@ -132,6 +132,15 @@ class AdminProductWriteSerializer(serializers.ModelSerializer):
             "images", "features", "specs",
         ]
         read_only_fields = ["id", "slug", "sales_count"]
+
+    def validate_barcode(self, value):
+        allows_null = Product._meta.get_field("barcode").null
+        if value is None:
+            return None if allows_null else ""
+        cleaned = value.strip()
+        if not cleaned:
+            return None if allows_null else ""
+        return cleaned
 
     def _normalise_image_row(self, row, index):
         if isinstance(row, str):

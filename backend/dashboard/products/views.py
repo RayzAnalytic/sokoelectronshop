@@ -42,7 +42,8 @@ class ProductAdminViewSet(viewsets.ModelViewSet):
         brand = self.request.query_params.get("brand")
         status_filter = self.request.query_params.get("status")
         stock_filter = self.request.query_params.get("stock")
-        search = self.request.query_params.get("search")
+        barcode = (self.request.query_params.get("barcode") or "").strip()
+        search = (self.request.query_params.get("search") or "").strip()
 
         if category:
             qs = qs.filter(category_id=category)
@@ -61,9 +62,15 @@ class ProductAdminViewSet(viewsets.ModelViewSet):
         elif stock_filter == "in":
             qs = qs.filter(stock_quantity__gt=10)
 
+        if barcode:
+            qs = qs.filter(barcode=barcode)
+
         if search:
             qs = qs.filter(
-                Q(name__icontains=search) | Q(slug__icontains=search)
+                Q(name__icontains=search)
+                | Q(slug__icontains=search)
+                | Q(barcode__icontains=search)
+                | Q(sku__icontains=search)
             )
 
         return qs.order_by("-created_at")

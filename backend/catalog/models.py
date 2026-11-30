@@ -170,7 +170,12 @@ class Product(models.Model):
         default="",
         db_index=True,
     )
-    barcode = models.CharField(max_length=64, blank=True, default="")
+    barcode = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        db_index=True,
+    )
 
     brand = models.ForeignKey(
         Brand, on_delete=models.PROTECT, related_name="products"
@@ -250,6 +255,7 @@ class Product(models.Model):
             models.Index(fields=["featured"]),
             models.Index(fields=["best_seller"]),
             models.Index(fields=["sku"]),
+            models.Index(fields=["barcode"]),
             models.Index(fields=["-views_count"]),
         ]
 

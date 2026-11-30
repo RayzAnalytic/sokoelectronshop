@@ -36,6 +36,7 @@ const COMPRESS_MAX_DIM = 1600;
 const COMPRESS_QUALITY = 0.82;
 const WARN_PAYLOAD_MB = 15;
 const LIMIT_PAYLOAD_MB = 40;
+const MAX_BARCODE_LENGTH = 64;
 
 const EMPTY = {
     name: "",
@@ -311,7 +312,19 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                             results[0].rawValue
                         ) {
                             scanLockRef.current = true;
-                            const code = results[0].rawValue;
+                            const code = results[0].rawValue.trim();
+                            if (code.length > MAX_BARCODE_LENGTH) {
+                                if (scanStreamRef.current) {
+                                    scanStreamRef.current
+                                        .getTracks()
+                                        .forEach((t) => t.stop());
+                                    scanStreamRef.current = null;
+                                }
+                                setScanError(
+                                    `Scanned barcode exceeds ${MAX_BARCODE_LENGTH} characters.`,
+                                );
+                                return;
+                            }
                             setForm((prev) => ({ ...prev, barcode: code }));
                             setBarcodeInput("");
                             stopScan();
@@ -358,8 +371,13 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
     const handleAddBarcode = () => {
         const v = barcodeInput.trim();
         if (!v) return;
+        if (v.length > MAX_BARCODE_LENGTH) {
+            setError(`Barcode must be ${MAX_BARCODE_LENGTH} characters or fewer.`);
+            return;
+        }
         setForm((prev) => ({ ...prev, barcode: v }));
         setBarcodeInput("");
+        setError("");
     };
 
     const clearBarcode = () =>
@@ -445,11 +463,17 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
     const handleSave = async () => {
         if (!canSave || saving) return;
 
+        const finalBarcode = (form.barcode || barcodeInput).trim();
+        if (finalBarcode.length > MAX_BARCODE_LENGTH) {
+            setError(`Barcode must be ${MAX_BARCODE_LENGTH} characters or fewer.`);
+            return;
+        }
+
         setSaving(true);
         setError("");
 
         try {
-            await onSave?.(form);
+            await onSave?.({ ...form, barcode: finalBarcode });
             onClose();
         } catch (err) {
             setError(
@@ -642,6 +666,7 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                             <Barcode className="w-4 h-4 text-slate-400 shrink-0" />
                                             <input
                                                 type="text"
+                                                maxLength={MAX_BARCODE_LENGTH}
                                                 value={barcodeInput}
                                                 onChange={(e) =>
                                                     setBarcodeInput(
@@ -785,8 +810,8 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                     {form.images.length < MAX_IMAGES && (
                                         <label
                                             className={`aspect-square rounded border border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 transition-colors ${processingImages
-                                                    ? "opacity-60 pointer-events-none"
-                                                    : ""
+                                                ? "opacity-60 pointer-events-none"
+                                                : ""
                                                 }`}
                                         >
                                             <input
@@ -848,8 +873,8 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                             }
                                             disabled={saving}
                                             className={`px-3 py-2 rounded text-[13px] font-medium border transition-colors ${form.status === "published"
-                                                    ? "bg-blue-950 text-white border-blue-950"
-                                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                                                ? "bg-blue-950 text-white border-blue-950"
+                                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                                                 }`}
                                         >
                                             Published
@@ -864,8 +889,8 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                             }
                                             disabled={saving}
                                             className={`px-3 py-2 rounded text-[13px] font-medium border transition-colors ${form.status === "draft"
-                                                    ? "bg-blue-950 text-white border-blue-950"
-                                                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                                                ? "bg-blue-950 text-white border-blue-950"
+                                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
                                                 }`}
                                         >
                                             Draft
@@ -963,19 +988,19 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                     <div className="flex items-center gap-1 flex-wrap pt-1">
                                         <span
                                             className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded ${form.status === "published"
-                                                    ? "bg-emerald-50 text-emerald-700"
-                                                    : "bg-amber-50 text-amber-700"
+                                                ? "bg-emerald-50 text-emerald-700"
+                                                : "bg-amber-50 text-amber-700"
                                                 }`}
                                         >
                                             {form.status === "published"
                                                 ? "Published"
                                                 : "Draft"}
                                         </span>
-                                        {form.barcode && (
+                                        {(form.barcode || barcodeInput.trim()) && (
                                             <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded bg-blue-50 text-blue-950 max-w-full">
                                                 <Barcode className="w-3 h-3 shrink-0" />
                                                 <span className="font-mono truncate">
-                                                    {form.barcode}
+                                                    {form.barcode || barcodeInput.trim()}
                                                 </span>
                                             </span>
                                         )}
@@ -994,7 +1019,7 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                         <button
                             type="button"
                             onClick={onClose}
-                            disabled={saving}
+                            disabled={saving || processingImages}
                             className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition-colors disabled:opacity-60"
                         >
                             Cancel
@@ -1307,8 +1332,8 @@ function FloatingSelect({
                                                 handleSelect(opt.value)
                                             }
                                             className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-[13px] text-left transition-colors ${isSelected
-                                                    ? "bg-blue-50 text-blue-950 font-medium"
-                                                    : "text-slate-700 hover:bg-slate-50"
+                                                ? "bg-blue-50 text-blue-950 font-medium"
+                                                : "text-slate-700 hover:bg-slate-50"
                                                 }`}
                                         >
                                             <span className="truncate">
