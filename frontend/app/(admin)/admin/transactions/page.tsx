@@ -2,6 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import {
   Search,
@@ -27,49 +28,28 @@ import {
   Plus,
   Receipt,
   Store,
+  Calendar,
+  Loader2,
+  AlertCircle,
+  RotateCcw,
+  CreditCard,
+  Printer,
+  Share2,
+  ArrowRight,
+  Package,
+  Activity,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  TrendingUp,
+  TrendingDown,
+  Maximize2,
+  CornerDownLeft,
+  Tag,
+  List,
+  Repeat,
 } from 'lucide-react';
-import {
-  FiSearch,
-  FiCalendar,
-  FiChevronDown,
-  FiRefreshCw,
-  FiLoader,
-  FiAlertCircle,
-  FiCheckCircle,
-  FiXCircle,
-  FiClock,
-  FiRotateCcw,
-  FiDollarSign,
-  FiCreditCard,
-  FiEye,
-  FiX,
-  FiPrinter,
-  FiShare2,
-  FiArrowRight,
-  FiPackage,
-  FiActivity,
-  FiFilter,
-  FiChevronLeft,
-  FiChevronRight,
-  FiTrendingUp,
-  FiTrendingDown,
-  FiMaximize2,
-  FiCornerDownLeft,
-  FiTag,
-  FiList,
-  FiRepeat,
-} from 'react-icons/fi';
-import type { IconType } from 'react-icons';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
-import { QRCodeSVG } from 'qrcode.react';
+import type { LucideIcon } from 'lucide-react';
 import { adminApi } from '@/lib/admin-api';
 import type {
   AdminTransaction,
@@ -79,18 +59,24 @@ import type {
   AdminTransactionStatus,
 } from '@/lib/admin-types';
 
+const RevenueChart = dynamic(() => import('./_components/RevenueChart'), {
+  ssr: false,
+  loading: () => (
+    <div className="h-44 flex items-center justify-center text-[13px] text-slate-500">
+      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+      Loading activity…
+    </div>
+  ),
+});
+
+const QRCodeSVG = dynamic(
+  () => import('qrcode.react').then((m) => ({ default: m.QRCodeSVG })),
+  { ssr: false },
+);
+
 type ActiveTab = 'ledger' | 'pos';
 
-/* -------------------------------------------------------------------------- */
-/*  Shared & Ledger Constants / Helpers                                       */
-/* -------------------------------------------------------------------------- */
-
-const STATUS_OPTIONS: AdminTransactionStatus[] = [
-  'Success',
-  'Pending',
-  'Failed',
-  'Reversed',
-];
+const STATUS_OPTIONS: AdminTransactionStatus[] = ['Success', 'Pending', 'Failed', 'Reversed'];
 
 const METHOD_OPTIONS: { value: AdminTransactionMethod; label: string }[] = [
   { value: 'MPESA', label: 'M-Pesa' },
@@ -104,10 +90,6 @@ const fmtMoney = (v: string | number): string =>
 
 const fmtNumber = (v: string | number): string =>
   Number(v || 0).toLocaleString('en-KE', { maximumFractionDigits: 2 });
-
-/* -------------------------------------------------------------------------- */
-/*  POS Constants / Types / Helpers                                           */
-/* -------------------------------------------------------------------------- */
 
 const SHOP = {
   name: 'RazeStore',
@@ -401,10 +383,6 @@ const DEFAULT_POS_FILTERS: PosFilterState = {
   sort: 'recent',
 };
 
-/* -------------------------------------------------------------------------- */
-/*  Thermal Print Components                                                  */
-/* -------------------------------------------------------------------------- */
-
 function PrintStyles({ mode }: { mode: PrintMode }) {
   const pageSize =
     !mode
@@ -415,32 +393,13 @@ function PrintStyles({ mode }: { mode: PrintMode }) {
 
   return (
     <style jsx global>{`
-            .thermal-page {
-                display: none;
-            }
+            .thermal-page { display: none; }
             @media print {
-                html, body {
-                    margin: 0 !important;
-                    padding: 0 !important;
-                    background: #ffffff !important;
-                }
-                body * {
-                    visibility: hidden !important;
-                }
-                .no-print {
-                    display: none !important;
-                }
-                .thermal-page,
-                .thermal-page * {
-                    visibility: visible !important;
-                }
-                .thermal-page {
-                    display: block !important;
-                    position: static !important;
-                    width: auto !important;
-                    height: auto !important;
-                    background: #ffffff;
-                }
+                html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+                body * { visibility: hidden !important; }
+                .no-print { display: none !important; }
+                .thermal-page, .thermal-page * { visibility: visible !important; }
+                .thermal-page { display: block !important; position: static !important; width: auto !important; height: auto !important; background: #ffffff; }
                 .thermal-sticker {
                     width: ${THERMAL_LABEL_WIDTH_MM}mm;
                     height: ${THERMAL_LABEL_HEIGHT_MM}mm;
@@ -467,89 +426,23 @@ function PrintStyles({ mode }: { mode: PrintMode }) {
                     background: #ffffff;
                     font-family: 'Courier New', ui-monospace, monospace;
                 }
-                .thermal-divider {
-                    border-top: 1pt dashed #000000;
-                    margin: 1.5mm 0;
-                }
-                .thermal-header {
-                    text-align: center;
-                }
-                .thermal-header-title {
-                    font-size: 12pt;
-                    font-weight: 700;
-                    letter-spacing: 0.5px;
-                }
-                .thermal-header-sub {
-                    font-size: 8pt;
-                    margin-top: 0.5mm;
-                }
-                .thermal-row {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: flex-start;
-                    gap: 2mm;
-                    padding: 0.5mm 0;
-                    font-size: 8.5pt;
-                }
-                .thermal-label {
-                    font-weight: 700;
-                    flex-shrink: 0;
-                }
-                .thermal-value {
-                    text-align: right;
-                    word-break: break-word;
-                }
-                .thermal-value-mono {
-                    font-weight: 700;
-                    letter-spacing: 0.5px;
-                }
-                .thermal-total-row {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: baseline;
-                    padding: 1mm 0;
-                    font-size: 10pt;
-                    font-weight: 700;
-                    border-top: 1pt solid #000000;
-                    margin-top: 1mm;
-                }
-                .thermal-products {
-                    font-size: 8pt;
-                }
-                .thermal-product-item {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: flex-start;
-                    gap: 2mm;
-                    padding: 0.6mm 0;
-                    border-bottom: 0.5pt dotted #000000;
-                }
-                .thermal-product-item:last-child {
-                    border-bottom: none;
-                }
-                .thermal-product-name {
-                    flex: 1;
-                    word-break: break-word;
-                }
-                .thermal-product-qty {
-                    flex-shrink: 0;
-                    font-weight: 700;
-                }
-                .thermal-qr {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    padding: 1.5mm 0;
-                }
-                .thermal-footer {
-                    font-size: 7.5pt;
-                    line-height: 1.5;
-                    margin-top: 0.5mm;
-                }
-                @page {
-                    size: ${pageSize};
-                    margin: 0;
-                }
+                .thermal-divider { border-top: 1pt dashed #000000; margin: 1.5mm 0; }
+                .thermal-header { text-align: center; }
+                .thermal-header-title { font-size: 12pt; font-weight: 700; letter-spacing: 0.5px; }
+                .thermal-header-sub { font-size: 8pt; margin-top: 0.5mm; }
+                .thermal-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; padding: 0.5mm 0; font-size: 8.5pt; }
+                .thermal-label { font-weight: 700; flex-shrink: 0; }
+                .thermal-value { text-align: right; word-break: break-word; }
+                .thermal-value-mono { font-weight: 700; letter-spacing: 0.5px; }
+                .thermal-total-row { display: flex; justify-content: space-between; align-items: baseline; padding: 1mm 0; font-size: 10pt; font-weight: 700; border-top: 1pt solid #000000; margin-top: 1mm; }
+                .thermal-products { font-size: 8pt; }
+                .thermal-product-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm; padding: 0.6mm 0; border-bottom: 0.5pt dotted #000000; }
+                .thermal-product-item:last-child { border-bottom: none; }
+                .thermal-product-name { flex: 1; word-break: break-word; }
+                .thermal-product-qty { flex-shrink: 0; font-weight: 700; }
+                .thermal-qr { display: flex; flex-direction: column; align-items: center; padding: 1.5mm 0; }
+                .thermal-footer { font-size: 7.5pt; line-height: 1.5; margin-top: 0.5mm; }
+                @page { size: ${pageSize}; margin: 0; }
             }
         `}</style>
   );
@@ -714,10 +607,6 @@ function TxThermalReceipt({ tx, qrValue }: { tx: PosTransaction; qrValue: string
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Small UI Helpers                                                          */
-/* -------------------------------------------------------------------------- */
-
 function StatusPill({ kind, status }: { kind: 'sale' | 'payment'; status: PosSaleStatus | PosPaymentStatus }) {
   const cls =
     kind === 'sale'
@@ -730,19 +619,19 @@ function StatusPill({ kind, status }: { kind: 'sale' | 'payment'; status: PosSal
   const Icon =
     kind === 'sale'
       ? status === 'completed' || status === 'return_approved'
-        ? FiCheckCircle
+        ? CheckCircle2
         : status === 'pending' || status === 'return_pending'
-          ? FiClock
+          ? Clock
           : status === 'failed' || status === 'cancelled'
-            ? FiXCircle
-            : FiRotateCcw
+            ? XCircle
+            : RotateCcw
       : status === 'completed'
-        ? FiCheckCircle
+        ? CheckCircle2
         : status === 'pending'
-          ? FiClock
+          ? Clock
           : status === 'failed'
-            ? FiXCircle
-            : FiRotateCcw;
+            ? XCircle
+            : RotateCcw;
   return (
     <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-1.5 py-0.5 rounded border whitespace-nowrap ${cls}`}>
       <Icon className="w-3 h-3" />
@@ -751,7 +640,7 @@ function StatusPill({ kind, status }: { kind: 'sale' | 'payment'; status: PosSal
   );
 }
 
-function KpiCard({ label, value, hint, icon: Icon }: { label: string; value: string; hint?: string; icon: IconType }) {
+function KpiCard({ label, value, hint, icon: Icon }: { label: string; value: string; hint?: string; icon: LucideIcon }) {
   return (
     <div className="bg-white border border-slate-200 rounded p-2 space-y-1 min-w-0">
       <div className="flex items-center justify-between gap-1">
@@ -773,64 +662,11 @@ function Banner({ kind, message }: { kind: 'error' | 'success' | 'info'; message
       : kind === 'success'
         ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
         : 'bg-slate-50 border-slate-200 text-slate-700';
-  const Icon = kind === 'error' ? FiAlertCircle : kind === 'success' ? FiCheckCircle : FiAlertCircle;
+  const Icon = kind === 'error' ? AlertCircle : kind === 'success' ? CheckCircle2 : AlertCircle;
   return (
     <div className={`${palette} border rounded p-2 text-[13px] flex items-center gap-2`}>
       <Icon className="w-4 h-4 shrink-0" />
       <span className="flex-1 min-w-0">{message}</span>
-    </div>
-  );
-}
-
-function RevenueChart({ series, loading }: { series: DailyPoint[]; loading: boolean }) {
-  if (loading) {
-    return (
-      <div className="h-44 flex items-center justify-center text-[13px] text-slate-500">
-        <FiLoader className="w-4 h-4 animate-spin mr-2" />
-        Loading activity…
-      </div>
-    );
-  }
-  if (series.length === 0) {
-    return (
-      <div className="h-44 flex flex-col items-center justify-center text-[13px] text-slate-500">
-        <FiActivity className="w-5 h-5 text-slate-300 mb-1" />
-        No transactions in this period.
-      </div>
-    );
-  }
-  const data = series.map((p) => ({ ...p, shortDate: p.date.length >= 10 ? p.date.slice(5) : p.date }));
-  return (
-    <div>
-      <div className="flex flex-wrap items-center gap-3 mb-2">
-        <span className="inline-flex items-center gap-1 text-[12px] text-slate-600">
-          <span className="w-2 h-2 rounded-sm bg-[#172554]" />
-          Revenue
-        </span>
-        <span className="inline-flex items-center gap-1 text-[12px] text-slate-600">
-          <span className="w-2 h-2 rounded-sm bg-emerald-500" />
-          Transactions
-        </span>
-      </div>
-      <div className="h-44 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 4, right: 4, left: -14, bottom: 0 }} barGap={2} barCategoryGap="15%">
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-            <XAxis dataKey="shortDate" stroke="#94a3b8" fontSize={11} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
-            <YAxis yAxisId="left" stroke="#172554" fontSize={11} tickLine={false} width={40} tickFormatter={(v) => `${Math.round(Number(v) / 1000)}k`} />
-            <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={11} tickLine={false} width={36} />
-            <Tooltip
-              cursor={{ fill: 'rgba(23, 37, 84, 0.06)' }}
-              contentStyle={{ fontSize: 12, borderRadius: 4, border: '1px solid #e2e8f0' }}
-              formatter={(v: unknown, name: unknown) =>
-                name === 'Revenue' ? [money(Number(v)), 'Revenue'] : [num(Number(v)), String(name)]
-              }
-            />
-            <Bar yAxisId="left" dataKey="revenue" name="Revenue" fill="#172554" radius={[2, 2, 0, 0]} />
-            <Bar yAxisId="right" dataKey="transactions" name="Transactions" fill="#10b981" radius={[2, 2, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
     </div>
   );
 }
@@ -874,8 +710,8 @@ function FilterDropdown({
         type="button"
         onClick={() => setOpen(!open)}
         className={`flex items-center gap-1 border rounded px-2.5 py-1.5 text-[13px] font-medium transition whitespace-nowrap ${isActive
-            ? 'bg-blue-50 border-blue-950 text-blue-950'
-            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+          ? 'bg-blue-50 border-blue-950 text-blue-950'
+          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
           }`}
       >
         {value ?? label}
@@ -944,10 +780,6 @@ function Stat({
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Unified Transactions Page                                                 */
-/* -------------------------------------------------------------------------- */
-
 function UnifiedTransactionsContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
@@ -988,9 +820,6 @@ function UnifiedTransactionsContent() {
     }
   }, []);
 
-  /* ---------------------------------------------------------------------- */
-  /*  State: Payment Ledger (adminApi.transactions.*)                       */
-  /* ---------------------------------------------------------------------- */
   const [ledgerTransactions, setLedgerTransactions] = useState<AdminTransaction[]>([]);
   const [summary, setSummary] = useState<AdminTransactionSummary | null>(null);
   const [ledgerLoading, setLedgerLoading] = useState(true);
@@ -1151,9 +980,6 @@ function UnifiedTransactionsContent() {
           ? 'bg-purple-50 text-purple-700 border-purple-100'
           : 'bg-amber-50 text-amber-700 border-amber-100';
 
-  /* ---------------------------------------------------------------------- */
-  /*  State: POS Sales & Receipts (adminApi.pos.transactions.*)             */
-  /* ---------------------------------------------------------------------- */
   const [posFilters, setPosFilters] = useState<PosFilterState>(DEFAULT_POS_FILTERS);
   const [posSearchInput, setPosSearchInput] = useState('');
   const [posData, setPosData] = useState<TransactionsListResponse | null>(null);
@@ -1600,8 +1426,8 @@ function UnifiedTransactionsContent() {
                   type="button"
                   onClick={() => switchTab('ledger')}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-medium transition ${activeTab === 'ledger'
-                      ? 'bg-white text-blue-950 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-blue-950 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   <Receipt className="w-3.5 h-3.5" />
@@ -1611,8 +1437,8 @@ function UnifiedTransactionsContent() {
                   type="button"
                   onClick={() => switchTab('pos')}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[12px] font-medium transition ${activeTab === 'pos'
-                      ? 'bg-white text-blue-950 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-blue-950 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
                     }`}
                 >
                   <Store className="w-3.5 h-3.5" />
@@ -1649,9 +1475,9 @@ function UnifiedTransactionsContent() {
                       onClick={() => setRangeOpen((o) => !o)}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white text-[12px] text-slate-700 hover:bg-slate-50"
                     >
-                      <FiCalendar className="w-3.5 h-3.5 text-slate-500" />
+                      <Calendar className="w-3.5 h-3.5 text-slate-500" />
                       {rangeLabel}
-                      <FiChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                     </button>
                     {rangeOpen && (
                       <>
@@ -1663,8 +1489,8 @@ function UnifiedTransactionsContent() {
                               type="button"
                               onClick={() => handleRangePick(r)}
                               className={`w-full text-left px-3 py-2 hover:bg-slate-50 ${posFilters.range === r
-                                  ? 'text-blue-950 font-medium'
-                                  : 'text-slate-700'
+                                ? 'text-blue-950 font-medium'
+                                : 'text-slate-700'
                                 }`}
                             >
                               {r === 'today'
@@ -1723,9 +1549,9 @@ function UnifiedTransactionsContent() {
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 text-[12px] font-medium"
                   >
                     {posLoading ? (
-                      <FiLoader className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <FiRefreshCw className="w-3.5 h-3.5" />
+                      <RefreshCw className="w-3.5 h-3.5" />
                     )}
                     Refresh
                   </button>
@@ -1743,9 +1569,6 @@ function UnifiedTransactionsContent() {
           </div>
         </header>
 
-        {/* ============================================================== */}
-        {/*  TAB 1: PAYMENT LEDGER                                         */}
-        {/* ============================================================== */}
         {activeTab === 'ledger' && (
           <main className="max-w-[1700px] mx-auto px-3 py-2.5 space-y-2">
             {ledgerError && (
@@ -2076,9 +1899,6 @@ function UnifiedTransactionsContent() {
           </main>
         )}
 
-        {/* ============================================================== */}
-        {/*  TAB 2: POS SALES & RECEIPTS                                   */}
-        {/* ============================================================== */}
         {activeTab === 'pos' && (
           <main className="max-w-[1700px] mx-auto px-3 py-2.5 space-y-2">
             <div className="bg-white border border-slate-200 rounded p-2 flex flex-wrap items-center gap-2">
@@ -2086,7 +1906,7 @@ function UnifiedTransactionsContent() {
                 onSubmit={handleLookupQr}
                 className="flex items-center gap-2 flex-1 min-w-[220px] bg-slate-50 border border-slate-200 rounded px-3 py-2.5"
               >
-                <FiTag className="w-4 h-4 text-blue-950 shrink-0" />
+                <Tag className="w-4 h-4 text-blue-950 shrink-0" />
                 <input
                   type="text"
                   value={qrInput}
@@ -2101,16 +1921,16 @@ function UnifiedTransactionsContent() {
                   className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-950 hover:bg-blue-900 text-white text-[12px] font-medium disabled:opacity-50"
                 >
                   {qrBusy ? (
-                    <FiLoader className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
-                    <FiMaximize2 className="w-3.5 h-3.5" />
+                    <Maximize2 className="w-3.5 h-3.5" />
                   )}
                   Look up
                 </button>
               </form>
 
               <div className="flex items-center gap-2 flex-1 min-w-[220px] bg-white border border-slate-200 rounded px-3 py-2.5">
-                <FiSearch className="w-4 h-4 text-slate-400 shrink-0" />
+                <Search className="w-4 h-4 text-slate-400 shrink-0" />
                 <input
                   type="text"
                   value={posSearchInput}
@@ -2125,7 +1945,7 @@ function UnifiedTransactionsContent() {
                     className="text-slate-400 hover:text-slate-900 p-1 rounded hover:bg-slate-100"
                     aria-label="Clear search"
                   >
-                    <FiX className="w-3.5 h-3.5" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -2135,7 +1955,7 @@ function UnifiedTransactionsContent() {
                 onClick={() => setShowPosFilters((v) => !v)}
                 className="inline-flex items-center gap-2 px-3 py-2.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[13px] font-medium"
               >
-                <FiFilter className="w-4 h-4" />
+                <Filter className="w-4 h-4" />
                 Filters
               </button>
             </div>
@@ -2258,37 +2078,37 @@ function UnifiedTransactionsContent() {
                     label="Completed"
                     value={num(posStats.completedCount)}
                     hint="Transactions"
-                    icon={FiCheckCircle}
+                    icon={CheckCircle2}
                   />
                   <KpiCard
                     label="Revenue"
                     value={money(posStats.totalRevenue)}
                     hint="Completed sales"
-                    icon={FiDollarSign}
+                    icon={DollarSign}
                   />
                   <KpiCard
                     label="Pending"
                     value={money(posStats.pendingAmount)}
                     hint={`${num(posStats.pendingCount)} awaiting`}
-                    icon={FiClock}
+                    icon={Clock}
                   />
                   <KpiCard
                     label="Failed / cancelled"
                     value={num(posStats.failedCount)}
                     hint="Transactions"
-                    icon={FiXCircle}
+                    icon={XCircle}
                   />
                   <KpiCard
                     label="Refunded count"
                     value={num(posStats.refundedCount)}
                     hint="Transactions"
-                    icon={FiRotateCcw}
+                    icon={RotateCcw}
                   />
                   <KpiCard
                     label="Refunded amount"
                     value={money(posStats.refundedAmount)}
                     hint="Total refunds"
-                    icon={FiCreditCard}
+                    icon={CreditCard}
                   />
                 </div>
 
@@ -2336,7 +2156,7 @@ function UnifiedTransactionsContent() {
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
                   <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <FiList className="w-3.5 h-3.5 text-blue-950" />
+                      <List className="w-3.5 h-3.5 text-blue-950" />
                       <span className="text-[13px] font-medium text-slate-700">
                         POS Transactions
                       </span>
@@ -2351,9 +2171,9 @@ function UnifiedTransactionsContent() {
                         className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[12px] font-medium"
                       >
                         {posFilters.sort === 'recent' ? (
-                          <FiTrendingDown className="w-3.5 h-3.5" />
+                          <TrendingDown className="w-3.5 h-3.5" />
                         ) : (
-                          <FiTrendingUp className="w-3.5 h-3.5" />
+                          <TrendingUp className="w-3.5 h-3.5" />
                         )}
                         {posFilters.sort === 'recent' ? 'Newest first' : 'Oldest first'}
                       </button>
@@ -2435,7 +2255,7 @@ function UnifiedTransactionsContent() {
                                     onClick={() => void openPosDetail(tx.id)}
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700"
                                   >
-                                    <FiEye className="w-3.5 h-3.5" />
+                                    <Eye className="w-3.5 h-3.5" />
                                     View
                                   </button>
                                   <button
@@ -2445,7 +2265,7 @@ function UnifiedTransactionsContent() {
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700 disabled:opacity-50"
                                     title="Print receipt"
                                   >
-                                    <FiPrinter className="w-3.5 h-3.5" />
+                                    <Printer className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     type="button"
@@ -2454,7 +2274,7 @@ function UnifiedTransactionsContent() {
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700 disabled:opacity-50"
                                     title="Print warranty sticker"
                                   >
-                                    <FiTag className="w-3.5 h-3.5" />
+                                    <Tag className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
                               </td>
@@ -2478,7 +2298,7 @@ function UnifiedTransactionsContent() {
                         disabled={posFilters.page <= 1}
                         className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700 disabled:opacity-50"
                       >
-                        <FiChevronLeft className="w-3.5 h-3.5" />
+                        <ChevronLeft className="w-3.5 h-3.5" />
                         Prev
                       </button>
                       <button
@@ -2493,7 +2313,7 @@ function UnifiedTransactionsContent() {
                         className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700 disabled:opacity-50"
                       >
                         Next
-                        <FiChevronRight className="w-3.5 h-3.5" />
+                        <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -2503,9 +2323,6 @@ function UnifiedTransactionsContent() {
           </main>
         )}
 
-        {/* ============================================================== */}
-        {/*  LEDGER INSPECTOR DRAWER & RECONCILE MODAL                     */}
-        {/* ============================================================== */}
         {activeTx && (
           <div
             className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex justify-end"
@@ -2554,12 +2371,12 @@ function UnifiedTransactionsContent() {
 
                 <div
                   className={`rounded p-2 border ${activeTx.status === 'Success'
-                      ? 'bg-emerald-50 border-emerald-200'
-                      : activeTx.status === 'Failed'
-                        ? 'bg-red-50 border-red-200'
-                        : activeTx.status === 'Reversed'
-                          ? 'bg-purple-50 border-purple-200'
-                          : 'bg-amber-50 border-amber-200'
+                    ? 'bg-emerald-50 border-emerald-200'
+                    : activeTx.status === 'Failed'
+                      ? 'bg-red-50 border-red-200'
+                      : activeTx.status === 'Reversed'
+                        ? 'bg-purple-50 border-purple-200'
+                        : 'bg-amber-50 border-amber-200'
                     }`}
                 >
                   <p className="font-medium text-slate-700 mb-0.5 text-[13px]">Result description</p>
@@ -2702,8 +2519,8 @@ function UnifiedTransactionsContent() {
                     type="button"
                     onClick={() => setReconcileStatus('Matched')}
                     className={`py-1.5 rounded font-medium border transition text-[13px] ${reconcileStatus === 'Matched'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                       }`}
                   >
                     Mark matched
@@ -2712,8 +2529,8 @@ function UnifiedTransactionsContent() {
                     type="button"
                     onClick={() => setReconcileStatus('Unmatched')}
                     className={`py-1.5 rounded-md font-medium border transition text-[13px] ${reconcileStatus === 'Unmatched'
-                        ? 'bg-red-50 text-red-700 border-red-300'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-red-50 text-red-700 border-red-300'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                       }`}
                   >
                     Mark unmatched
@@ -2767,9 +2584,6 @@ function UnifiedTransactionsContent() {
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/*  POS DETAIL DRAWER & RETURN/REFUND MODAL                       */}
-        {/* ============================================================== */}
         {posDetailOpen && (
           <div
             className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-sm flex justify-end"
@@ -2804,7 +2618,7 @@ function UnifiedTransactionsContent() {
                   className="w-8 h-8 rounded bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
                   aria-label="Close details"
                 >
-                  <FiX className="w-4 h-4" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
@@ -2873,7 +2687,7 @@ function UnifiedTransactionsContent() {
                             />
                           ) : (
                             <span className="w-9 h-9 rounded bg-white border border-slate-200 flex items-center justify-center text-slate-400 shrink-0">
-                              <FiPackage className="w-4 h-4" />
+                              <Package className="w-4 h-4" />
                             </span>
                           )}
                           <div className="min-w-0 flex-1">
@@ -2968,10 +2782,10 @@ function UnifiedTransactionsContent() {
                         <p className="text-[11px] text-slate-500">Verified</p>
                         <p
                           className={`text-[13px] font-medium ${selectedPosTx.mpesaVerified === true
-                              ? 'text-emerald-600'
-                              : selectedPosTx.mpesaVerified === false
-                                ? 'text-rose-600'
-                                : 'text-slate-500'
+                            ? 'text-emerald-600'
+                            : selectedPosTx.mpesaVerified === false
+                              ? 'text-rose-600'
+                              : 'text-slate-500'
                             }`}
                         >
                           {selectedPosTx.mpesaVerified === true
@@ -3011,12 +2825,12 @@ function UnifiedTransactionsContent() {
                               </span>
                               <span
                                 className={`text-[11px] font-medium px-1.5 py-0.5 rounded border ${r.status === 'processed' || r.status === 'approved'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                    : r.status === 'pending'
-                                      ? 'bg-amber-50 text-amber-700 border-amber-100'
-                                      : r.status === 'rejected'
-                                        ? 'bg-rose-50 text-rose-700 border-rose-100'
-                                        : 'bg-slate-50 text-slate-600 border-slate-200'
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                  : r.status === 'pending'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-100'
+                                    : r.status === 'rejected'
+                                      ? 'bg-rose-50 text-rose-700 border-rose-100'
+                                      : 'bg-slate-50 text-slate-600 border-slate-200'
                                   }`}
                               >
                                 {r.status}
@@ -3066,7 +2880,7 @@ function UnifiedTransactionsContent() {
                         disabled={printBusy}
                         className="inline-flex items-center justify-center gap-1.5 px-2 py-2.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[12px] font-medium disabled:opacity-50"
                       >
-                        <FiPrinter className="w-3.5 h-3.5" />
+                        <Printer className="w-3.5 h-3.5" />
                         Receipt
                       </button>
                       <button
@@ -3075,7 +2889,7 @@ function UnifiedTransactionsContent() {
                         disabled={printBusy}
                         className="inline-flex items-center justify-center gap-1.5 px-2 py-2.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[12px] font-medium disabled:opacity-50"
                       >
-                        <FiTag className="w-3.5 h-3.5" />
+                        <Tag className="w-3.5 h-3.5" />
                         Sticker
                       </button>
                       <button
@@ -3084,7 +2898,7 @@ function UnifiedTransactionsContent() {
                         disabled={!selectedPosTx.customerPhone}
                         className="inline-flex items-center justify-center gap-1.5 px-2 py-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-medium disabled:opacity-50"
                       >
-                        <FiShare2 className="w-3.5 h-3.5" />
+                        <Share2 className="w-3.5 h-3.5" />
                         WhatsApp
                       </button>
                     </div>
@@ -3099,7 +2913,7 @@ function UnifiedTransactionsContent() {
                             key={a.id}
                             className="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded p-2"
                           >
-                            <FiActivity className="w-3.5 h-3.5 text-blue-950 mt-0.5 shrink-0" />
+                            <Activity className="w-3.5 h-3.5 text-blue-950 mt-0.5 shrink-0" />
                             <div className="min-w-0 flex-1">
                               <p className="text-[12px] font-medium text-slate-900">
                                 {a.action}
@@ -3126,7 +2940,7 @@ function UnifiedTransactionsContent() {
                       disabled={!canReturnTx(selectedPosTx)}
                       className="inline-flex items-center gap-2 px-3 py-2.5 rounded bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium disabled:opacity-50"
                     >
-                      <FiCornerDownLeft className="w-4 h-4" />
+                      <CornerDownLeft className="w-4 h-4" />
                       Create Return
                     </button>
                     <button
@@ -3137,7 +2951,7 @@ function UnifiedTransactionsContent() {
                       }}
                       className="inline-flex items-center gap-2 px-3 py-2.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[13px] font-medium"
                     >
-                      <FiArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-4 h-4" />
                       Back to list
                     </button>
                   </div>
@@ -3175,7 +2989,7 @@ function UnifiedTransactionsContent() {
                   className="w-8 h-8 rounded bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
                   aria-label="Close"
                 >
-                  <FiX className="w-4 h-4" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
@@ -3360,9 +3174,9 @@ function UnifiedTransactionsContent() {
                   className="inline-flex items-center gap-2 px-3 py-2.5 rounded bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium disabled:opacity-50"
                 >
                   {returnBusy ? (
-                    <FiLoader className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <FiRepeat className="w-4 h-4" />
+                    <Repeat className="w-4 h-4" />
                   )}
                   Record Return
                 </button>
@@ -3380,7 +3194,7 @@ export default function TransactionsPage() {
     <Suspense
       fallback={
         <div className="min-h-[40vh] flex items-center justify-center text-[13px] text-slate-500">
-          <FiLoader className="w-4 h-4 animate-spin mr-2" />
+          <Loader2 className="w-4 h-4 animate-spin mr-2" />
           Loading transactions…
         </div>
       }
