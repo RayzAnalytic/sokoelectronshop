@@ -10,14 +10,14 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   experimental: {
-    optimizePackageImports: [
-      "lucide-react",
-      "react-icons",
-      "recharts",
-      "framer-motion",
-      "@maptiler/sdk",
-      "qrcode.react",
-    ],
+    //optimizePackageImports: [
+     // "lucide-react",
+     // "react-icons",
+     // "recharts",
+     // "framer-motion",
+     // "@maptiler/sdk",
+     // "qrcode.react",
+    //],
   },
 };
 
