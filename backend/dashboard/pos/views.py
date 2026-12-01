@@ -879,160 +879,21 @@ class PosTransactionsListView(APIView):
     permission_classes = [IsAdminUser]
 
     def get(self, request):
-        from_str = request.query_params.get("from", "")
-        to_str = request.query_params.get("to", "")
-        search = (request.query_params.get("search") or "").strip()
-        pm = request.query_params.get("paymentMethod", "")
-        ps = request.query_params.get("paymentStatus", "")
-        ss = request.query_params.get("saleStatus", "")
-        cashier_id = request.query_params.get("cashierId", "")
-        refund_status = request.query_params.get("refundStatus", "")
-        sort = request.query_params.get("sort", "recent")
+        from dashboard.transactions.services import list_order_transactions
 
-        try:
-            page = max(1, int(request.query_params.get("page", 1)))
-        except (TypeError, ValueError):
-            page = 1
-        try:
-            page_size = max(1, min(100, int(request.query_params.get("pageSize", 20))))
-        except (TypeError, ValueError):
-            page_size = 20
-
-        qs = (
-            PosSale.objects.select_related("cashier", "cashier__user", "customer", "order")
-            .prefetch_related("items", "returns__items__sale_item", "audit_logs")
-        )
-
-        if from_str and to_str:
-            start_dt, end_dt, _, _ = _date_bounds("custom", from_str, to_str)
-            qs = qs.filter(created_at__range=(start_dt, end_dt))
-
-        if search:
-            qs = qs.filter(
-                Q(receipt_number__icontains=search)
-                | Q(customer_name__icontains=search)
-                | Q(customer_phone__icontains=search)
-                | Q(payment_reference__icontains=search)
-                | Q(items__name__icontains=search)
-                | Q(items__sku__icontains=search)
-                | Q(items__barcode__icontains=search)
-            ).distinct()
-
-        if pm == "cash":
-            qs = qs.filter(payment_method=PosSale.PaymentMethod.CASH)
-        elif pm == "mpesa":
-            qs = qs.filter(
-                payment_method__in=[
-                    PosSale.PaymentMethod.MPESA,
-                    PosSale.PaymentMethod.MPESA_STK,
-                    PosSale.PaymentMethod.MPESA_MANUAL,
-                ]
-            )
-        elif pm:
-            qs = qs.filter(payment_method=pm)
-
-        if ps:
-            qs = qs.filter(payment_status=ps)
-        if ss:
-            qs = qs.filter(sale_status=ss)
-        if cashier_id:
-            qs = qs.filter(cashier_id=cashier_id)
-        if refund_status:
-            qs = qs.filter(refund_status=refund_status)
-
-        order_map = {
-            "recent": "-created_at",
-            "oldest": "created_at",
-            "highest": "-total",
-            "lowest": "total",
-        }
-        qs = qs.order_by(order_map.get(sort, "-created_at"))
-
-        completed_statuses = [
-            PosSale.SaleStatus.COMPLETED,
-            PosSale.SaleStatus.PARTIALLY_REFUNDED,
-            PosSale.SaleStatus.FULLY_REFUNDED,
-        ]
-        completed_qs = qs.filter(sale_status__in=completed_statuses)
-        pending_qs = qs.filter(payment_status=PosSale.PaymentStatus.PENDING)
-        failed_qs = qs.filter(sale_status__in=[PosSale.SaleStatus.FAILED, PosSale.SaleStatus.CANCELLED])
-        refunded_qs = qs.filter(refunded_amount__gt=0)
-
-        mpesa_methods = [
-            PosSale.PaymentMethod.MPESA,
-            PosSale.PaymentMethod.MPESA_STK,
-            PosSale.PaymentMethod.MPESA_MANUAL,
-        ]
-
-        stats = {
-            "completedCount": completed_qs.count(),
-            "totalRevenue": float(completed_qs.aggregate(v=Sum("total"))["v"] or 0),
-            "pendingAmount": float(pending_qs.aggregate(v=Sum("total"))["v"] or 0),
-            "pendingCount": pending_qs.count(),
-            "failedCount": failed_qs.count(),
-            "refundedCount": refunded_qs.count(),
-            "refundedAmount": float(refunded_qs.aggregate(v=Sum("refunded_amount"))["v"] or 0),
-            "cashRevenue": float(completed_qs.filter(payment_method=PosSale.PaymentMethod.CASH).aggregate(v=Sum("total"))["v"] or 0),
-            "mpesaRevenue": float(completed_qs.filter(payment_method__in=mpesa_methods).aggregate(v=Sum("total"))["v"] or 0),
-        }
-
-        series_map = defaultdict(lambda: {"revenue": Decimal("0"), "transactions": 0, "refunds": Decimal("0")})
-        for s in qs:
-            d = timezone.localtime(s.created_at).date().isoformat()
-            if s.sale_status in completed_statuses:
-                series_map[d]["revenue"] += s.total or Decimal("0")
-                series_map[d]["transactions"] += 1
-            if s.refunded_amount:
-                series_map[d]["refunds"] += s.refunded_amount or Decimal("0")
-
-        series = [
-            {
-                "date": d,
-                "revenue": float(v["revenue"]),
-                "transactions": v["transactions"],
-                "refunds": float(v["refunds"]),
-            }
-            for d, v in sorted(series_map.items())
-        ]
-
-        total = qs.count()
-        offset = (page - 1) * page_size
-        page_items = qs[offset : offset + page_size]
-
-        cashiers = [
-            {"id": str(c.id), "name": c.display_name}
-            for c in PosCashier.objects.select_related("user").all()
-        ]
-
-        return Response(
-            {
-                "items": PosTransactionSerializer(page_items, many=True).data,
-                "total": total,
-                "page": page,
-                "pageSize": page_size,
-                "stats": stats,
-                "series": series,
-                "cashiers": cashiers,
-            }
-        )
+        return Response(list_order_transactions(request, default_channel="walk_in"))
 
 
 class PosTransactionDetailView(APIView):
     permission_classes = [IsAdminUser]
 
     def get(self, request, pk):
-        qs = PosSale.objects.select_related("cashier", "cashier__user", "customer", "order").prefetch_related(
-            "items", "returns__items__sale_item", "audit_logs"
-        )
-        sale = qs.filter(receipt_number__iexact=pk).first()
-        if not sale:
-            try:
-                sale = qs.filter(pk=pk).first()
-            except Exception:
-                sale = None
-        if not sale:
+        from dashboard.transactions.services import get_order_transaction_detail
+
+        data = get_order_transaction_detail(pk)
+        if not data:
             return Response({"detail": "Transaction not found."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(PosTransactionSerializer(sale).data)
+        return Response(data)
 
 
 class PosQrLookupView(APIView):

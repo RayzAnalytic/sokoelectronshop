@@ -21,7 +21,12 @@ from .serializers import (
     TransactionSerializer,
     TransactionSummarySerializer,
 )
-from .services import reconcile_payment, retry_payment
+from .services import (
+    get_order_transaction_detail,
+    list_order_transactions,
+    reconcile_payment,
+    retry_payment,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +103,14 @@ def _filtered_ledger_qs(request):
             qs = qs.filter(amount__lte=float(max_amount))
         except ValueError:
             pass
+
+    channel = (request.query_params.get("channel") or "").strip().lower()
+    if channel in {"walk_in", "in_store", "pos"}:
+        qs = qs.filter(Q(order__source="in_store") | Q(order__pos_sale__isnull=False))
+    elif channel in {"web", "website"}:
+        qs = qs.filter(order__source="web")
+    elif channel == "whatsapp":
+        qs = qs.filter(order__source="whatsapp")
 
     return qs
 
@@ -320,3 +333,20 @@ class TransactionReconcileView(APIView):
 
         payment = _ledger_base_queryset().filter(pk=payment.pk).first()
         return Response(TransactionSerializer(payment).data)
+
+
+class OrderTransactionListView(APIView):
+    permission_classes = [IsFinanceStaff]
+
+    def get(self, request):
+        return Response(list_order_transactions(request, default_channel="all"))
+
+
+class OrderTransactionDetailView(APIView):
+    permission_classes = [IsFinanceStaff]
+
+    def get(self, request, pk):
+        data = get_order_transaction_detail(pk)
+        if not data:
+            return _error("Transaction not found.", http_status=404)
+        return Response(data)
