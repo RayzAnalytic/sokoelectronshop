@@ -19,16 +19,13 @@ import {
   TrendingUp,
   Eye,
   AlertTriangle,
-  Globe,
-  Music2,
-  MessageCircle,
   Target,
   Wallet,
   RefreshCw,
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { FaInstagram, FaFacebook } from 'react-icons/fa';
+import { FaInstagram, FaFacebook, FaWhatsapp, FaTiktok, FaGlobe } from 'react-icons/fa';
 import {
   ResponsiveContainer,
   BarChart,
@@ -89,11 +86,11 @@ const PRODUCT_STATUS_LABELS: Record<AnalyticsProductStatus, string> = {
 };
 
 const CHANNEL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Website: Globe,
-  WhatsApp: MessageCircle,
+  Website: FaGlobe,
+  WhatsApp: FaWhatsapp,
   Instagram: FaInstagram,
   Facebook: FaFacebook,
-  TikTok: Music2,
+  TikTok: FaTiktok,
   Other: Target,
 };
 
@@ -270,10 +267,10 @@ function AnalyticsPageInner() {
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-10 relative">
 
       {toastMessage && (
-        <div className="fixed bottom-3 right-3 left-3 sm:left-auto z-[110] bg-slate-900 text-white px-2 py-2 rounded flex items-center gap-2 text-[13px]">
+        <div className="fixed bottom-3 right-3 left-3 sm:left-auto z-[110] bg-slate-900 text-white p-2 rounded flex items-center gap-2 text-[13px]">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="flex-1">{toastMessage}</span>
-          <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-white">
+          <button onClick={() => setToastMessage(null)} className="p-3 text-slate-400 hover:text-white">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -285,7 +282,7 @@ function AnalyticsPageInner() {
           onClick={() => setSelectedProductPerf(null)}
         >
           <div
-            className="bg-white border-l border-slate-200 w-full max-w-md h-full p-2 sm:p-3 overflow-y-auto"
+            className="bg-white border-l border-slate-200 w-full max-w-md h-full p-2 overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-2 text-[13px]">
@@ -297,7 +294,7 @@ function AnalyticsPageInner() {
                 </div>
                 <button
                   onClick={() => setSelectedProductPerf(null)}
-                  className="h-8 w-8 rounded hover:bg-slate-100 flex items-center justify-center text-slate-500 shrink-0"
+                  className="p-3 rounded hover:bg-slate-100 flex items-center justify-center text-slate-500 shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -321,15 +318,15 @@ function AnalyticsPageInner() {
               </div>
 
               <div className="space-y-2">
-                <div className="flex justify-between py-2 border-b border-slate-100">
+                <div className="flex justify-between p-2 border-b border-slate-100">
                   <span className="text-slate-500">Stock</span>
                   <span className={`font-semibold ${selectedProductPerf.stock === 0 ? 'text-red-600' : 'text-emerald-600'}`}>
                     {selectedProductPerf.stock === 0 ? 'Out of stock' : `${selectedProductPerf.stock} units`}
                   </span>
                 </div>
-                <div className="flex justify-between py-2 border-b border-slate-100">
+                <div className="flex justify-between p-2 border-b border-slate-100">
                   <span className="text-slate-500">Status</span>
-                  <span className={`inline-block px-2 py-0.5 rounded text-[13px] font-medium border ${PRODUCT_STATUS_STYLES[selectedProductPerf.status]}`}>
+                  <span className={`inline-block p-2 rounded text-[13px] font-medium border ${PRODUCT_STATUS_STYLES[selectedProductPerf.status]}`}>
                     {PRODUCT_STATUS_LABELS[selectedProductPerf.status]}
                   </span>
                 </div>
@@ -337,7 +334,7 @@ function AnalyticsPageInner() {
 
               <button
                 onClick={() => { setSelectedProductPerf(null); router.push('/admin/products'); }}
-                className="w-full bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 px-2 rounded text-[13px]"
+                className="w-full bg-blue-950 hover:bg-blue-900 text-white font-medium p-3 rounded text-[13px]"
               >
                 View in Products
               </button>
@@ -347,9 +344,9 @@ function AnalyticsPageInner() {
       )}
 
       {cartModalOpen && (
-        <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-3">
+        <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2">
           <div className="bg-white border border-slate-200 rounded max-w-2xl w-full max-h-[92vh] flex flex-col text-[13px]">
-            <div className="flex items-center justify-between px-2 sm:px-3 py-2 border-b border-slate-100 shrink-0">
+            <div className="flex items-center justify-between p-2 border-b border-slate-100 shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-8 h-8 rounded bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                   <ShoppingBag className="w-4 h-4" />
@@ -368,13 +365,13 @@ function AnalyticsPageInner() {
                   setCartModalOpen(false);
                   setSelectedCartDay(null);
                 }}
-                className="w-8 h-8 rounded bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0"
+                className="p-3 rounded bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-2 sm:px-3 py-2 space-y-2 overflow-y-auto flex-1">
+            <div className="p-2 space-y-2 overflow-y-auto flex-1">
               {filteredCarts.length === 0 ? (
                 <p className="text-center text-slate-500 py-8">No carts for this day.</p>
               ) : (
@@ -383,11 +380,11 @@ function AnalyticsPageInner() {
                     key={cart.id}
                     className="p-2 bg-slate-50 border border-slate-200 rounded flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2"
                   >
-                    <div className="space-y-1 min-w-0 w-full sm:w-auto">
+                    <div className="space-y-2 min-w-0 w-full sm:w-auto">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium text-slate-900 truncate">{cart.customer}</span>
                         {cart.phone && (
-                          <span className="text-[13px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-mono">
+                          <span className="text-[13px] bg-slate-200 text-slate-700 p-2 rounded font-mono">
                             {cart.phone}
                           </span>
                         )}
@@ -402,7 +399,7 @@ function AnalyticsPageInner() {
 
                     <button
                       onClick={() => { setCartModalOpen(false); router.push('/admin/whatsapp/inbox'); }}
-                      className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3 py-2 rounded transition shrink-0 text-[13px] w-full sm:w-auto justify-center"
+                      className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium p-3 rounded transition shrink-0 text-[13px] w-full sm:w-auto justify-center"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Send WhatsApp</span>
@@ -412,13 +409,13 @@ function AnalyticsPageInner() {
               )}
             </div>
 
-            <div className="flex justify-end px-2 sm:px-3 py-2 border-t border-slate-100 shrink-0">
+            <div className="flex justify-end p-2 border-t border-slate-100 shrink-0">
               <button
                 onClick={() => {
                   setCartModalOpen(false);
                   setSelectedCartDay(null);
                 }}
-                className="px-3 py-2 bg-slate-900 text-white font-medium rounded hover:bg-slate-800 transition text-[13px] w-full sm:w-auto"
+                className="p-3 bg-slate-900 text-white font-medium rounded hover:bg-slate-800 transition text-[13px] w-full sm:w-auto"
               >
                 Close
               </button>
@@ -428,20 +425,20 @@ function AnalyticsPageInner() {
       )}
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-[1700px] mx-auto px-2 sm:px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-[1700px] mx-auto p-2 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-[15px] font-semibold text-slate-900">Analytics</h1>
 
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={handleRefresh}
               disabled={isLoading}
-              className="bg-white border border-slate-200 rounded p-2 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="bg-white border border-slate-200 rounded p-3 text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               title="Refresh this tab"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
 
-            <div className="bg-white border border-slate-200 rounded px-2 py-2 flex items-center gap-2 text-[13px] font-medium text-slate-700">
+            <div className="bg-white border border-slate-200 rounded p-3 flex items-center gap-2 text-[13px] font-medium text-slate-700">
               <Calendar className="w-3.5 h-3.5 text-blue-950" />
               <select
                 value={dateRange}
@@ -457,7 +454,7 @@ function AnalyticsPageInner() {
 
             <button
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium px-2 py-2 rounded transition"
+              className="inline-flex items-center gap-2 bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium p-3 rounded transition"
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Export</span>
@@ -465,8 +462,8 @@ function AnalyticsPageInner() {
           </div>
         </div>
 
-        <div className="max-w-[1600px] mx-auto px-2 sm:px-3 pb-2">
-          <div className="inline-flex bg-slate-100 p-0.5 rounded border border-slate-200 overflow-x-auto max-w-full">
+        <div className="max-w-[1600px] mx-auto p-2">
+          <div className="inline-flex bg-slate-100 p-2 rounded border border-slate-200 overflow-x-auto max-w-full">
             {([
               { id: 'traffic', label: 'Traffic' },
               { id: 'sales', label: 'Sales' },
@@ -477,7 +474,7 @@ function AnalyticsPageInner() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-2 sm:px-3 py-1.5 rounded text-[13px] font-medium transition whitespace-nowrap ${activeTab === tab.id
+                className={`p-3 rounded text-[13px] font-medium transition whitespace-nowrap ${activeTab === tab.id
                   ? 'bg-white text-blue-950'
                   : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -489,7 +486,7 @@ function AnalyticsPageInner() {
         </div>
       </header>
 
-      <main className="max-w-[1700px] mx-auto px-2 sm:px-3 py-2 space-y-2 sm:space-y-3">
+      <main className="max-w-[1700px] mx-auto p-2 space-y-2">
         {error && !isLoading && (
           <div className="bg-red-50 border border-red-100 rounded p-2 flex items-start gap-2 text-[13px]">
             <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
@@ -499,7 +496,7 @@ function AnalyticsPageInner() {
             </div>
             <button
               onClick={handleRefresh}
-              className="bg-white border border-red-200 hover:bg-red-100 text-red-700 font-medium px-2 py-1 rounded text-[13px] shrink-0"
+              className="bg-white border border-red-200 hover:bg-red-100 text-red-700 font-medium p-3 rounded text-[13px] shrink-0"
             >
               Retry
             </button>
@@ -520,12 +517,12 @@ function AnalyticsPageInner() {
                   {kpis.map((kpi) => (
                     <div
                       key={kpi.id}
-                      className="bg-white border border-slate-200 rounded p-2 space-y-1 min-w-0"
+                      className="bg-white border border-slate-200 rounded p-2 space-y-2 min-w-0"
                     >
                       <div className="text-[13px] font-medium text-slate-500 truncate">{kpi.label}</div>
                       <div className="text-[15px] font-bold text-slate-900 truncate">{kpi.value}</div>
                       <span
-                        className={`inline-flex items-center text-[13px] font-medium px-2 py-0.5 rounded ${kpi.positive
+                        className={`inline-flex items-center text-[13px] font-medium p-2 rounded ${kpi.positive
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-red-50 text-red-600'
                           }`}
@@ -545,12 +542,12 @@ function AnalyticsPageInner() {
                   <div className="lg:col-span-8 bg-white border border-slate-200 rounded p-2 space-y-2 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-[13px] font-semibold text-slate-900">Traffic Overview</h3>
-                      <div className="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded overflow-x-auto max-w-full">
+                      <div className="flex items-center gap-2 bg-slate-100 p-2 rounded overflow-x-auto max-w-full">
                         {(['sessions', 'visitors', 'pageviews'] as AreaMetric[]).map((m) => (
                           <button
                             key={m}
                             onClick={() => setAreaMetric(m)}
-                            className={`px-2 py-1.5 rounded text-[13px] font-medium transition capitalize whitespace-nowrap ${areaMetric === m
+                            className={`p-3 rounded text-[13px] font-medium transition capitalize whitespace-nowrap ${areaMetric === m
                               ? 'bg-white text-blue-950'
                               : 'text-slate-600 hover:text-slate-900'
                               }`}
@@ -612,11 +609,11 @@ function AnalyticsPageInner() {
                       </ResponsiveContainer>
                     </div>
 
-                    <div className="space-y-0.5 text-[13px]">
+                    <div className="space-y-2 text-[13px]">
                       {trafficSources.map((src) => (
                         <div
                           key={src.name}
-                          className="flex items-center justify-between rounded px-2 py-1.5"
+                          className="flex items-center justify-between rounded p-2"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: src.color }} />
@@ -636,12 +633,12 @@ function AnalyticsPageInner() {
                     {funnelStages.map((stage, idx) => (
                       <div
                         key={stage.stage}
-                        className="bg-slate-50 border border-slate-200 rounded p-2 space-y-1 min-w-0"
+                        className="bg-slate-50 border border-slate-200 rounded p-2 space-y-2 min-w-0"
                       >
                         <div className="text-[13px] text-slate-400">Step {idx + 1}</div>
                         <div className="font-medium text-slate-900 text-[13px] truncate">{stage.stage}</div>
                         <div className="text-[15px] font-bold text-blue-950">{stage.count.toLocaleString()}</div>
-                        <div className="text-[13px] text-red-600 bg-red-50 px-2 py-0.5 rounded inline-block">
+                        <div className="text-[13px] text-red-600 bg-red-50 p-2 rounded inline-block">
                           {stage.dropoff}
                         </div>
                       </div>
@@ -683,11 +680,11 @@ function AnalyticsPageInner() {
                       </ResponsiveContainer>
                     </div>
 
-                    <div className="space-y-0.5">
+                    <div className="space-y-2">
                       {devicesData.map((d) => (
                         <div
                           key={d.device}
-                          className="flex items-center justify-between rounded px-2 py-1.5 text-[13px]"
+                          className="flex items-center justify-between rounded p-2 text-[13px]"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: d.fill }} />
@@ -707,7 +704,7 @@ function AnalyticsPageInner() {
                         <p className="text-[13px] text-slate-400 italic py-6 text-center">No address data yet.</p>
                       ) : (
                         counties.map((loc) => (
-                          <div key={loc.county} className="space-y-1 text-[13px]">
+                          <div key={loc.county} className="space-y-2 text-[13px]">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-medium text-slate-800 truncate">{loc.county}</span>
                               <span className="font-mono text-slate-600 shrink-0">
@@ -726,7 +723,7 @@ function AnalyticsPageInner() {
 
                 <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="space-y-1 min-w-0">
+                    <div className="space-y-2 min-w-0">
                       <div className="text-[13px] font-medium text-red-600">Cart Abandonment Rate</div>
                       <div className="text-[15px] font-bold text-slate-900">{cartAbandonmentRate.toFixed(1)}%</div>
                       <p className="text-[13px] text-slate-500">
@@ -742,7 +739,7 @@ function AnalyticsPageInner() {
                         setSelectedCartDay(null);
                         setCartModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-2 py-2 rounded transition text-[13px] w-full sm:w-auto justify-center"
+                      className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium p-3 rounded transition text-[13px] w-full sm:w-auto justify-center"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Recover ({abandonedCarts.length})</span>
@@ -801,14 +798,14 @@ function AnalyticsPageInner() {
                     { label: 'Avg. Order Value', value: formatKES(sales.summary.aov), delta: sales.summary.deltas?.aov?.delta ?? '0.0%', positive: sales.summary.deltas?.aov?.positive ?? true, icon: TrendingUp },
                     { label: 'Revenue Growth', value: `${sales.summary.revenueGrowth}%`, delta: sales.summary.deltas?.revenueGrowth?.delta ?? `${sales.summary.revenueGrowth}%`, positive: sales.summary.deltas?.revenueGrowth?.positive ?? (sales.summary.revenueGrowth >= 0), icon: ArrowUpRight },
                   ].map((s) => (
-                    <div key={s.label} className="bg-white border border-slate-200 rounded p-2 space-y-1 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
+                    <div key={s.label} className="bg-white border border-slate-200 rounded p-2 space-y-2 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <s.icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span className="text-[13px] font-medium text-slate-500 truncate">{s.label}</span>
                       </div>
                       <div className="text-[15px] font-bold text-slate-900 truncate">{s.value}</div>
                       <span
-                        className={`inline-flex items-center text-[13px] font-medium px-2 py-0.5 rounded ${s.positive
+                        className={`inline-flex items-center text-[13px] font-medium p-2 rounded ${s.positive
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-red-50 text-red-600'
                           }`}
@@ -860,12 +857,12 @@ function AnalyticsPageInner() {
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px] text-slate-600 pt-1">
-                    <span className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-600 pt-1">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-blue-950" />
                       Gross
                     </span>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                       Net
                     </span>
@@ -880,7 +877,7 @@ function AnalyticsPageInner() {
                   ].map((block) => (
                     <div key={block.title} className="bg-white border border-slate-200 rounded p-2 space-y-2 min-w-0">
                       <h3 className="text-[13px] font-semibold text-slate-900">{block.title}</h3>
-                      <div className="space-y-1">
+                      <div className="space-y-2">
                         {block.data.length === 0 ? (
                           <p className="text-[13px] text-slate-400 italic py-6 text-center">
                             No data for this range.
@@ -889,7 +886,7 @@ function AnalyticsPageInner() {
                           block.data.map((row, idx) => (
                             <div
                               key={`${row.name || 'row'}-${idx}`}
-                              className="px-2 py-1.5"
+                              className="p-2"
                             >
                               <div className="flex items-center justify-between gap-2 text-[13px]">
                                 <span className="font-medium text-slate-800 truncate">{row.name}</span>
@@ -922,12 +919,12 @@ function AnalyticsPageInner() {
                   {customers.metrics.map((m) => (
                     <div
                       key={m.id}
-                      className="bg-white border border-slate-200 rounded p-2 space-y-1 min-w-0"
+                      className="bg-white border border-slate-200 rounded p-2 space-y-2 min-w-0"
                     >
                       <div className="text-[13px] font-medium text-slate-500 truncate">{m.label}</div>
                       <div className="text-[15px] font-bold text-slate-900 truncate">{m.value}</div>
                       <span
-                        className={`inline-flex items-center text-[13px] font-medium px-2 py-0.5 rounded ${m.positive
+                        className={`inline-flex items-center text-[13px] font-medium p-2 rounded ${m.positive
                           ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-red-50 text-red-600'
                           }`}
@@ -971,12 +968,12 @@ function AnalyticsPageInner() {
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px] text-slate-600 pt-1">
-                    <span className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-600 pt-1">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-blue-950" />
                       New
                     </span>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                       Returning
                     </span>
@@ -984,7 +981,7 @@ function AnalyticsPageInner() {
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                  <div className="p-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700 truncate">
                       Top Customers by Lifetime Value
                     </span>
@@ -996,10 +993,10 @@ function AnalyticsPageInner() {
                     <table className="w-full text-left border-collapse text-[13px] min-w-[600px]">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                          <th className="py-2 px-2 font-medium">Customer</th>
-                          <th className="py-2 px-2 font-medium">Tier</th>
-                          <th className="py-2 px-2 font-medium text-right">Orders</th>
-                          <th className="py-2 px-2 font-medium text-right">Lifetime Spend</th>
+                          <th className="p-2 font-medium">Customer</th>
+                          <th className="p-2 font-medium">Tier</th>
+                          <th className="p-2 font-medium text-right">Orders</th>
+                          <th className="p-2 font-medium text-right">Lifetime Spend</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -1012,7 +1009,7 @@ function AnalyticsPageInner() {
                         ) : (
                           customers.top_customers.map((c) => (
                             <tr key={c.id} className="hover:bg-slate-50 transition">
-                              <td className="py-2 px-2">
+                              <td className="p-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   <div className="h-8 w-8 rounded-full bg-blue-950 text-white flex items-center justify-center text-[13px] font-semibold shrink-0">
                                     {c.avatar}
@@ -1023,9 +1020,9 @@ function AnalyticsPageInner() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-2 px-2">
+                              <td className="p-2">
                                 <span
-                                  className={`inline-block px-2 py-0.5 rounded text-[13px] font-medium border ${c.tier === 'VIP'
+                                  className={`inline-block p-2 rounded text-[13px] font-medium border ${c.tier === 'VIP'
                                     ? 'bg-violet-50 text-violet-700 border-violet-100'
                                     : c.tier === 'Gold'
                                       ? 'bg-amber-50 text-amber-700 border-amber-100'
@@ -1035,8 +1032,8 @@ function AnalyticsPageInner() {
                                   {c.tier}
                                 </span>
                               </td>
-                              <td className="py-2 px-2 text-right font-mono text-slate-700">{c.orders}</td>
-                              <td className="py-2 px-2 text-right font-mono font-semibold text-slate-900">
+                              <td className="p-2 text-right font-mono text-slate-700">{c.orders}</td>
+                              <td className="p-2 text-right font-mono font-semibold text-slate-900">
                                 {formatKES(c.spent)}
                               </td>
                             </tr>
@@ -1061,7 +1058,7 @@ function AnalyticsPageInner() {
                     { label: 'Abandoned', value: products.summary.abandoned.toString(), icon: Package, color: 'text-slate-600 bg-slate-50' },
                   ].map((s) => (
                     <div key={s.label} className="bg-white border border-slate-200 rounded p-2 space-y-2 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span className={`w-6 h-6 rounded flex items-center justify-center shrink-0 ${s.color}`}>
                           <s.icon className="w-3.5 h-3.5" />
                         </span>
@@ -1073,7 +1070,7 @@ function AnalyticsPageInner() {
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
-                  <div className="px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                  <div className="p-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
                     <span className="text-[13px] font-medium text-slate-700 truncate">Product Performance</span>
                     <span className="text-[13px] text-blue-950 font-medium shrink-0 hidden sm:inline">Tap a row for details</span>
                   </div>
@@ -1081,13 +1078,13 @@ function AnalyticsPageInner() {
                     <table className="w-full text-left border-collapse text-[13px] min-w-[820px]">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                          <th className="py-2 px-2 font-medium">Product</th>
-                          <th className="py-2 px-2 font-medium text-right">Views</th>
-                          <th className="py-2 px-2 font-medium text-right">Purchases</th>
-                          <th className="py-2 px-2 font-medium text-right">Revenue</th>
-                          <th className="py-2 px-2 font-medium text-right">Stock</th>
-                          <th className="py-2 px-2 font-medium text-right">Conversion</th>
-                          <th className="py-2 px-2 font-medium text-right">Status</th>
+                          <th className="p-2 font-medium">Product</th>
+                          <th className="p-2 font-medium text-right">Views</th>
+                          <th className="p-2 font-medium text-right">Purchases</th>
+                          <th className="p-2 font-medium text-right">Revenue</th>
+                          <th className="p-2 font-medium text-right">Stock</th>
+                          <th className="p-2 font-medium text-right">Conversion</th>
+                          <th className="p-2 font-medium text-right">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -1104,7 +1101,7 @@ function AnalyticsPageInner() {
                               onClick={() => setSelectedProductPerf(p)}
                               className="hover:bg-slate-50 cursor-pointer transition"
                             >
-                              <td className="py-2 px-2">
+                              <td className="p-2">
                                 <div className="flex items-center gap-2 min-w-0">
                                   {p.image ? (
                                     <img
@@ -1123,21 +1120,21 @@ function AnalyticsPageInner() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="py-2 px-2 text-right font-mono text-slate-700">{p.views.toLocaleString()}</td>
-                              <td className="py-2 px-2 text-right font-mono text-slate-700">{p.purchases}</td>
-                              <td className="py-2 px-2 text-right font-mono font-semibold text-slate-900">
+                              <td className="p-2 text-right font-mono text-slate-700">{p.views.toLocaleString()}</td>
+                              <td className="p-2 text-right font-mono text-slate-700">{p.purchases}</td>
+                              <td className="p-2 text-right font-mono font-semibold text-slate-900">
                                 {formatKES(p.revenue)}
                               </td>
                               <td
-                                className={`py-2 px-2 text-right font-mono ${p.stock === 0 ? 'text-red-600 font-semibold' : 'text-slate-700'
+                                className={`p-2 text-right font-mono ${p.stock === 0 ? 'text-red-600 font-semibold' : 'text-slate-700'
                                   }`}
                               >
                                 {p.stock === 0 ? 'Out' : p.stock}
                               </td>
-                              <td className="py-2 px-2 text-right font-mono text-slate-600">{p.conversion}</td>
-                              <td className="py-2 px-2 text-right">
+                              <td className="p-2 text-right font-mono text-slate-600">{p.conversion}</td>
+                              <td className="p-2 text-right">
                                 <span
-                                  className={`inline-block px-2 py-0.5 rounded text-[13px] font-medium border whitespace-nowrap ${PRODUCT_STATUS_STYLES[p.status]}`}
+                                  className={`inline-block p-2 rounded text-[13px] font-medium border whitespace-nowrap ${PRODUCT_STATUS_STYLES[p.status]}`}
                                 >
                                   {PRODUCT_STATUS_LABELS[p.status]}
                                 </span>
@@ -1243,24 +1240,24 @@ function AnalyticsPageInner() {
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px] text-slate-600 pt-1">
-                    <span className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-600 pt-1">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-blue-950" />
                       Website
                     </span>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                       WhatsApp
                     </span>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-pink-500" />
                       Instagram
                     </span>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-sky-600" />
                       Facebook
                     </span>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                       TikTok
                     </span>
@@ -1270,7 +1267,7 @@ function AnalyticsPageInner() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                   <div className="bg-white border border-slate-200 rounded p-2 space-y-2 min-w-0">
                     <h3 className="text-[13px] font-semibold text-slate-900">Social Activity</h3>
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                       {channels.social_activity.length === 0 ? (
                         <p className="text-[13px] text-slate-400 italic py-4 text-center">
                           No social posts published yet.
