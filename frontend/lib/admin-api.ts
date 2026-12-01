@@ -7024,20 +7024,34 @@ export const adminApi = {
                 amount: number;
                 reference: string;
             }) =>
-                request<{ checkoutRequestId: string; message?: string }>(
+                request<{
+                    checkoutRequestId: string;
+                    merchantRequestId?: string;
+                    message?: string;
+                }>(
                     '/api/v1/dashboard/pos/sales/mpesa/stk/',
                     { method: 'POST', body: data },
                 ),
 
-            checkStk: (checkoutRequestId: string, signal?: AbortSignal) =>
-                request<{
+            checkStk: (
+                checkoutRequestId: string,
+                opts?: AbortSignal | { fallback?: boolean; signal?: AbortSignal },
+            ) => {
+                const isSig = opts && typeof (opts as AbortSignal).aborted === 'boolean';
+                const signal = isSig ? (opts as AbortSignal) : (opts as { signal?: AbortSignal } | undefined)?.signal;
+                const fallback = !isSig && Boolean((opts as { fallback?: boolean } | undefined)?.fallback);
+                return request<{
                     status: 'pending' | 'success' | 'failed';
                     receipt?: string;
                     error?: string;
                 }>(
-                    `/api/v1/dashboard/pos/sales/mpesa/stk/status/${qsOf({ checkoutRequestId })}`,
+                    `/api/v1/dashboard/pos/sales/mpesa/stk/status/${qsOf({
+                        checkoutRequestId,
+                        fallback: fallback ? '1' : undefined,
+                    })}`,
                     { signal },
-                ),
+                );
+            },
 
             verifyMpesaRef: (data: {
                 reference: string;

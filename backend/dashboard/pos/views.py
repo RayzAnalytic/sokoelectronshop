@@ -16,12 +16,16 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from catalog.models import Brand, Category, Product, ProductImage
+from checkout import constants as checkout_constants
+from checkout import mpesa as checkout_mpesa
+from checkout.exceptions import InvalidPhone, MpesaError
 from checkout.models import (
     MpesaCallbackLog,
     Order,
     OrderItem,
     OrderStatusEvent,
     Payment,
+    PaymentEvent,
 )
 from .models import (
     PosAuditLog,
@@ -483,16 +487,38 @@ class PosInitiateStkView(APIView):
     def post(self, request):
         ser = PosInitiateStkSerializer(data=request.data)
         if not ser.is_valid():
-            return Response({"errors": ser.errors, "detail": "Invalid STK request."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"errors": ser.errors, "detail": "Invalid STK request."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         pos_settings = PosSettings.get_solo()
         if not pos_settings.stk_enabled:
-            return Response({"detail": "M-Pesa STK Push is disabled in POS settings."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": "M-Pesa STK Push is disabled in POS settings."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        checkout_id = f"POSSTK-{uuid.uuid4().hex[:12].upper()}"
+        raw_phone = ser.validated_data["phone"]
+        amount = int(round(ser.validated_data["amount"]))
+        reference = (ser.validated_data.get("reference") or "").strip() or f"POS-{uuid.uuid4().hex[:8].upper()}"
+
+        try:
+            normalized_phone = checkout_mpesa.normalize_phone(raw_phone)
+            result = checkout_mpesa.stk_push(
+                phone=normalized_phone,
+                amount=amount,
+                reference=reference,
+            )
+        except InvalidPhone as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except MpesaError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+
         return Response(
             {
-                "checkoutRequestId": checkout_id,
+                "checkoutRequestId": result["checkout_request_id"],
+                "merchantRequestId": result["merchant_request_id"],
                 "message": "STK push initiated. Waiting for customer confirmation.",
             }
         )
@@ -504,12 +530,15 @@ class PosCheckStkView(APIView):
     def get(self, request):
         checkout_id = (request.query_params.get("checkoutRequestId") or "").strip()
         if not checkout_id:
-            return Response({"status": "failed", "error": "Missing checkoutRequestId."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"status": "failed", "error": "Missing checkoutRequestId."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         payment = Payment.objects.filter(checkout_request_id=checkout_id).first()
         if payment:
             if payment.status == Payment.Status.SUCCESS:
-                return Response({"status": "success", "receipt": payment.mpesa_receipt_number})
+                return Response({"status": "success", "receipt": payment.mpesa_receipt_number or checkout_id})
             if payment.status in {Payment.Status.FAILED, Payment.Status.CANCELLED, Payment.Status.TIMEOUT}:
                 return Response({"status": "failed", "error": payment.result_description or "M-Pesa payment failed."})
 
@@ -523,6 +552,19 @@ class PosCheckStkView(APIView):
                 return Response({"status": "success", "receipt": receipt or checkout_id})
             if code is not None:
                 return Response({"status": "failed", "error": stk.get("ResultDesc") or "Payment failed."})
+
+        if request.query_params.get("fallback") == "1":
+            try:
+                qres = checkout_mpesa.query_status(checkout_id)
+                parsed = checkout_mpesa.parse_query_result(qres)
+                if parsed["result_code"] == 0:
+                    return Response({"status": "success", "receipt": checkout_id})
+                if parsed["result_code"] > 0:
+                    return Response(
+                        {"status": "failed", "error": parsed["result_description"] or "Payment failed."}
+                    )
+            except MpesaError:
+                pass
 
         return Response({"status": "pending"})
 
@@ -703,6 +745,20 @@ class PosCompleteSaleView(APIView):
             note=f"POS sale {receipt_number}",
         )
 
+        checkout_req_id = (v.get("checkoutRequestId") or "").strip()
+        merchant_req_id = (v.get("merchantRequestId") or "").strip()
+        raw_cb = {}
+        if checkout_req_id:
+            cb_log = MpesaCallbackLog.objects.filter(checkout_request_id=checkout_req_id).order_by("-created_at").first()
+            if cb_log and isinstance(cb_log.body, dict):
+                raw_cb = cb_log.body
+
+        payment_fee = (
+            Decimal(str(checkout_constants.mpesa_fee_for(int(final_total))))
+            if payment_method_enum == Payment.Method.MPS
+            else Decimal("0")
+        )
+
         payment = Payment.objects.create(
             order=order,
             method=payment_method_enum,
@@ -710,10 +766,19 @@ class PosCompleteSaleView(APIView):
             status=Payment.Status.SUCCESS,
             phone_number=v.get("mpesaPhone") or customer_phone,
             amount=final_total,
+            fee=payment_fee,
             idempotency_key=f"pos-{uuid.uuid4().hex}",
+            merchant_request_id=merchant_req_id,
+            checkout_request_id=checkout_req_id,
             mpesa_receipt_number=mpesa_ref,
+            raw_callback=raw_cb,
             collected_by=request.user,
             settled_at=timezone.now(),
+        )
+        PaymentEvent.log(
+            payment,
+            "POS payment settled",
+            detail=f"Receipt {mpesa_ref}" if mpesa_ref else f"{pos_pm} · {receipt_number}",
         )
 
         sale = PosSale.objects.create(

@@ -182,6 +182,8 @@ class PosCompleteSaleSerializer(serializers.Serializer):
     )
     mpesaReference = serializers.CharField(max_length=64, required=False, allow_null=True, allow_blank=True, default="")
     mpesaPhone = serializers.CharField(max_length=32, required=False, allow_null=True, allow_blank=True, default="")
+    checkoutRequestId = serializers.CharField(max_length=64, required=False, allow_null=True, allow_blank=True, default="")
+    merchantRequestId = serializers.CharField(max_length=64, required=False, allow_null=True, allow_blank=True, default="")
     notes = serializers.CharField(required=False, allow_blank=True, default="")
 
     def validate_items(self, value):
@@ -284,6 +286,10 @@ class PosTxItemSerializer(serializers.ModelSerializer):
         return str(obj.product_id or "")
 
     def get_image(self, obj: PosSaleItem):
+        if obj.product_id:
+            url = _product_image_url(obj.product, self.context.get("request"))
+            if url:
+                return url
         return obj.image or None
 
 

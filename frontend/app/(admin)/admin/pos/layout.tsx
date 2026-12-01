@@ -42,29 +42,28 @@ type CashierInfo = {
     shiftStartedAt: string | null;
 };
 
-const POS_NAV: PosNavItem[] = [
-    { key: 'overview', label: 'Overview', shortLabel: 'Overview', href: '/admin/pos', icon: FiHome, exact: true },
-    { key: 'sales', label: 'Sales', shortLabel: 'Sales', href: '/admin/pos/sales', icon: FiShoppingCart },
-    { key: 'transactions', label: 'Transactions', shortLabel: 'Transactions', href: '/admin/pos/transactions', icon: FiFileText },
+const POS_NAV: PosNavItem[] = [ 
+    { key: 'sales', label: 'Sales', shortLabel: 'Sales', href: '/admin/pos', icon: FiShoppingCart }, 
     { key: 'analytics', label: 'Analytics', shortLabel: 'Analytics', href: '/admin/pos/analytics', icon: FiBarChart2 },
     { key: 'management', label: 'Management & Settings', shortLabel: 'Management', href: '/admin/pos/management', icon: FiSettings },
 ];
 
+const DEFAULT_CASHIER: CashierInfo = {
+    name: 'Cashier',
+    email: '',
+    role: 'Cashier',
+    shiftActive: false,
+    shiftStartedAt: null,
+};
+
 function readCashierFromStorage(): CashierInfo {
-    const fallback: CashierInfo = {
-        name: 'Cashier',
-        email: '',
-        role: 'Cashier',
-        shiftActive: false,
-        shiftStartedAt: null,
-    };
-    if (typeof window === 'undefined') return fallback;
+    if (typeof window === 'undefined') return DEFAULT_CASHIER;
     try {
         const raw =
             window.localStorage.getItem('admin_user') ||
             window.localStorage.getItem('soko_user') ||
             window.localStorage.getItem('user');
-        if (!raw) return fallback;
+        if (!raw) return DEFAULT_CASHIER;
         const u = JSON.parse(raw);
         return {
             name: u.name || u.fullName || u.displayName || u.username || 'Cashier',
@@ -74,7 +73,7 @@ function readCashierFromStorage(): CashierInfo {
             shiftStartedAt: u.shiftStartedAt || u.shift_started_at || null,
         };
     } catch {
-        return fallback;
+        return DEFAULT_CASHIER;
     }
 }
 
@@ -103,16 +102,24 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
 
-    const [now, setNow] = useState<Date>(() => new Date());
-    const [cashier, setCashier] = useState<CashierInfo>(() => readCashierFromStorage());
+    const [mounted, setMounted] = useState(false);
+    const [now, setNow] = useState<Date | null>(null);
+    const [cashier, setCashier] = useState<CashierInfo>(DEFAULT_CASHIER);
     const [profileOpen, setProfileOpen] = useState(false);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
     useEffect(() => {
+        setMounted(true);
+        setCashier(readCashierFromStorage());
+        setNow(new Date());
+    }, []);
+
+    useEffect(() => {
+        if (!mounted) return;
         const t = window.setInterval(() => setNow(new Date()), 1000);
         return () => window.clearInterval(t);
-    }, []);
+    }, [mounted]);
 
     useEffect(() => {
         setCashier(readCashierFromStorage());
@@ -124,7 +131,10 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
         setMobileNavOpen(false);
     }, [pathname]);
 
-    const clock = useMemo(() => formatClock(now), [now]);
+    const clock = useMemo(
+        () => (now ? formatClock(now) : { time: '--:--:--', date: '' }),
+        [now]
+    );
 
     const initials = useMemo(() => {
         const parts = cashier.name.trim().split(/\s+/).filter(Boolean);
