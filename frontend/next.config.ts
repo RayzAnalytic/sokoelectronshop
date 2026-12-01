@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
       "recharts",
       "framer-motion",
       "@maptiler/sdk",
+      "qrcode.react",
     ],
   },
 };

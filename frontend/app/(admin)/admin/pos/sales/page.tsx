@@ -23,12 +23,9 @@ import {
     FiTag,
     FiPercent,
     FiFileText,
-    FiSave,
     FiRotateCcw,
     FiMonitor,
     FiHash,
-    FiBriefcase,
-    FiBox,
     FiCamera,
 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
@@ -573,20 +570,6 @@ function PosSalesContent() {
     const [printMode, setPrintMode] = useState<PrintMode>(null);
     const [printBusy, setPrintBusy] = useState(false);
 
-    const [showRegister, setShowRegister] = useState(false);
-    const [reg, setReg] = useState({
-        name: '',
-        description: '',
-        category: '',
-        brand: '',
-        sku: '',
-        barcode: '',
-        price: '',
-        initialStock: '',
-    });
-    const [regBusy, setRegBusy] = useState(false);
-    const [regError, setRegError] = useState<string | null>(null);
-
     const [cartPanelOpen, setCartPanelOpen] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
 
@@ -946,45 +929,6 @@ function PosSalesContent() {
             setNewCustomerBusy(false);
         }
     }, [newCustomerEmail, newCustomerName, newCustomerPhone]);
-
-    const handleRegisterProduct = useCallback(async () => {
-        if (!reg.name.trim()) {
-            setRegError('Product name is required.');
-            return;
-        }
-        if (!reg.price || Number(reg.price) <= 0) {
-            setRegError('A valid selling price is required.');
-            return;
-        }
-        setRegBusy(true);
-        setRegError(null);
-        try {
-            const payload: Record<string, unknown> = {
-                name: reg.name.trim(),
-                description: reg.description.trim() || undefined,
-                category: reg.category.trim() || undefined,
-                brand: reg.brand.trim() || undefined,
-                sku: reg.sku.trim() || undefined,
-                barcode: reg.barcode.trim() || undefined,
-                price: Number(reg.price),
-                initialStock: reg.initialStock ? Number(reg.initialStock) : 0,
-            };
-            const res = await adminApi.pos.sales.createProduct(payload);
-            if (res?.product) {
-                const created = res.product as PosProduct;
-                showToast(`Added ${created.name} to catalogue.`);
-                setCatalogue((prev) => [created, ...prev]);
-                setShowRegister(false);
-                setReg({ name: '', description: '', category: '', brand: '', sku: '', barcode: '', price: '', initialStock: '' });
-            } else {
-                setRegError('Could not save product.');
-            }
-        } catch {
-            setRegError('Could not save product.');
-        } finally {
-            setRegBusy(false);
-        }
-    }, [reg, showToast]);
 
     const buildCompletePayload = useCallback(
         (extra: Record<string, unknown>) => ({
@@ -1375,14 +1319,6 @@ function PosSalesContent() {
                                     )}
                                     Refresh
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowRegister(true)}
-                                    className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[13px] font-medium"
-                                >
-                                    <FiPlus className="w-4 h-4" />
-                                    Register Product
-                                </button>
                             </div>
 
                             {searchError && <Banner kind="error" message={searchError} />}
@@ -1578,122 +1514,6 @@ function PosSalesContent() {
                                 canComplete={canComplete}
                                 resetSale={resetSale}
                             />
-                        </div>
-                    </div>
-                )}
-
-                {showRegister && (
-                    <div className="fixed inset-0 z-[90] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2">
-                        <div className="bg-white border border-slate-200 rounded max-w-lg w-full max-h-[92vh] overflow-y-auto p-2 space-y-2">
-                            <div className="flex items-center justify-between">
-                                <h2 className="text-[13px] font-semibold text-slate-900">Register Product</h2>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowRegister(false)}
-                                    className="w-8 h-8 rounded bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
-                                    aria-label="Close register product"
-                                >
-                                    <FiX className="w-4 h-4" />
-                                </button>
-                            </div>
-
-                            {regError && <Banner kind="error" message={regError} />}
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <Field label="Product name" icon={FiTag}>
-                                    <input
-                                        type="text"
-                                        value={reg.name}
-                                        onChange={(e) => setReg({ ...reg, name: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900"
-                                        placeholder="e.g. HP Laptop 15"
-                                    />
-                                </Field>
-                                <Field label="SKU (optional)" icon={FiHash}>
-                                    <input
-                                        type="text"
-                                        value={reg.sku}
-                                        onChange={(e) => setReg({ ...reg, sku: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900 font-mono"
-                                        placeholder="Auto-generated if empty"
-                                    />
-                                </Field>
-                                <Field label="Barcode (optional)" icon={FiPackage}>
-                                    <input
-                                        type="text"
-                                        value={reg.barcode}
-                                        onChange={(e) => setReg({ ...reg, barcode: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900 font-mono"
-                                        placeholder="Scan or type barcode"
-                                    />
-                                </Field>
-                                <Field label="Category" icon={FiBriefcase}>
-                                    <input
-                                        type="text"
-                                        value={reg.category}
-                                        onChange={(e) => setReg({ ...reg, category: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900"
-                                        placeholder="e.g. Laptops"
-                                    />
-                                </Field>
-                                <Field label="Brand" icon={FiTag}>
-                                    <input
-                                        type="text"
-                                        value={reg.brand}
-                                        onChange={(e) => setReg({ ...reg, brand: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900"
-                                        placeholder="e.g. HP"
-                                    />
-                                </Field>
-                                <Field label="Selling price (KES)" icon={FiDollarSign}>
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        value={reg.price}
-                                        onChange={(e) => setReg({ ...reg, price: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900"
-                                        placeholder="0"
-                                    />
-                                </Field>
-                                <Field label="Initial stock" icon={FiBox}>
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        value={reg.initialStock}
-                                        onChange={(e) => setReg({ ...reg, initialStock: e.target.value })}
-                                        className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900"
-                                        placeholder="0"
-                                    />
-                                </Field>
-                            </div>
-
-                            <Field label="Description (optional)" icon={FiFileText}>
-                                <textarea
-                                    value={reg.description}
-                                    onChange={(e) => setReg({ ...reg, description: e.target.value })}
-                                    className="w-full bg-white border border-slate-200 rounded px-3 py-3 text-[13px] text-slate-900 min-h-[80px]"
-                                    placeholder="Product description"
-                                />
-                            </Field>
-
-                            <div className="flex items-center justify-end gap-2 pt-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowRegister(false)}
-                                    className="px-3 py-3 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[13px] font-medium"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleRegisterProduct}
-                                    disabled={regBusy}
-                                    className="inline-flex items-center gap-2 px-3 py-3 rounded bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium disabled:opacity-50"
-                                >
-                                    {regBusy ? <FiLoader className="w-4 h-4 animate-spin" /> : <FiSave className="w-4 h-4" />}
-                                    Save Product
-                                </button>
-                            </div>
                         </div>
                     </div>
                 )}

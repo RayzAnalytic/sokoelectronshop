@@ -45,7 +45,7 @@ import {
     Tooltip,
     CartesianGrid,
 } from 'recharts';
-import { QRCodeSVG } from '@/components/admin/QRScannerModal';
+import { QRCodeSVG } from 'qrcode.react';
 import { adminApi } from '@/lib/admin-api';
 
 const SHOP = {
@@ -284,6 +284,22 @@ function toWaNumber(raw?: string | null): string {
     return raw.replace(/[^\d]/g, '').replace(/^0/, '254');
 }
 
+function makeReceiptUrl(receiptNumber: string): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return `${origin}/admin/pos/transactions?receipt=${encodeURIComponent(receiptNumber)}`;
+}
+
+function refundableUnitPrice(it: PosTxItem): number {
+    if (it.quantity <= 0) return Math.max(0, it.unitPrice);
+    const perUnit = (it.subtotal - it.discount) / it.quantity;
+    return Math.max(0, perUnit);
+}
+
+function canReturnTx(tx: PosTransaction): boolean {
+    if (tx.saleStatus !== 'completed' && tx.saleStatus !== 'partially_refunded') return false;
+    return tx.items.some((it) => it.quantity - (it.returnedQuantity || 0) > 0);
+}
+
 type UiRange = 'today' | '7d' | '30d' | '90d' | 'custom';
 
 type FilterState = {
@@ -318,9 +334,11 @@ const DEFAULT_FILTERS: FilterState = {
 
 function PrintStyles({ mode }: { mode: PrintMode }) {
     const pageSize =
-        mode === 'receipt'
-            ? `${THERMAL_LABEL_WIDTH_MM}mm auto`
-            : `${THERMAL_LABEL_WIDTH_MM}mm ${THERMAL_LABEL_HEIGHT_MM}mm`;
+        !mode
+            ? 'A4'
+            : mode === 'receipt'
+                ? `${THERMAL_LABEL_WIDTH_MM}mm auto`
+                : `${THERMAL_LABEL_WIDTH_MM}mm ${THERMAL_LABEL_HEIGHT_MM}mm`;
 
     return (
         <style jsx global>{`
@@ -652,7 +670,7 @@ function StatusPill({ kind, status }: { kind: 'sale' | 'payment'; status: PosSal
     const label = kind === 'sale' ? SALE_STATUS_LABELS[status as PosSaleStatus] : PAYMENT_STATUS_LABELS[status as PosPaymentStatus];
     const Icon =
         kind === 'sale'
-            ? status === 'completed'
+            ? status === 'completed' || status === 'return_approved'
                 ? FiCheckCircle
                 : status === 'pending' || status === 'return_pending'
                     ? FiClock
@@ -845,16 +863,17 @@ function PosTransactionsContent() {
     }, [searchInput]);
 
     const handleRangePick = (r: UiRange) => {
-        setFilters((f) => ({ ...f, range: r, page: 1 }));
         setRangeOpen(false);
-        if (r !== 'custom') {
-            const from =
-                r === 'today' ? toISODate(new Date()) : r === '7d' ? daysAgoISO(7) : r === '30d' ? daysAgoISO(30) : daysAgoISO(90);
-            const to = toISODate(new Date());
-            setFilters((f) => ({ ...f, from, to, range: r, page: 1 }));
-            setCustomFrom(from);
-            setCustomTo(to);
+        if (r === 'custom') {
+            setFilters((f) => ({ ...f, range: 'custom', page: 1 }));
+            return;
         }
+        const from =
+            r === 'today' ? toISODate(new Date()) : r === '7d' ? daysAgoISO(7) : r === '30d' ? daysAgoISO(30) : daysAgoISO(90);
+        const to = toISODate(new Date());
+        setFilters((f) => ({ ...f, from, to, range: r, page: 1 }));
+        setCustomFrom(from);
+        setCustomTo(to);
     };
 
     const applyCustomRange = () => {
@@ -898,6 +917,25 @@ function PosTransactionsContent() {
         }
     }, [receiptParam, openDetail]);
 
+    useEffect(() => {
+        if (!detailOpen && !returnOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            if (returnOpen) {
+                setReturnOpen(false);
+                setReturnTx(null);
+                return;
+            }
+            if (detailOpen) {
+                setDetailOpen(false);
+                setSelectedTx(null);
+                setDetailError(null);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [detailOpen, returnOpen]);
+
     const handleLookupQr = useCallback(
         async (e: React.FormEvent) => {
             e.preventDefault();
@@ -927,7 +965,6 @@ function PosTransactionsContent() {
             setPrintBusy(true);
             setPrintTx(tx);
             setPrintMode(mode);
-            void adminApi.pos.transactions.reprint(tx.id).catch(() => { });
         },
         [printBusy],
     );
@@ -937,6 +974,7 @@ function PosTransactionsContent() {
 
         let cancelled = false;
         const activeMode = printMode;
+        const txToLog = printTx;
 
         const timer = window.setTimeout(() => {
             if (cancelled) return;
@@ -949,6 +987,7 @@ function PosTransactionsContent() {
             setPrintTx(null);
             setPrintBusy(false);
             showToast(activeMode === 'sticker' ? 'Warranty sticker printed' : 'Receipt printed');
+            void adminApi.pos.transactions.reprint(txToLog.id).catch(() => { });
         };
 
         window.addEventListener('afterprint', onAfterPrint);
@@ -967,8 +1006,7 @@ function PosTransactionsContent() {
                 return;
             }
             const phone = toWaNumber(tx.customerPhone);
-            const origin = typeof window !== 'undefined' ? window.location.origin : '';
-            const url = `${origin}/admin/pos/transactions?receipt=${encodeURIComponent(tx.receiptNumber)}`;
+            const url = makeReceiptUrl(tx.receiptNumber);
             const lines = [
                 `*${SHOP.name}* — POS Receipt`,
                 `Receipt: #${tx.receiptNumber}`,
@@ -991,17 +1029,15 @@ function PosTransactionsContent() {
         [showToast],
     );
 
-    const detailReceiptUrl = useMemo(() => {
-        if (!selectedTx) return '';
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        return `${origin}/admin/pos/transactions?receipt=${encodeURIComponent(selectedTx.receiptNumber)}`;
-    }, [selectedTx]);
+    const detailReceiptUrl = useMemo(
+        () => (selectedTx ? makeReceiptUrl(selectedTx.receiptNumber) : ''),
+        [selectedTx],
+    );
 
-    const printReceiptUrl = useMemo(() => {
-        if (!printTx) return '';
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        return `${origin}/admin/pos/transactions?receipt=${encodeURIComponent(printTx.receiptNumber)}`;
-    }, [printTx]);
+    const printReceiptUrl = useMemo(
+        () => (printTx ? makeReceiptUrl(printTx.receiptNumber) : ''),
+        [printTx],
+    );
 
     const printStickerQrValue = useMemo(() => {
         if (!printTx) return '';
@@ -1020,8 +1056,8 @@ function PosTransactionsContent() {
 
     const openReturn = useCallback(
         (tx: PosTransaction) => {
-            if (!(tx.saleStatus === 'completed' || tx.saleStatus === 'partially_refunded' || tx.saleStatus === 'fully_refunded')) {
-                showToast('Returns are only available for completed transactions.');
+            if (!canReturnTx(tx)) {
+                showToast('Returns are only available for completed sales with items remaining.');
                 return;
             }
             setReturnTx(tx);
@@ -1047,7 +1083,7 @@ function PosTransactionsContent() {
             if (!r || !r.qty) return s;
             const remaining = it.quantity - (it.returnedQuantity || 0);
             const q = Math.min(r.qty, remaining);
-            return s + q * it.unitPrice;
+            return s + q * refundableUnitPrice(it);
         }, 0);
     }, [returnItems, returnTx]);
 
@@ -1062,6 +1098,10 @@ function PosTransactionsContent() {
         }
         if (!returnReason.trim()) {
             setReturnError('Enter a reason for the return.');
+            return;
+        }
+        if (returnRefundMethod === 'mpesa' && !returnRefundReference.trim()) {
+            setReturnError('Enter the M-Pesa refund reference.');
             return;
         }
         if (returnTotal <= 0) {
@@ -1340,6 +1380,7 @@ function PosTransactionsContent() {
                                 <option value="none">None</option>
                                 <option value="pending">Pending</option>
                                 <option value="approved">Approved</option>
+                                <option value="rejected">Rejected</option>
                                 <option value="processed">Processed</option>
                             </select>
                         </div>
@@ -1702,6 +1743,12 @@ function PosTransactionsContent() {
                                     <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                                         <h3 className="text-[12px] font-semibold text-slate-900">Sale status</h3>
                                         <StatusPill kind="sale" status={selectedTx.saleStatus} />
+                                        {selectedTx.notes && (
+                                            <div className="bg-amber-50 border border-amber-200 rounded p-2">
+                                                <p className="text-[11px] text-amber-700 font-medium">Notes</p>
+                                                <p className="text-[12px] text-amber-900 whitespace-pre-wrap">{selectedTx.notes}</p>
+                                            </div>
+                                        )}
                                         {selectedTx.refunds.length > 0 && (
                                             <div className="space-y-2 pt-1 border-t border-slate-100">
                                                 <p className="text-[12px] font-medium text-slate-700">Returns & refunds</p>
@@ -1713,7 +1760,9 @@ function PosTransactionsContent() {
                                                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
                                                                 : r.status === 'pending'
                                                                     ? 'bg-amber-50 text-amber-700 border-amber-100'
-                                                                    : 'bg-slate-50 text-slate-600 border-slate-200'
+                                                                    : r.status === 'rejected'
+                                                                        ? 'bg-rose-50 text-rose-700 border-rose-100'
+                                                                        : 'bg-slate-50 text-slate-600 border-slate-200'
                                                                 }`}>
                                                                 {r.status}
                                                             </span>
@@ -1807,9 +1856,7 @@ function PosTransactionsContent() {
                                         <button
                                             type="button"
                                             onClick={() => openReturn(selectedTx)}
-                                            disabled={
-                                                !(selectedTx.saleStatus === 'completed' || selectedTx.saleStatus === 'partially_refunded' || selectedTx.saleStatus === 'fully_refunded')
-                                            }
+                                            disabled={!canReturnTx(selectedTx)}
                                             className="inline-flex items-center gap-2 px-3 py-3 rounded bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium disabled:opacity-50"
                                         >
                                             <FiCornerDownLeft className="w-4 h-4" />
@@ -1862,6 +1909,7 @@ function PosTransactionsContent() {
                                     {returnTx.items.map((it) => {
                                         const remaining = it.quantity - (it.returnedQuantity || 0);
                                         const sel = returnItems[it.id] || { qty: 0, condition: 'sellable', restock: true };
+                                        const unitRefund = refundableUnitPrice(it);
                                         return (
                                             <div key={it.id} className="bg-white border border-slate-200 rounded p-2 space-y-2">
                                                 <div className="flex items-center justify-between gap-2">
@@ -1871,7 +1919,12 @@ function PosTransactionsContent() {
                                                             {it.sku} · {remaining} of {it.quantity} available
                                                         </p>
                                                     </div>
-                                                    <span className="text-[13px] font-mono text-slate-900 shrink-0">{money(it.unitPrice)}</span>
+                                                    <div className="text-right shrink-0">
+                                                        <p className="text-[13px] font-mono text-slate-900">{money(unitRefund)}</p>
+                                                        {it.discount > 0 && (
+                                                            <p className="text-[11px] text-slate-400 font-mono">was {money(it.unitPrice)}</p>
+                                                        )}
+                                                    </div>
                                                 </div>
                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                                     <div>
