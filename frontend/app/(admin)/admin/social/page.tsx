@@ -1,1162 +1,198 @@
 'use client';
-
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
-  BarChart3,
-  CalendarDays,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  DollarSign,
-  Download,
-  Eye,
-  FileWarning,
-  Inbox,
-  Loader2,
-  Megaphone,
-  MessageSquare,
-  MousePointerClick,
-  PenSquare,
-  RefreshCw,
-  ShoppingBag,
-  ShoppingCart,
-  Sparkles,
-  TrendingUp,
-  UserPlus,
-  Users,
-  type LucideIcon,
-} from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, Clock, ExternalLink, Filter, KeyRound, Loader2, Lock, Plus, RefreshCw, Search, ShieldAlert, ShieldCheck, Star, Trash2, UserPlus, Users, X, XCircle } from 'lucide-react';
 import { type IconType } from 'react-icons';
 import { FaFacebook, FaInstagram, FaTiktok, FaYoutube } from 'react-icons/fa';
-
-import { adminApi } from '@/lib/admin-api';
+import { adminApi as api } from '@/lib/admin-api';
 import { ApiError, type Me } from '@/lib/api';
-
 type PlatformKey = 'youtube' | 'facebook' | 'instagram' | 'tiktok';
-type PlatformFilter = PlatformKey | 'all';
-type RangeKey = 'today' | '7d' | '30d' | '90d' | 'custom';
-
-type ConnectionStatus =
-  | 'connected'
-  | 'not_connected'
-  | 'connecting'
-  | 'authorization_expired'
-  | 'permission_required'
-  | 'sync_failed'
-  | 'temporarily_unavailable';
-
-type AccountSummary = {
-  platform: PlatformKey;
-  status: ConnectionStatus;
-  account_name?: string | null;
-  username?: string | null;
-  followers?: number | null;
-  last_synced_at?: string | null;
-  error?: string | null;
+type ConnectionStatus = 'connected' | 'not_connected' | 'connecting' | 'authorization_expired' | 'permission_required' | 'sync_failed' | 'temporarily_unavailable';
+type AccountScope = { key: string; label: string; granted: boolean };
+type SyncHistoryEntry = { at: string; status: 'success' | 'failure'; message?: string | null };
+type StaffShare = { staff_id: string; staff_name?: string | null; permissions: Array<'publish' | 'inbox' | 'analytics' | string> };
+type SocialAccount = { id: string; platform: PlatformKey; status: ConnectionStatus; display_name?: string | null; username?: string | null; profile_image_url?: string | null; account_type?: string | null; account_id?: string | null; followers?: number | null; connected_at?: string | null; last_synced_at?: string | null; last_failed_sync_at?: string | null; next_sync_at?: string | null; error?: string | null; scopes?: AccountScope[]; missing_scopes?: string[]; token_expires_at?: string | null; last_auth_check_at?: string | null; sync_history?: SyncHistoryEntry[]; is_default_publishing?: boolean; enabled_for_distribution?: boolean; label?: string | null; shares?: StaffShare[]; publishing_formats?: string[]; publishing_restrictions?: string[]; sync_status?: 'ok' | 'failed' | 'pending' | 'never'; coverage_start?: string | null; coverage_end?: string | null; missing_metrics?: string[] };
+const PLATFORM_META: Record<PlatformKey, { label: string; icon: IconType; brand: string; help: string }> = {
+  youtube: { label: 'YouTube', icon: FaYoutube, brand: 'text-rose-600 bg-rose-50', help: 'Connect the YouTube channel you publish for.' },
+  facebook: { label: 'Facebook', icon: FaFacebook, brand: 'text-blue-700 bg-blue-50', help: 'Connect the Facebook Page you manage.' },
+  instagram: { label: 'Instagram', icon: FaInstagram, brand: 'text-pink-600 bg-pink-50', help: 'Instagram Business or Creator only.' },
+  tiktok: { label: 'TikTok', icon: FaTiktok, brand: 'text-slate-900 bg-slate-100', help: 'Reuses Business auth if linked.' },
 };
-
-type Kpis = {
-  total_followers: number | null;
-  follower_growth: number | null;
-  reach: number | null;
-  impressions: number | null;
-  views: number | null;
-  engagement: number | null;
-  published_posts: number | null;
-  scheduled_posts: number | null;
-  unanswered: number | null;
-};
-
-type KpiDeltas = Partial<Record<keyof Kpis, number | null>>;
-
-type EcommerceMetrics = {
-  visitors: number | null;
-  product_views: number | null;
-  add_to_cart: number | null;
-  checkouts: number | null;
-  orders: number | null;
-  revenue: number | null;
-  conversion_rate: number | null;
-  aov: number | null;
-  currency?: string | null;
-  total_store_revenue?: number | null;
-  unattributed_orders?: number | null;
-  unattributed_revenue?: number | null;
-};
-
-type SeriesPoint = { date: string; value: number };
-type PlatformSeries = { platform: PlatformKey; points: SeriesPoint[] };
-
-type PlatformRow = {
-  platform: PlatformKey;
-  account_name?: string | null;
-  followers?: number | null;
-  growth?: number | null;
-  reach?: number | null;
-  views?: number | null;
-  engagement?: number | null;
-  link_clicks?: number | null;
-  website_visitors?: number | null;
-  attributed_orders?: number | null;
-  attributed_revenue?: number | null;
-};
-
-type TopContent = {
-  id: string;
-  platform: PlatformKey;
-  content_type?: string | null;
-  title: string;
-  thumbnail_url?: string | null;
-  published_at?: string | null;
-  permalink?: string | null;
-  views?: number | null;
-  reach?: number | null;
-  engagement?: number | null;
-  link_clicks?: number | null;
-  attributed_orders?: number | null;
-  attributed_revenue?: number | null;
-};
-
-type ActivityItem = {
-  id: string;
-  kind: 'published' | 'scheduled' | 'message' | 'campaign' | 'failed' | 'account';
-  title: string;
-  platform?: PlatformKey | null;
-  at?: string | null;
-  href?: string | null;
-  status?: string | null;
-};
-
-type Alert = {
-  id: string;
-  severity: 'info' | 'warning' | 'error';
-  title: string;
-  description?: string | null;
-  href?: string | null;
-  action_label?: string | null;
-};
-
-type OverviewPayload = {
-  accounts: AccountSummary[];
-  kpis: Kpis;
-  kpi_deltas?: KpiDeltas;
-  ecommerce?: EcommerceMetrics;
-  series?: {
-    followers?: PlatformSeries[];
-    reach?: PlatformSeries[];
-    views?: PlatformSeries[];
-    impressions?: PlatformSeries[];
-    engagement?: PlatformSeries[];
-    revenue?: PlatformSeries[];
-    funnel?: { visitors: number; product_views: number; add_to_cart: number; checkouts: number; orders: number } | null;
-  };
-  comparison?: PlatformRow[];
-  top_content?: TopContent[];
-  activity?: ActivityItem[];
-  alerts?: Alert[];
-  last_synced_at?: string | null;
-  currency?: string | null;
-};
-
-const PLATFORM_META: Record<
-  PlatformKey,
-  { label: string; icon: IconType; brand: string }
-> = {
-  youtube: { label: 'YouTube', icon: FaYoutube, brand: 'text-rose-600 bg-rose-50' },
-  facebook: { label: 'Facebook', icon: FaFacebook, brand: 'text-blue-700 bg-blue-50' },
-  instagram: { label: 'Instagram', icon: FaInstagram, brand: 'text-pink-600 bg-pink-50' },
-  tiktok: { label: 'TikTok', icon: FaTiktok, brand: 'text-slate-900 bg-slate-100' },
-};
-
-const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
-  { key: 'today', label: 'Today' },
-  { key: '7d', label: '7 days' },
-  { key: '30d', label: '30 days' },
-  { key: '90d', label: '90 days' },
-  { key: 'custom', label: 'Custom' },
+const PLATFORM_ORDER: PlatformKey[] = ['youtube', 'facebook', 'instagram', 'tiktok'];
+const STATUS_FILTERS: { key: ConnectionStatus | 'all'; label: string }[] = [
+  { key: 'all', label: 'All statuses' }, { key: 'connected', label: 'Connected' }, { key: 'not_connected', label: 'Not connected' },
+  { key: 'authorization_expired', label: 'Authorization expired' }, { key: 'permission_required', label: 'Permission required' },
+  { key: 'sync_failed', label: 'Sync failed' }, { key: 'temporarily_unavailable', label: 'Unavailable' },
 ];
-
-function fmtNum(n: number | null | undefined): string {
-  if (n === null || n === undefined) return '—';
-  if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(n) >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
-}
-
-function fmtMoney(n: number | null | undefined, currency?: string | null): string {
-  if (n === null || n === undefined) return '—';
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: currency || 'KES',
-      maximumFractionDigits: n >= 1000 ? 0 : 2,
-    }).format(n);
-  } catch {
-    return n.toLocaleString();
-  }
-}
-
-function fmtPct(n: number | null | undefined, digits = 1): string {
-  if (n === null || n === undefined) return '—';
-  return `${n.toFixed(digits)}%`;
-}
-
-function fmtDelta(n: number | null | undefined): {
-  text: string;
-  up: boolean | null;
-} {
-  if (n === null || n === undefined) return { text: '—', up: null };
-  const up = n >= 0;
-  const pct = `${up ? '+' : ''}${n.toFixed(1)}%`;
-  return { text: pct, up };
-}
-
-function formatRelative(iso: string | null | undefined): string {
-  if (!iso) return 'Never';
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return 'Never';
-  const diff = Date.now() - t;
-  if (diff < 0) return 'Just now';
-  const s = Math.floor(diff / 1000);
-  if (s < 60) return `${s}s ago`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  return `${d}d ago`;
-}
-
+function detailOf(err: ApiError): string | null { if (typeof err.data === 'object' && err.data && 'detail' in err.data) { const d = (err.data as { detail: unknown }).detail; if (typeof d === 'string') return d; } return null; }
+function fmtNum(n: number | null | undefined): string { if (n === null || n === undefined) return '—'; if (Math.abs(n) >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`; if (Math.abs(n) >= 1_000) return `${(n / 1_000).toFixed(1)}K`; return n.toLocaleString(); }
+function formatRelative(iso: string | null | undefined): string { if (!iso) return 'Never'; const t = new Date(iso).getTime(); if (Number.isNaN(t)) return 'Never'; const diff = Date.now() - t; if (diff < 0) return 'Scheduled'; const s = Math.floor(diff / 1000); if (s < 60) return `${s}s ago`; const m = Math.floor(s / 60); if (m < 60) return `${m}m ago`; const h = Math.floor(m / 60); if (h < 24) return `${h}h ago`; const d = Math.floor(h / 24); return `${d}d ago`; }
 function statusMeta(status: ConnectionStatus) {
   switch (status) {
-    case 'connected':
-      return { label: 'Connected', chip: 'bg-emerald-50 border-emerald-200 text-emerald-700', dot: 'bg-emerald-500', warn: false };
-    case 'connecting':
-      return { label: 'Connecting…', chip: 'bg-blue-50 border-blue-200 text-blue-700', dot: 'bg-blue-500 animate-pulse', warn: false };
-    case 'not_connected':
-      return { label: 'Not connected', chip: 'bg-slate-50 border-slate-200 text-slate-500', dot: 'bg-slate-300', warn: false };
-    case 'authorization_expired':
-      return { label: 'Authorization expired', chip: 'bg-amber-50 border-amber-200 text-amber-700', dot: 'bg-amber-500', warn: true };
-    case 'permission_required':
-      return { label: 'Permission required', chip: 'bg-amber-50 border-amber-200 text-amber-700', dot: 'bg-amber-500', warn: true };
-    case 'sync_failed':
-      return { label: 'Sync failed', chip: 'bg-rose-50 border-rose-200 text-rose-700', dot: 'bg-rose-500', warn: true };
-    case 'temporarily_unavailable':
-    default:
-      return { label: 'Unavailable', chip: 'bg-slate-50 border-slate-200 text-slate-600', dot: 'bg-slate-400', warn: true };
+    case 'connected': return { label: 'Connected', chip: 'bg-emerald-50 border-emerald-200 text-emerald-700', dot: 'bg-emerald-500', warn: false, canPublish: true, canSync: true };
+    case 'connecting': return { label: 'Connecting…', chip: 'bg-blue-50 border-blue-200 text-blue-700', dot: 'bg-blue-500 animate-pulse', warn: false, canPublish: false, canSync: false };
+    case 'not_connected': return { label: 'Not connected', chip: 'bg-slate-50 border-slate-200 text-slate-500', dot: 'bg-slate-300', warn: false, canPublish: false, canSync: false };
+    case 'authorization_expired': return { label: 'Authorization expired', chip: 'bg-amber-50 border-amber-200 text-amber-700', dot: 'bg-amber-500', warn: true, canPublish: false, canSync: false };
+    case 'permission_required': return { label: 'Permission required', chip: 'bg-amber-50 border-amber-200 text-amber-700', dot: 'bg-amber-500', warn: true, canPublish: false, canSync: true };
+    case 'sync_failed': return { label: 'Sync failed', chip: 'bg-rose-50 border-rose-200 text-rose-700', dot: 'bg-rose-500', warn: true, canPublish: false, canSync: true };
+    default: return { label: 'Temporarily unavailable', chip: 'bg-slate-50 border-slate-200 text-slate-600', dot: 'bg-slate-400', warn: true, canPublish: false, canSync: true };
   }
 }
+function permissionsSummary(a: SocialAccount): { granted: number; missing: number } { const granted = (a.scopes ?? []).filter((s) => s.granted).length; const missing = (a.scopes ?? []).filter((s) => !s.granted).length + (a.missing_scopes?.length ?? 0); return { granted, missing }; }
 
-function detailOf(err: ApiError): string | null {
-  if (typeof err.data === 'object' && err.data && 'detail' in err.data) {
-    const d = (err.data as { detail: unknown }).detail;
-    if (typeof d === 'string') return d;
-  }
-  return null;
+async function fetchAccounts(): Promise<SocialAccount[]> {
+  const res = await (api as any).social?.accounts?.list?.() ?? await (api as any).social?.getSocialAccounts?.() ?? await (api as any).getSocialAccounts?.() ?? await (api as any).social?.list?.();
+  const accounts = (res as any)?.accounts ?? res;
+  return Array.isArray(accounts) ? accounts : [];
 }
-
-type OverviewApiClient = {
-  social?: {
-    overview?: {
-      get?: (
-        q: { range: string; platform: string; from?: string; to?: string },
-        signal?: AbortSignal,
-      ) => Promise<OverviewPayload>;
-    };
-  };
-  getSocialOverview?: (q: {
-    range: string;
-    platform: string;
-    from?: string;
-    to?: string;
-  }) => Promise<OverviewPayload>;
-};
-
-async function fetchOverview(
-  range: RangeKey,
-  platform: PlatformFilter,
-  customFrom: string,
-  customTo: string,
-  signal?: AbortSignal,
-): Promise<OverviewPayload> {
-  const client = adminApi as unknown as OverviewApiClient;
-  const params = {
-    range,
-    platform,
-    ...(range === 'custom' && customFrom ? { from: customFrom } : {}),
-    ...(range === 'custom' && customTo ? { to: customTo } : {}),
-  };
-
-  if (typeof client.social?.overview?.get === 'function') {
-    return client.social.overview.get(params, signal);
-  }
-  if (typeof client.getSocialOverview === 'function') {
-    return client.getSocialOverview(params);
-  }
-  return { series: { funnel: { visitors: 0, product_views: 0, add_to_cart: 0, checkouts: 0, orders: 0 } }, posts: [] } as any;
+async function startConnect(platform: PlatformKey): Promise<string> {
+  const res = await (api as any).social?.accounts?.connect?.(platform) ?? await (api as any).social?.startSocialConnect?.({ platform }) ?? await (api as any).startSocialConnect?.({ platform });
+  if (!res?.authorize_url) throw new Error('Authorization URL missing');
+  return res.authorize_url;
 }
-
-function MiniBarChart({
-  series,
-  color = '#0f172a',
-  height = 44,
-}: {
-  series: SeriesPoint[];
-  color?: string;
-  height?: number;
-}) {
-  if (!series || series.length === 0) {
-    return (
-      <div
-        className="flex items-center justify-center text-[11px] text-slate-400 bg-slate-50 rounded"
-        style={{ height }}
-      >
-        No data
-      </div>
-    );
-  }
-  const values = series.map((p) => p.value);
-  const max = Math.max(1, ...values);
-  const min = Math.min(...values, 0);
-  const span = max - min || 1;
-
-  const pts = series
-    .map((p, i) => {
-      const x = (i / Math.max(1, series.length - 1)) * 100;
-      const y = 100 - ((p.value - min) / span) * 100;
-      return `${x},${y}`;
-    })
-    .join(' ');
-
-  return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ height }} className="w-full block">
-      <polyline
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-        vectorEffect="non-scaling-stroke"
-        points={pts}
-      />
-    </svg>
-  );
+async function reauthorize(id: string): Promise<string> {
+  const res = await (api as any).social?.accounts?.reauthorize?.(id) ?? await (api as any).social?.reauthorizeSocialAccount?.(id) ?? await (api as any).reauthorizeSocialAccount?.(id);
+  if (!res?.authorize_url) throw new Error('Authorization URL missing');
+  return res.authorize_url;
 }
-
-function KpiCard({
-  label,
-  value,
-  delta,
-  hint,
-  icon: Icon,
-}: {
-  label: string;
-  value: string;
-  delta?: number | null;
-  hint?: string;
-  icon: LucideIcon;
-}) {
-  const d = fmtDelta(delta ?? null);
-  return (
-    <div className="bg-white border border-slate-200 rounded p-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium text-slate-500 uppercase">
-          {label}
-        </span>
-        <Icon className="w-3.5 h-3.5 text-slate-400" />
-      </div>
-      <div className="mt-1.5 text-[18px] font-semibold text-slate-900">
-        {value}
-      </div>
-      <div className="mt-1 flex items-center gap-1 text-[13px]">
-        {d.up === null ? (
-          <span className="text-slate-400">No previous period</span>
-        ) : (
-          <span
-            className={`inline-flex items-center gap-0.5 font-medium ${d.up ? 'text-emerald-700' : 'text-rose-700'
-              }`}
-          >
-            {d.up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-            {d.text}
-          </span>
-        )}
-        {hint && <span className="text-slate-400 ml-1 truncate">{hint}</span>}
-      </div>
-    </div>
-  );
+async function syncAccount(id: string): Promise<void> { await ((api as any).social?.accounts?.sync?.(id) ?? (api as any).social?.syncSocialAccount?.(id) ?? (api as any).syncSocialAccount?.(id)); }
+async function disconnectAccount(id: string): Promise<void> { await ((api as any).social?.accounts?.disconnect?.(id) ?? (api as any).social?.disconnectSocialAccount?.(id) ?? (api as any).disconnectSocialAccount?.(id)); }
+async function deleteAccount(id: string): Promise<void> {
+  const fn = (api as any).social?.accounts?.delete ?? (api as any).social?.deleteSocialAccount ?? (api as any).deleteSocialAccount;
+  if (typeof fn !== 'function') throw new Error('Delete account API is unavailable');
+  await fn(id);
 }
-
-function Section({
-  title,
-  description,
-  actions,
-  children,
-  empty,
-  error,
-  loading,
-}: {
-  title: string;
-  description?: string;
-  actions?: React.ReactNode;
-  children?: React.ReactNode;
-  empty?: string;
-  error?: string | null;
-  loading?: boolean;
-}) {
-  return (
-    <section className="bg-white border border-slate-200 rounded">
-      <header className="flex items-start justify-between gap-2 px-3 py-2.5 border-b border-slate-100">
-        <div className="min-w-0">
-          <h2 className="text-[13px] font-semibold text-slate-900">{title}</h2>
-          {description && <p className="text-[13px] text-slate-500 mt-0.5">{description}</p>}
-        </div>
-        {actions}
-      </header>
-      <div className="p-3">
-        {loading && (
-          <div className="flex items-center gap-2 text-[13px] text-slate-500 py-4">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            Loading…
-          </div>
-        )}
-        {!loading && error && (
-          <div className="text-[13px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-3 py-2">
-            {error}
-          </div>
-        )}
-        {!loading && !error && empty && (
-          <div className="text-center text-[13px] text-slate-500 py-6">{empty}</div>
-        )}
-        {!loading && !error && !empty && children}
-      </div>
-    </section>
-  );
+type OAuthCandidate = { account_id: string; display_name: string; username?: string; profile_image_url?: string; account_type?: string; followers?: number | null; linked_page_name?: string };
+async function fetchOAuthSelection(token: string): Promise<{ platform: PlatformKey; candidates: OAuthCandidate[] }> {
+  const fn = (api as any).social?.accounts?.getOAuthSelection ?? (api as any).social?.getSocialOAuthSelection ?? (api as any).getSocialOAuthSelection;
+  if (typeof fn !== 'function') throw new Error('OAuth selection API is unavailable');
+  return await fn(token);
 }
+async function confirmOAuthSelection(token: string, accountId: string): Promise<SocialAccount> {
+  const fn = (api as any).social?.accounts?.confirmOAuthSelection ?? (api as any).social?.confirmSocialOAuthSelection ?? (api as any).confirmSocialOAuthSelection;
+  if (typeof fn !== 'function') throw new Error('OAuth confirmation API is unavailable');
+  const res = await fn(token, accountId);
+  return res.account;
+}
+async function updateAccount(id: string, patch: any): Promise<void> { await ((api as any).social?.accounts?.update?.(id, patch) ?? (api as any).social?.updateSocialAccount?.(id, patch) ?? (api as any).updateSocialAccount?.(id, patch)); }
 
-function OverviewPageContent() {
-  const [range, setRange] = useState<RangeKey>('7d');
-  const [customFrom, setCustomFrom] = useState('');
-  const [customTo, setCustomTo] = useState('');
-  const [platform, setPlatform] = useState<PlatformFilter>('all');
-
-  const [data, setData] = useState<OverviewPayload | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+function StatusBadge({ status }: { status: ConnectionStatus }) { const sm = statusMeta(status); return (<span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text- ${sm.chip}`}><span className={`w-1.5 h-1.5 rounded-full ${sm.dot}`} />{sm.label}</span>); }
+function AccountCard({ account, onOpen, onSync, busy }: { account: SocialAccount; onOpen: () => void; onSync: () => void; busy: boolean }) {
+  const meta = PLATFORM_META[account.platform]; const Icon = meta.icon; const sm = statusMeta(account.status); const perm = permissionsSummary(account);
+  return (<div className="bg-white border border-slate-200 rounded p-3 space-y-2.5"><div className="flex items-start gap-2.5"><div className="w-10 h-10 rounded bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">{account.profile_image_url ? (<img src={account.profile_image_url} alt="" className="w-full h-full object-cover" />) : (<span className={`inline-flex items-center justify-center w-full h-full ${meta.brand}`}><Icon className="w-5 h-5" /></span>)}</div><div className="min-w-0 flex-1"><div className="flex items-center gap-1.5"><span className="text- font-semibold text-slate-900 truncate">{account.display_name || account.username || meta.label}</span>{account.is_default_publishing && (<span className="text-amber-500"><Star className="w-3.5 h-3.5 fill-current" /></span>)}</div><div className="text- text-slate-500 truncate">{account.username ? `@${account.username.replace(/^@/, '')}` : '—'}{account.account_type ? ` · ${account.account_type}` : ''}{account.label ? ` · ${account.label}` : ''}</div><div className="mt-1 flex items-center gap-1.5 flex-wrap"><StatusBadge status={account.status} /><span className="inline-flex items-center gap-1 text- text-slate-500"><Icon className="w-3 h-3" />{meta.label}</span>{account.followers !== null && account.followers !== undefined && (<span className="text- text-slate-500">{fmtNum(account.followers)} followers</span>)}</div></div></div><div className="grid grid-cols-2 gap-2 text-"><div className="bg-slate-50 border border-slate-100 rounded px-2 py-1.5"><div className="text-slate-500">Last sync</div><div className="text-slate-800 font-medium">{formatRelative(account.last_synced_at)}</div></div><div className="bg-slate-50 border border-slate-100 rounded px-2 py-1.5"><div className="text-slate-500">Permissions</div><div className={`font-medium ${perm.missing > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>{perm.granted} granted{perm.missing > 0 ? ` · ${perm.missing} missing` : ''}</div></div></div>{sm.warn && account.error && (<div className="text- text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 flex items-start gap-1"><AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" /><span className="min-w-0">{account.error}</span></div>)}<div className="flex items-center justify-between gap-1.5"><button type="button" onClick={onOpen} className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text- font-medium text-slate-700">Manage<ChevronRight className="w-3 h-3" /></button><div className="flex items-center gap-1"><button type="button" onClick={onSync} disabled={busy || !sm.canSync} className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 text- text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed" title={sm.canSync ? 'Sync now' : 'Not available'}>{busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}Sync</button>{(account.status === 'authorization_expired' || account.status === 'permission_required') ? (<button type="button" onClick={onOpen} className="inline-flex items-center gap-1 px-2 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text- font-medium text-amber-800"><KeyRound className="w-3 h-3" />Reauthorize</button>) : null}</div></div></div>);
+}
+function SelectionModal({ token, platform, onClose, onConnected }: { token: string | null; platform: PlatformKey | null; onClose: () => void; onConnected: (accountId: string) => void }) {
+  const [loading, setLoading] = useState(false);
+  const [candidates, setCandidates] = useState<OAuthCandidate[]>([]);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<number>(Date.now());
-
-  const [contentSort, setContentSort] = useState<'views' | 'engagement' | 'revenue'>('views');
-  const [contentPlatform, setContentPlatform] = useState<PlatformFilter>('all');
-
-  const abortRef = useRef<AbortController | null>(null);
-
-  const load = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      abortRef.current?.abort();
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
-
-      if (opts?.silent) setRefreshing(true);
-      else setLoading(true);
-      setError(null);
-
-      try {
-        const payload = await fetchOverview(range, platform, customFrom, customTo, ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        setData(payload);
-        setLastUpdated(Date.now());
-      } catch (err: any) {
-        if (ctrl.signal.aborted) return;
-        if (err instanceof ApiError) {
-          setError(detailOf(err) ?? 'Could not load overview data.');
-        } else if (err instanceof Error) {
-          setError(err.message);
-        } else {
-          setError('Could not load overview data.');
-        }
-      } finally {
-        if (!ctrl.signal.aborted) {
-          setLoading(false);
-          setRefreshing(false);
-        }
-      }
-    },
-    [range, platform, customFrom, customTo],
-  );
-
   useEffect(() => {
-    void load();
-    return () => abortRef.current?.abort();
-  }, [load]);
-
-  const handleExport = () => {
-    if (!data) return;
+    if (!token) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    fetchOAuthSelection(token)
+      .then((res) => { if (!cancelled) setCandidates(Array.isArray(res?.candidates) ? res.candidates : []); })
+      .catch((err: any) => { if (!cancelled) setError(err instanceof ApiError ? (detailOf(err) ?? 'Could not load discovered accounts') : (err?.message || 'Could not load discovered accounts')); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [token]);
+  if (!token || !platform) return null;
+  const meta = PLATFORM_META[platform];
+  const Icon = meta.icon;
+  const handleSelect = async (accountId: string) => {
+    setSavingId(accountId);
+    setError(null);
     try {
-      const blob = new Blob([JSON.stringify({ range, platform, data }, null, 2)], {
-        type: 'application/json',
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `social-overview-${range}-${platform}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
+      const acc = await confirmOAuthSelection(token, accountId);
+      onConnected(acc.id);
+    } catch (err: any) {
+      setError(err instanceof ApiError ? (detailOf(err) ?? (err.message || `Failed to connect account (${err.status})`)) : (err?.message || 'Failed to connect account'));
+      setSavingId(null);
     }
   };
-
-  const accounts = data?.accounts ?? [];
-  const kpis = data?.kpis;
-  const deltas = data?.kpi_deltas ?? {};
-  const ecom = data?.ecommerce;
-  const currency = data?.currency || ecom?.currency || 'KES';
-
-  const filteredAccounts = useMemo(() => {
-    if (platform === 'all') return accounts;
-    return accounts.filter((a) => a.platform === platform);
-  }, [accounts, platform]);
-
-  const comparisonRows = useMemo(() => {
-    const rows = data?.comparison ?? [];
-    if (platform === 'all') return rows;
-    return rows.filter((r) => r.platform === platform);
-  }, [data?.comparison, platform]);
-
-  const totalLinkClicks = useMemo(() => {
-    let sum = 0;
-    let hasValue = false;
-    for (const r of comparisonRows) {
-      if (r.link_clicks !== null && r.link_clicks !== undefined) {
-        sum += r.link_clicks;
-        hasValue = true;
-      }
-    }
-    return hasValue ? sum : null;
-  }, [comparisonRows]);
-
-  const topContent = useMemo(() => {
-    let list = data?.top_content ?? [];
-    if (contentPlatform !== 'all') {
-      list = list.filter((c) => c.platform === contentPlatform);
-    }
-    const key = contentSort;
-    return [...list].sort(
-      (a, b) =>
-        Number((b as Record<string, unknown>)[key] ?? 0) -
-        Number((a as Record<string, unknown>)[key] ?? 0),
-    );
-  }, [data?.top_content, contentPlatform, contentSort]);
-
-  const alerts = data?.alerts ?? [];
-
   return (
-    <div className="space-y-2">
-      <header className="bg-white border border-slate-200 rounded p-3 sm:p-3 space-y-2">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
-          <div className="min-w-0">
-            <h1 className="text-[18px] font-semibold text-slate-900">Social Media Overview</h1>
-            <p className="text-[12px] sm:text-[13px] text-slate-500">
-              Unified operational and performance view across your connected
-              platforms and social-attributed commerce.
-            </p>
+    <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-3">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded shadow-xl">
+        <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex items-center justify-center w-6 h-6 rounded ${meta.brand}`}><Icon className="w-3.5 h-3.5" /></span>
+            <h3 className="text-sm font-semibold text-slate-900">Select {meta.label} account</h3>
           </div>
-
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <div className="inline-flex rounded border border-slate-200 bg-white overflow-hidden">
-              {RANGE_OPTIONS.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  onClick={() => setRange(r.key)}
-                  className={`px-2.5 py-1.5 text-[12px] font-medium transition ${range === r.key ? 'bg-blue-950 text-white' : 'text-slate-600 hover:bg-slate-50'
-                    }`}
-                >
-                  {r.label}
+          <button type="button" onClick={onClose} disabled={!!savingId} className="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-slate-100 text-slate-500"><X className="w-4 h-4" /></button>
+        </div>
+        <div className="p-3 space-y-2.5 max-h-[70vh] overflow-y-auto">
+          {error && <div className="bg-rose-50 border border-rose-200 rounded px-2.5 py-2 text-xs text-rose-700">{error}</div>}
+          {loading ? (
+            <div className="flex items-center gap-2 py-6 justify-center text-xs text-slate-500"><Loader2 className="w-4 h-4 animate-spin" />Loading discovered {meta.label} accounts…</div>
+          ) : error ? null : candidates.length === 0 ? (
+            <p className="text-xs text-slate-500 py-4 text-center">No eligible {meta.label} accounts found.</p>
+          ) : (
+            candidates.map((c) => (
+              <div key={c.account_id} className="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded hover:bg-slate-50">
+                <div className="w-9 h-9 rounded bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                  {c.profile_image_url ? <img src={c.profile_image_url} alt="" className="w-full h-full object-cover" /> : <Icon className="w-4 h-4 text-slate-500" />}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-slate-900 truncate">{c.display_name}</div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {c.username ? `@${c.username.replace(/^@/, '')}` : c.account_id}
+                    {c.linked_page_name && platform === 'instagram' ? ` · Page: ${c.linked_page_name}` : ''}
+                    {c.followers !== null && c.followers !== undefined ? ` · ${fmtNum(c.followers)} followers` : ''}
+                  </div>
+                </div>
+                <button type="button" onClick={() => void handleSelect(c.account_id)} disabled={!!savingId} className="px-2.5 py-1.5 rounded bg-blue-950 hover:bg-blue-900 text-white text-xs font-medium disabled:opacity-50 inline-flex items-center gap-1">
+                  {savingId === c.account_id ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                  Connect
                 </button>
-              ))}
-            </div>
-
-            <select
-              value={platform}
-              onChange={(e) => setPlatform(e.target.value as PlatformFilter)}
-              className="bg-white border border-slate-200 rounded px-2.5 py-1.5 text-[12px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-950/20 focus:border-blue-950/40"
-              aria-label="Platform filter"
-            >
-              <option value="all">All platforms</option>
-              <option value="youtube">YouTube</option>
-              <option value="facebook">Facebook</option>
-              <option value="instagram">Instagram</option>
-              <option value="tiktok">TikTok</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={() => void load({ silent: true })}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[13px] text-slate-700 disabled:opacity-50"
-            >
-              {refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-              Refresh
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={!data}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[13px] text-slate-700 disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export
-            </button>
-          </div>
-        </div>
-
-        {range === 'custom' && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <label className="text-[13px] text-slate-600">From</label>
-            <input
-              type="date"
-              value={customFrom}
-              onChange={(e) => setCustomFrom(e.target.value)}
-              className="bg-white border border-slate-200 rounded px-2 py-1 text-[13px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-950/20"
-            />
-            <label className="text-[13px] text-slate-600">To</label>
-            <input
-              type="date"
-              value={customTo}
-              onChange={(e) => setCustomTo(e.target.value)}
-              className="bg-white border border-slate-200 rounded px-2 py-1 text-[13px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-950/20"
-            />
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-2 flex-wrap text-[13px] text-slate-500">
-          <span className="inline-flex items-center gap-1">
-            <Clock className="w-3 h-3" />
-            Last successful sync:{' '}
-            <span className="text-slate-700 font-medium">{formatRelative(data?.last_synced_at)}</span>
-            <span className="text-slate-400">· UI updated {formatRelative(new Date(lastUpdated).toISOString())}</span>
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-blue-950" />
-            Live platform data and stored history are distinguished below.
-          </span>
-        </div>
-
-        {error && (
-          <div className="bg-rose-50 border border-rose-200 rounded px-3 py-2 text-[13px] text-rose-700 flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate">{error}</span>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded border border-rose-300 bg-white hover:bg-rose-50 text-[13px] font-medium text-rose-700"
-            >
-              <RefreshCw className="w-3 h-3" />
-              Retry
-            </button>
-          </div>
-        )}
-      </header>
-
-      <Section
-        title="Account status"
-        description="Connection is confirmed by the integration, not by stored usernames."
-        loading={loading}
-        error={null}
-        empty={!loading && filteredAccounts.length === 0 ? 'No platforms to display for this filter.' : undefined}
-      >
-        {filteredAccounts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            {filteredAccounts.map((a) => {
-              const meta = PLATFORM_META[a.platform];
-              const Icon = meta.icon;
-              const sm = statusMeta(a.status);
-              return (
-                <Link
-                  key={a.platform}
-                  href={`/social/accounts?platform=${a.platform}`}
-                  className="border border-slate-200 rounded p-2.5 hover:bg-slate-50 hover:border-slate-300 transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center justify-center w-7 h-7 rounded ${meta.brand}`}>
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[12px] font-medium text-slate-900 truncate">{meta.label}</div>
-                      <div className="text-[13px] text-slate-500 truncate">{a.account_name || a.username || '—'}</div>
-                    </div>
-                    <span className={`inline-block w-1.5 h-1.5 rounded-full ${sm.dot}`} />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between text-[13px]">
-                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded border ${sm.chip}`}>{sm.label}</span>
-                    <span className="text-slate-500">
-                      {a.followers !== null && a.followers !== undefined ? `${fmtNum(a.followers)} followers` : '—'}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[13px] text-slate-400">
-                    Synced {formatRelative(a.last_synced_at)}
-                    {sm.warn && a.error ? ` · ${a.error}` : ''}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </Section>
-
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-        {loading || !kpis ? (
-          Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="bg-white border border-slate-200 rounded p-2 animate-pulse">
-              <div className="h-2.5 w-16 bg-slate-100 rounded" />
-              <div className="mt-2 h-5 w-20 bg-slate-100 rounded" />
-            </div>
-          ))
-        ) : (
-          <>
-            <KpiCard label="Followers" value={fmtNum(kpis.total_followers)} delta={deltas.total_followers} icon={Users} />
-            <KpiCard label="Follower growth" value={fmtNum(kpis.follower_growth)} delta={deltas.follower_growth} icon={TrendingUp} />
-            <KpiCard label="Reach" value={fmtNum(kpis.reach)} delta={deltas.reach} icon={Eye} hint="Unique accounts" />
-            <KpiCard label="Impressions" value={fmtNum(kpis.impressions)} delta={deltas.impressions} icon={Eye} hint="Displays" />
-            <KpiCard label="Video views" value={fmtNum(kpis.views)} delta={deltas.views} icon={BarChart3} />
-            <KpiCard label="Engagement" value={fmtNum(kpis.engagement)} delta={deltas.engagement} icon={MessageSquare} />
-            <KpiCard label="Published posts" value={fmtNum(kpis.published_posts)} delta={deltas.published_posts} icon={CheckCircle2} />
-            <KpiCard label="Scheduled" value={fmtNum(kpis.scheduled_posts)} delta={deltas.scheduled_posts} icon={CalendarDays} />
-            <KpiCard label="Unanswered" value={fmtNum(kpis.unanswered)} delta={deltas.unanswered} icon={Inbox} hint="Needs reply" />
-            <KpiCard label="Link clicks" value={fmtNum(totalLinkClicks)} delta={null} icon={MousePointerClick} hint="Per platform table" />
-          </>
-        )}
-      </section>
-
-      <Section
-        title="Social-attributed commerce"
-        description="Orders and revenue attributed to social referrals. See methodology note below."
-        loading={loading}
-        empty={!ecom ? 'E-commerce attribution is not available for this range.' : undefined}
-      >
-        {ecom && (
-          <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <KpiCard label="Website visitors" value={fmtNum(ecom.visitors)} icon={Users} />
-              <KpiCard label="Product page views" value={fmtNum(ecom.product_views)} icon={Eye} />
-              <KpiCard label="Add to cart" value={fmtNum(ecom.add_to_cart)} icon={ShoppingCart} />
-              <KpiCard label="Checkout starts" value={fmtNum(ecom.checkouts)} icon={ShoppingBag} />
-              <KpiCard label="Completed orders" value={fmtNum(ecom.orders)} icon={CheckCircle2} />
-              <KpiCard label="Attributed revenue" value={fmtMoney(ecom.revenue, currency)} icon={DollarSign} />
-              <KpiCard label="Conversion rate" value={fmtPct(ecom.conversion_rate, 2)} icon={TrendingUp} />
-              <KpiCard label="Avg order value" value={fmtMoney(ecom.aov, currency)} icon={DollarSign} />
-            </div>
-
-            <div className="mt-2 text-[13px] text-slate-500 bg-slate-50 border border-slate-100 rounded px-3 py-2 space-y-1">
-              <p>
-                <span className="font-medium text-slate-700">Attribution note:</span>{' '}
-                Social-referred traffic is identified via UTMs, campaign IDs
-                and referral data. Attributed purchases are those where a
-                social source was present on the customer journey. The same
-                order is de-duplicated across platforms.
-              </p>
-              {ecom.total_store_revenue !== null && ecom.total_store_revenue !== undefined && (
-                <p>
-                  Total store revenue:{' '}
-                  <span className="font-medium text-slate-700">{fmtMoney(ecom.total_store_revenue, currency)}</span>
-                  {ecom.unattributed_revenue !== null && ecom.unattributed_revenue !== undefined && (
-                    <>
-                      {' '}· Unattributed:{' '}
-                      <span className="font-medium text-slate-700">{fmtMoney(ecom.unattributed_revenue, currency)}</span>
-                    </>
-                  )}
-                  . Social-attributed revenue is not equivalent to total store revenue.
-                </p>
-              )}
-            </div>
-          </>
-        )}
-      </Section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <Section
-          title="Audience growth"
-          description="Follower / subscriber change over the selected range."
-          loading={loading}
-          empty={!data?.series?.followers?.length ? 'No growth history for this range.' : undefined}
-        >
-          <div className="space-y-2">
-            {(data?.series?.followers ?? []).map((s) => {
-              const meta = PLATFORM_META[s.platform];
-              const Icon = meta.icon;
-              return (
-                <div key={s.platform}>
-                  <div className="flex items-center justify-between text-[13px] text-slate-600 mb-1">
-                    <span className="inline-flex items-center gap-1">
-                      <Icon className="w-3 h-3" />
-                      {meta.label}
-                    </span>
-                    <span>{fmtNum(s.points[s.points.length - 1]?.value ?? null)}</span>
-                  </div>
-                  <MiniBarChart series={s.points} />
-                </div>
-              );
-            })}
-          </div>
-        </Section>
-
-        <Section
-          title="Reach & views"
-          description="Distinct from impressions. Per-platform series shown separately."
-          loading={loading}
-          empty={!data?.series?.reach?.length && !data?.series?.views?.length ? 'No reach or view data for this range.' : undefined}
-        >
-          <div className="space-y-2">
-            {(data?.series?.reach ?? []).map((s) => (
-              <div key={`r-${s.platform}`} className="flex items-center gap-2">
-                <span className="text-[13px] text-slate-600 w-20 shrink-0">Reach · {PLATFORM_META[s.platform].label}</span>
-                <div className="flex-1"><MiniBarChart series={s.points} color="#1d4ed8" height={28} /></div>
               </div>
-            ))}
-            {(data?.series?.views ?? []).map((s) => (
-              <div key={`v-${s.platform}`} className="flex items-center gap-2">
-                <span className="text-[13px] text-slate-600 w-20 shrink-0">Views · {PLATFORM_META[s.platform].label}</span>
-                <div className="flex-1"><MiniBarChart series={s.points} color="#0f766e" height={28} /></div>
-              </div>
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          title="Engagement performance"
-          description="Likes, comments, shares, saves, and engagement rate."
-          loading={loading}
-          empty={!data?.series?.engagement?.length ? 'No engagement data for this range.' : undefined}
-        >
-          <div className="space-y-2">
-            {(data?.series?.engagement ?? []).map((s) => (
-              <div key={s.platform}>
-                <div className="flex items-center justify-between text-[13px] text-slate-600 mb-1">
-                  <span>{PLATFORM_META[s.platform].label}</span>
-                  <span>{fmtNum(s.points.reduce((a, p) => a + p.value, 0))}</span>
-                </div>
-                <MiniBarChart series={s.points} color="#be123c" />
-              </div>
-            ))}
-          </div>
-        </Section>
-
-        <Section
-          title="Social commerce funnel"
-          description="Visitors → Product views → Add to cart → Checkout → Orders."
-          loading={loading}
-          empty={!data?.series?.funnel ? 'No funnel data available.' : undefined}
-        >
-          {data?.series?.funnel && (
-            <ul className="space-y-2">
-              {[
-                { label: 'Visitors', value: data.series!.funnel.visitors },
-                { label: 'Product views', value: data.series!.funnel.product_views },
-                { label: 'Add to cart', value: data.series!.funnel.add_to_cart },
-                { label: 'Checkout', value: data.series!.funnel.checkouts },
-                { label: 'Orders', value: data.series!.funnel.orders },
-              ].map((step, i, arr) => {
-                const prev = i === 0 ? null : arr[i - 1].value;
-                const pct = prev && prev > 0 ? (step.value / prev) * 100 : null;
-                return (
-                  <li key={step.label}>
-                    <div className="flex items-center justify-between text-[13px] text-slate-600 mb-1">
-                      <span>{step.label}</span>
-                      <span>
-                        <span className="font-medium text-slate-800">{fmtNum(step.value)}</span>
-                        {pct !== null && <span className="text-slate-400 ml-1">({fmtPct(pct)})</span>}
-                      </span>
-                    </div>
-                    <div className="h-1.5 bg-slate-100 rounded overflow-hidden">
-                      <div
-                        className="h-full bg-blue-950"
-                        style={{
-                          width: `${Math.min(100, (step.value / Math.max(1, data.series!.funnel!.visitors)) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            ))
           )}
-        </Section>
-      </div>
-
-      <Section
-        title="Revenue performance"
-        description="Social-attributed revenue over time and by platform."
-        loading={loading}
-        empty={!data?.series?.revenue?.length ? 'No attributed revenue for this range.' : undefined}
-      >
-        <div className="space-y-2">
-          {(data?.series?.revenue ?? []).map((s) => (
-            <div key={s.platform} className="flex items-center gap-2">
-              <span className="text-[13px] text-slate-600 w-24 shrink-0">{PLATFORM_META[s.platform].label}</span>
-              <div className="flex-1"><MiniBarChart series={s.points} color="#065f46" height={28} /></div>
-              <span className="text-[13px] text-slate-700 w-20 text-right">
-                {fmtMoney(s.points.reduce((a, p) => a + p.value, 0), currency)}
-              </span>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section
-        title="Platform comparison"
-        description="Unavailable platform metrics are hidden rather than estimated."
-        loading={loading}
-        empty={!comparisonRows.length ? 'No comparison data for this range.' : undefined}
-      >
-        {comparisonRows.length > 0 && (
-          <div className="overflow-x-auto -mx-3 px-3">
-            <table className="w-full text-[12px] min-w-[720px]">
-              <thead>
-                <tr className="text-left text-slate-500 border-b border-slate-100">
-                  <th className="py-2 pr-2 font-medium">Platform</th>
-                  <th className="py-2 pr-2 font-medium">Account</th>
-                  <th className="py-2 pr-2 font-medium text-right">Followers</th>
-                  <th className="py-2 pr-2 font-medium text-right">Growth</th>
-                  <th className="py-2 pr-2 font-medium text-right">Reach</th>
-                  <th className="py-2 pr-2 font-medium text-right">Views</th>
-                  <th className="py-2 pr-2 font-medium text-right">Engagement</th>
-                  <th className="py-2 pr-2 font-medium text-right">Link clicks</th>
-                  <th className="py-2 pr-2 font-medium text-right">Visitors</th>
-                  <th className="py-2 pr-2 font-medium text-right">Orders</th>
-                  <th className="py-2 pr-0 font-medium text-right">Revenue</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comparisonRows.map((r) => {
-                  const meta = PLATFORM_META[r.platform];
-                  const Icon = meta.icon;
-                  return (
-                    <tr key={r.platform} className="border-b border-slate-50 last:border-b-0">
-                      <td className="py-2 pr-2">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Icon className="w-3.5 h-3.5 text-slate-500" />
-                          <span className="text-slate-800 font-medium">{meta.label}</span>
-                        </span>
-                      </td>
-                      <td className="py-2 pr-2 text-slate-600 truncate max-w-[160px]">{r.account_name ?? '—'}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.followers)}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.growth)}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.reach)}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.views)}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.engagement)}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.link_clicks)}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.website_visitors)}</td>
-                      <td className="py-2 pr-2 text-right text-slate-700">{fmtNum(r.attributed_orders)}</td>
-                      <td className="py-2 pr-0 text-right text-slate-700">{fmtMoney(r.attributed_revenue, currency)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Section>
-
-      <Section
-        title="Top-performing content"
-        description="Sorted by selected metric."
-        loading={loading}
-        empty={!topContent.length ? 'No content for this filter.' : undefined}
-        actions={
-          <div className="flex items-center gap-1.5">
-            <select
-              value={contentPlatform}
-              onChange={(e) => setContentPlatform(e.target.value as PlatformFilter)}
-              className="bg-white border border-slate-200 rounded px-2 py-1 text-[13px] text-slate-700"
-            >
-              <option value="all">All platforms</option>
-              <option value="youtube">YouTube</option>
-              <option value="facebook">Facebook</option>
-              <option value="instagram">Instagram</option>
-              <option value="tiktok">TikTok</option>
-            </select>
-            <select
-              value={contentSort}
-              onChange={(e) => setContentSort(e.target.value as typeof contentSort)}
-              className="bg-white border border-slate-200 rounded px-2 py-1 text-[13px] text-slate-700"
-            >
-              <option value="views">Sort: Views</option>
-              <option value="engagement">Sort: Engagement</option>
-              <option value="revenue">Sort: Revenue</option>
-            </select>
-          </div>
-        }
-      >
-        {topContent.length > 0 && (
-          <ul className="divide-y divide-slate-100">
-            {topContent.map((c) => {
-              const meta = PLATFORM_META[c.platform];
-              const Icon = meta.icon;
-              return (
-                <li key={c.id} className="py-2 first:pt-0 last:pb-0 flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
-                    {c.thumbnail_url ? (
-                      <img src={c.thumbnail_url} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <Icon className="w-4 h-4 text-slate-400" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[13px] font-medium text-slate-900 truncate">{c.title}</span>
-                      <span className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded px-1">
-                        {meta.label}
-                      </span>
-                    </div>
-                    <div className="text-[13px] text-slate-500 truncate">
-                      {c.published_at ? new Date(c.published_at).toLocaleDateString() : '—'}
-                      {' · '}
-                      {fmtNum(c.views)} views · {fmtNum(c.engagement)} engagement
-                      {' · '}{fmtNum(c.link_clicks)} clicks
-                      {' · '}{fmtNum(c.attributed_orders)} orders
-                      {' · '}{fmtMoney(c.attributed_revenue, currency)}
-                    </div>
-                  </div>
-                  {c.permalink && (
-                    <a
-                      href={c.permalink}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="shrink-0 text-[13px] text-blue-950 hover:underline"
-                    >
-                      Open
-                    </a>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-        <Section
-          title="Recent activity"
-          description="Published, scheduled, messages and campaign events."
-          loading={loading}
-          empty={!data?.activity?.length ? 'No recent activity for this range.' : undefined}
-        >
-          {!!data?.activity?.length && (
-            <ul className="divide-y divide-slate-100">
-              {data.activity.map((a) => {
-                const inner = (
-                  <div className="py-2 first:pt-0 last:pb-0 flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded bg-slate-50 border border-slate-200 text-slate-500 shrink-0">
-                      {a.kind === 'published' && <CheckCircle2 className="w-3 h-3" />}
-                      {a.kind === 'scheduled' && <CalendarDays className="w-3 h-3" />}
-                      {a.kind === 'message' && <MessageSquare className="w-3 h-3" />}
-                      {a.kind === 'campaign' && <Megaphone className="w-3 h-3" />}
-                      {a.kind === 'failed' && <FileWarning className="w-3 h-3 text-rose-500" />}
-                      {a.kind === 'account' && <AlertTriangle className="w-3 h-3 text-amber-500" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13px] text-slate-800 truncate">{a.title}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {a.platform ? `${PLATFORM_META[a.platform].label} · ` : ''}
-                        {formatRelative(a.at)}
-                      </div>
-                    </div>
-                  </div>
-                );
-                return a.href ? (
-                  <li key={a.id}><Link href={a.href} className="block hover:bg-slate-50 rounded">{inner}</Link></li>
-                ) : (
-                  <li key={a.id}>{inner}</li>
-                );
-              })}
-            </ul>
-          )}
-        </Section>
-
-        <Section
-          title="Tasks & alerts"
-          description="Actionable issues requiring attention."
-          loading={loading}
-          empty={!alerts.length ? 'No alerts. Everything is healthy.' : undefined}
-        >
-          {!!alerts.length && (
-            <ul className="space-y-2">
-              {alerts.map((al) => (
-                <li
-                  key={al.id}
-                  className={`border rounded px-3 py-2 text-[13px] ${al.severity === 'error'
-                      ? 'bg-rose-50 border-rose-200 text-rose-800'
-                      : al.severity === 'warning'
-                        ? 'bg-amber-50 border-amber-200 text-amber-800'
-                        : 'bg-blue-50 border-blue-200 text-blue-800'
-                    }`}
-                >
-                  <div className="flex items-start gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium">{al.title}</div>
-                      {al.description && <div className="text-[13px] opacity-90 mt-0.5">{al.description}</div>}
-                    </div>
-                  </div>
-                  {al.href && (
-                    <div className="mt-1.5 text-right">
-                      <Link href={al.href} className="inline-flex items-center gap-1 text-[13px] font-medium hover:underline">
-                        {al.action_label || 'Resolve'}
-                        <ChevronDown className="w-3 h-3 -rotate-90" />
-                      </Link>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-      </div>
-
-      <div className="bg-white border border-slate-200 rounded px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-blue-950" />
-          <span className="text-[12px] font-medium text-slate-700">Jump to</span>
-        </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {[
-            { href: '/admin/social/content-studio?action=create', label: 'Create content', icon: PenSquare },
-            { href: '/admin/social/publishing-calendar?action=schedule', label: 'Schedule post', icon: CalendarDays },
-            { href: '/admin/social/accounts?action=connect', label: 'Connect account', icon: UserPlus },
-            { href: '/admin/social/inbox-community', label: 'Open inbox', icon: Inbox },
-            { href: '/admin/social/campaigns?action=create', label: 'Create campaign', icon: Megaphone },
-            { href: '/admin/social/analytics', label: 'Full analytics', icon: BarChart3 },
-          ].map((a) => (
-            <Link
-              key={a.href}
-              href={a.href}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-700"
-            >
-              <a.icon className="w-3.5 h-3.5" />
-              {a.label}
-            </Link>
-          ))}
         </div>
       </div>
     </div>
   );
 }
-
-export default function SocialOverviewPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-[300px] flex items-center justify-center p-6">
-          <div className="flex items-center gap-2 text-slate-500 text-[13px]">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Loading overview…
-          </div>
-        </div>
-      }
-    >
-      <OverviewPageContent />
-    </Suspense>
-  );
+function ConnectModal({ open, initialPlatform, onClose, onStarted, canManage }: { open: boolean; initialPlatform: PlatformKey | null; onClose: () => void; onStarted: (platform: PlatformKey) => void; canManage: boolean }) {
+  const [platform, setPlatform] = useState<PlatformKey>(initialPlatform ?? 'youtube'); const [submitting, setSubmitting] = useState(false); const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (initialPlatform) setPlatform(initialPlatform); }, [initialPlatform]);
+  useEffect(() => { if (!open) { setSubmitting(false); setError(null); } }, [open]);
+  if (!open) return null; const meta = PLATFORM_META[platform]; const Icon = meta.icon;
+  const handleStart = async () => { setSubmitting(true); setError(null); try { const authorizeUrl = await startConnect(platform); onStarted(platform); window.location.href = authorizeUrl; } catch (err: any) { if (err instanceof ApiError) setError(detailOf(err) ?? 'Could not start'); else if (err instanceof Error) setError(err.message); else setError('Could not start'); setSubmitting(false); } };
+  return (<div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-3"><div className="w-full max-w-md bg-white border border-slate-200 rounded shadow-xl"><div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-100"><h3 className="text- font-semibold text-slate-900">Connect account</h3><button type="button" onClick={onClose} disabled={submitting} className="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-slate-100 text-slate-500 disabled:opacity-50"><X className="w-4 h-4" /></button></div><div className="p-3 space-y-3"><div className="space-y-1"><label className="block text- font-medium text-slate-700">1. Choose a platform</label><div className="grid grid-cols-2 gap-2">{PLATFORM_ORDER.map((p) => { const pm = PLATFORM_META[p]; const PIcon = pm.icon; const active = platform === p; return (<button key={p} type="button" onClick={() => setPlatform(p)} disabled={submitting} className={`flex items-center gap-2 px-2.5 py-2 rounded border text- transition ${active ? 'border-blue-950 bg-blue-950/5 text-slate-900' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'}`}><span className={`inline-flex items-center justify-center w-6 h-6 rounded ${pm.brand}`}><PIcon className="w-3.5 h-3.5" /></span><span className="font-medium">{pm.label}</span>{active && <Check className="w-3 h-3 ml-auto text-blue-950" />}</button>); })}</div></div><div className="bg-slate-50 border border-slate-100 rounded p-2.5 text- text-slate-600 space-y-1.5"><div className="flex items-center gap-1.5 font-medium text-slate-800"><Icon className="w-3.5 h-3.5" />2. What we&apos;ll request</div><p>{meta.help}</p><ul className="list-disc list-inside space-y-0.5 text- text-slate-500"><li>Read access to profile and analytics</li><li>Publishing where allowed</li><li>Comment/message access where supported</li></ul><p className="text- text-slate-500">You will be redirected to {meta.label}&apos;s official screen.</p></div>{error && (<div className="bg-rose-50 border border-rose-200 rounded px-2.5 py-2 text- text-rose-700">{error}</div>)}<div className="flex items-center justify-end gap-1.5"><button type="button" onClick={onClose} disabled={submitting} className="px-3 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text- text-slate-700 disabled:opacity-50">Cancel</button><button type="button" onClick={() => void handleStart()} disabled={submitting} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-950 hover:bg-blue-900 text-white text- font-medium disabled:opacity-50"><ExternalLink className="w-3.5 h-3.5" />Continue to {meta.label}</button></div></div></div></div>);
 }
+function Row({ label, value, mono, valueClass }: { label: string; value: React.ReactNode; mono?: boolean; valueClass?: string }) { return (<div className="flex items-baseline justify-between gap-2"><dt className="text-slate-500 shrink-0">{label}</dt><dd className={`text-right truncate ${mono ? 'font-mono text-' : ''} ${valueClass ?? 'text-slate-800'}`}>{value}</dd></div>); }
+function AccountDrawer({ account, onClose, onChanged, canManage }: { account: SocialAccount | null; onClose: () => void; onChanged: () => void; canManage: boolean }) {
+  const [busy, setBusy] = useState<string | null>(null); const [error, setError] = useState<string | null>(null); const [confirmDisconnect, setConfirmDisconnect] = useState(false); const [confirmDelete, setConfirmDelete] = useState(false); const [label, setLabel] = useState(account?.label ?? '');
+  useEffect(() => { setLabel(account?.label ?? ''); setError(null); setConfirmDisconnect(false); setConfirmDelete(false); }, [account?.id, account?.label]);
+  if (!account) return null; const meta = PLATFORM_META[account.platform]; const Icon = meta.icon; const sm = statusMeta(account.status); const perm = permissionsSummary(account);
+  const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); setError(null); try { await fn(); onChanged(); } catch (err: any) { if (err instanceof ApiError) setError(detailOf(err) ?? 'Action failed.'); else if (err instanceof Error) setError(err.message); else setError('Action failed.'); } finally { setBusy(null); } };
+  const handleReauthorize = () => run('reauth', async () => { const url = await reauthorize(account.id); window.location.href = url; });
+  const handleSync = () => run('sync', () => syncAccount(account.id));
+  const handleDisconnect = () => run('disconnect', async () => { await disconnectAccount(account.id); setConfirmDisconnect(false); onClose(); onChanged(); });
+  const handleDelete = () => run('delete', async () => { await deleteAccount(account.id); setConfirmDelete(false); onClose(); onChanged(); });
+  const handleSaveLabel = () => run('label', async () => { await updateAccount(account.id, { label: label.trim() || null }); });
+  const handleToggleDefault = () => run('default', () => updateAccount(account.id, { is_default_publishing: !account.is_default_publishing }));
+  const handleToggleDistribution = () => run('distribution', () => updateAccount(account.id, { enabled_for_distribution: !account.enabled_for_distribution }));
+  return (<div className="fixed inset-0 z-40"><div className="absolute inset-0 bg-slate-900/40" onClick={onClose} /><div className="absolute right-0 top-0 h-full w-full max-w-md bg-white border-l border-slate-200 shadow-xl flex flex-col"><header className="flex items-start gap-2 px-3 py-3 border-b border-slate-100"><div className="w-10 h-10 rounded bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">{account.profile_image_url ? (<img src={account.profile_image_url} alt="" className="w-full h-full object-cover" />) : (<span className={`inline-flex items-center justify-center w-full h-full ${meta.brand}`}><Icon className="w-5 h-5" /></span>)}</div><div className="min-w-0 flex-1"><div className="text- font-semibold text-slate-900 truncate">{account.display_name || account.username || meta.label}</div><div className="text- text-slate-500 truncate">{meta.label}{account.username ? ` · @${account.username.replace(/^@/, '')}` : ''}</div><div className="mt-1"><StatusBadge status={account.status} /></div></div><button type="button" onClick={onClose} className="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-slate-100 text-slate-500"><X className="w-4 h-4" /></button></header><div className="flex-1 overflow-y-auto px-3 py-3 space-y-3 text-">{error && (<div className="bg-rose-50 border border-rose-200 rounded px-2.5 py-2 text- text-rose-700">{error}</div>)}<section className="border border-slate-200 rounded"><h4 className="px-2.5 py-1.5 text- font-semibold text-slate-700 bg-slate-50 border-b border-slate-100 uppercase tracking-wide">General</h4><dl className="px-2.5 py-2 space-y-1.5"><Row label="Account name" value={account.display_name ?? '—'} /><Row label="Username" value={account.username ? `@${account.username.replace(/^@/, '')}` : '—'} /><Row label="Account ID" value={account.account_id ?? '—'} mono /><Row label="Account type" value={account.account_type ?? '—'} /><Row label="Followers" value={fmtNum(account.followers)} /><Row label="Connected" value={formatRelative(account.connected_at)} /></dl><div className="px-2.5 pb-2.5"><label className="block text- font-medium text-slate-600 mb-1">Label</label><div className="flex items-center gap-1.5"><input value={label} onChange={(e) => setLabel(e.target.value)} disabled={!canManage} placeholder="e.g. Main brand channel" className="flex-1 bg-white border border-slate-200 rounded px-2 py-1.5 text- text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40 disabled:bg-slate-100" /><button type="button" onClick={() => void handleSaveLabel()} disabled={!canManage || busy === 'label'} className="px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text- text-slate-700 disabled:opacity-50">{busy === 'label' ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Save'}</button></div></div></section><section className="border border-slate-200 rounded"><h4 className="px-2.5 py-1.5 text- font-semibold text-slate-700 bg-slate-50 border-b border-slate-100 uppercase tracking-wide">Authorization</h4><div className="px-2.5 py-2 space-y-2"><div className="flex items-center justify-between"><span className="text-slate-600">Connection</span><StatusBadge status={account.status} /></div><Row label="Token expires" value={account.token_expires_at ? new Date(account.token_expires_at).toLocaleString() : '—'} /><Row label="Last auth check" value={formatRelative(account.last_auth_check_at)} /><div><div className="text- font-medium text-slate-600 mb-1">Permissions ({perm.granted} granted{perm.missing > 0 ? `, ${perm.missing} missing` : ''})</div><ul className="space-y-1">{(account.scopes ?? []).map((s) => (<li key={s.key} className="flex items-center gap-1.5">{s.granted ? (<CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />) : (<XCircle className="w-3.5 h-3.5 text-amber-600" />)}<span className="text-slate-700">{s.label}</span>{!s.granted && (<span className="text- text-amber-700">missing</span>)}</li>))}{(account.missing_scopes ?? []).map((m) => (<li key={m} className="flex items-center gap-1.5"><XCircle className="w-3.5 h-3.5 text-amber-600" /><span className="text-slate-700">{m}</span></li>))}{!account.scopes?.length && !account.missing_scopes?.length && (<li className="text-slate-500">No scopes reported.</li>)}</ul></div>{(sm.warn || account.status === 'connected') && (<button type="button" onClick={() => void handleReauthorize()} disabled={!canManage || busy === 'reauth'} className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text- font-medium text-slate-700 disabled:opacity-50">{busy === 'reauth' ? <Loader2 className="w-3 h-3 animate-spin" /> : <KeyRound className="w-3 h-3" />}Reauthorize</button>)}</div></section><section className="border border-slate-200 rounded"><h4 className="px-2.5 py-1.5 text- font-semibold text-slate-700 bg-slate-50 border-b border-slate-100 uppercase tracking-wide">Synchronization</h4><div className="px-2.5 py-2 space-y-1.5"><Row label="Last successful sync" value={formatRelative(account.last_synced_at)} /><Row label="Last failed sync" value={account.last_failed_sync_at ? formatRelative(account.last_failed_sync_at) : '—'} valueClass={account.last_failed_sync_at ? 'text-rose-700' : undefined} /><Row label="Next scheduled sync" value={account.next_sync_at ? formatRelative(account.next_sync_at) : '—'} />{account.error && (<div className="text- text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1.5">{account.error}</div>)}<button type="button" onClick={() => void handleSync()} disabled={busy === 'sync' || !sm.canSync} className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text- font-medium text-slate-700 disabled:opacity-50">{busy === 'sync' ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}Refresh now</button>{!!account.sync_history?.length && (<div className="pt-1"><div className="text- font-medium text-slate-600 mb-1">Recent history</div><ul className="space-y-1">{account.sync_history.slice(0, 5).map((h, i) => (<li key={`${h.at}-${i}`} className="flex items-start gap-1.5 text-">{h.status === 'success' ? (<CheckCircle2 className="w-3 h-3 mt-0.5 text-emerald-600 shrink-0" />) : (<XCircle className="w-3 h-3 mt-0.5 text-rose-600 shrink-0" />)}<span className="text-slate-600 min-w-0">{formatRelative(h.at)}{h.message ? ` · ${h.message}` : ''}</span></li>))}</ul></div>)}</div></section><section className="border border-slate-200 rounded"><h4 className="px-2.5 py-1.5 text- font-semibold text-slate-700 bg-slate-50 border-b border-slate-100 uppercase tracking-wide">Publishing</h4><div className="px-2.5 py-2 space-y-2"><div className="flex items-center justify-between"><span className="text-slate-600">Publishing capability</span><span className={`inline-flex items-center gap-1 text- font-medium ${sm.canPublish ? 'text-emerald-700' : 'text-rose-700'}`}>{sm.canPublish ? <ShieldCheck className="w-3 h-3" /> : <ShieldAlert className="w-3 h-3" />}{sm.canPublish ? 'Available' : 'Unavailable'}</span></div>{!!account.publishing_formats?.length && (<div><div className="text- font-medium text-slate-600 mb-1">Supported formats</div><div className="flex flex-wrap gap-1">{account.publishing_formats.map((f) => (<span key={f} className="px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text- text-slate-600">{f}</span>))}</div></div>)}{!!account.publishing_restrictions?.length && (<div><div className="text- font-medium text-slate-600 mb-1">Restrictions</div><ul className="list-disc list-inside text- text-slate-600 space-y-0.5">{account.publishing_restrictions.map((r) => (<li key={r}>{r}</li>))}</ul></div>)}<label className="flex items-center gap-1.5 pt-1"><input type="checkbox" checked={!!account.is_default_publishing} onChange={() => void handleToggleDefault()} disabled={!canManage || busy === 'default' || !sm.canPublish} className="accent-blue-950" /><span className="text- text-slate-700">Use as default publishing account</span></label><label className="flex items-center gap-1.5"><input type="checkbox" checked={!!account.enabled_for_distribution} onChange={() => void handleToggleDistribution()} disabled={!canManage || busy === 'distribution'} className="accent-blue-950" /><span className="text- text-slate-700">Enabled for content distribution</span></label></div></section><section className="border border-slate-200 rounded"><h4 className="px-2.5 py-1.5 text- font-semibold text-slate-700 bg-slate-50 border-b border-slate-100 uppercase tracking-wide">Access</h4><div className="px-2.5 py-2 space-y-1.5">{!!account.shares?.length ? (<ul className="space-y-1">{account.shares.map((s) => (<li key={s.staff_id} className="flex items-center justify-between gap-2 text-"><span className="text-slate-700 truncate">{s.staff_name || s.staff_id}</span><span className="text-slate-500">{s.permissions.join(', ')}</span></li>))}</ul>) : (<p className="text- text-slate-500">Only admins can manage access.</p>)}<Link href="/staff" className="inline-flex items-center gap-1 text- font-medium text-blue-950 hover:underline"><Users className="w-3 h-3" />Manage staff access</Link></div></section><section className="border border-rose-200 rounded"><h4 className="px-2.5 py-1.5 text- font-semibold text-rose-700 bg-rose-50 border-b border-rose-100 uppercase tracking-wide">Disconnect</h4><div className="px-2.5 py-2 space-y-2"><p className="text- text-slate-600">Disconnecting revokes tokens and removes from publishing.</p>{!confirmDisconnect ? (<button type="button" onClick={() => setConfirmDisconnect(true)} disabled={!canManage || busy === 'disconnect'} className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-rose-300 bg-white hover:bg-rose-50 text- font-medium text-rose-700 disabled:opacity-50"><Trash2 className="w-3 h-3" />Disconnect account</button>) : (<div className="flex items-center gap-1.5"><button type="button" onClick={() => setConfirmDisconnect(false)} disabled={busy === 'disconnect'} className="flex-1 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text- text-slate-700">Cancel</button><button type="button" onClick={() => void handleDisconnect()} disabled={busy === 'disconnect'} className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white text- font-medium disabled:opacity-50">{busy === 'disconnect' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}Confirm disconnect</button></div>)}<div className="pt-2 border-t border-rose-100 space-y-2"><p className="text-xs text-slate-600">Deleting permanently removes this account card from your dashboard.</p>{!confirmDelete ? (<button type="button" onClick={() => setConfirmDelete(true)} disabled={!canManage || busy === 'delete'} className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-rose-400 bg-rose-50 hover:bg-rose-100 text-xs font-medium text-rose-800 disabled:opacity-50"><Trash2 className="w-3 h-3" />Delete account permanently</button>) : (<div className="flex items-center gap-1.5"><button type="button" onClick={() => setConfirmDelete(false)} disabled={busy === 'delete'} className="flex-1 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-xs text-slate-700">Cancel</button><button type="button" onClick={() => void handleDelete()} disabled={busy === 'delete'} className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-rose-700 hover:bg-rose-800 text-white text-xs font-medium disabled:opacity-50">{busy === 'delete' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}Confirm delete</button></div>)}</div></div></section></div></div></div>);
+}
+function AccountsPageContent() {
+  const router = useRouter(); const searchParams = useSearchParams();
+  const [me, setMe] = useState<Me | null>(null); const [accounts, setAccounts] = useState<SocialAccount[] | null>(null); const [loading, setLoading] = useState(true); const [refreshing, setRefreshing] = useState(false); const [error, setError] = useState<string | null>(null); const [lastLoadedAt, setLastLoadedAt] = useState<number>(Date.now());
+  const [search, setSearch] = useState(''); const [platformFilter, setPlatformFilter] = useState<PlatformKey | 'all'>('all'); const [statusFilter, setStatusFilter] = useState<ConnectionStatus | 'all'>('all');
+  const [connectOpen, setConnectOpen] = useState(false); const [connectInitialPlatform, setConnectInitialPlatform] = useState<PlatformKey | null>(null); const [openAccountId, setOpenAccountId] = useState<string | null>(null); const [syncingId, setSyncingId] = useState<string | null>(null); const [selectionToken, setSelectionToken] = useState<string | null>(null); const [selectionPlatform, setSelectionPlatform] = useState<PlatformKey | null>(null); const [quickConnecting, setQuickConnecting] = useState<PlatformKey | null>(null);
+  const load = useCallback(async (silent = false) => { if (silent) setRefreshing(true); else setLoading(true); setError(null); try { const list = await fetchAccounts(); setAccounts(list); setLastLoadedAt(Date.now()); } catch (err: any) { if (err instanceof ApiError) setError(detailOf(err) ?? 'Could not load'); else if (err instanceof Error) setError(err.message); else setError('Could not load'); setAccounts(null); } finally { setLoading(false); setRefreshing(false); } }, []);
+  useEffect(() => { let cancelled = false; (api as any).me?.().then((u: any) => { if (!cancelled) setMe(u); }).catch(() => { if (!cancelled) setMe(null); }); void load(); return () => { cancelled = true; }; }, [load]);
+  useEffect(() => { const action = searchParams.get('action'); const platform = searchParams.get('platform'); const accountId = searchParams.get('account'); const oauthError = searchParams.get('error'); const selTok = searchParams.get('selection'); if (oauthError) { setError(`Authorization failed${platform ? ` for ${platform}` : ''}: ${oauthError}`); } else if (selTok && platform && PLATFORM_ORDER.includes(platform as PlatformKey)) { setSelectionToken(selTok); setSelectionPlatform(platform as PlatformKey); } else if (action === 'connect' || (platform && !accountId)) { const p = PLATFORM_ORDER.includes(platform as PlatformKey) ? (platform as PlatformKey) : null; setConnectInitialPlatform(p); setConnectOpen(true); } if (accountId) setOpenAccountId(accountId); }, [searchParams]);
+  const handleQuickConnect = async (p: PlatformKey) => { setQuickConnecting(p); setError(null); try { const url = await startConnect(p); window.location.href = url; } catch (err: any) { setError(err instanceof ApiError ? (detailOf(err) ?? `Could not connect ${p}`) : (err?.message || `Could not connect ${p}`)); setQuickConnecting(null); } };
+  const canManage = useMemo(() => { const m = me as unknown as { permissions?: string[]; role?: string; is_admin?: boolean; is_staff?: boolean; is_superuser?: boolean } | null; if (!m) return true; if (m.is_superuser || m.is_admin || m.is_staff) return true; if (m.role === 'admin' || m.role === 'owner') return true; if (Array.isArray(m.permissions) && m.permissions.includes('manage_social_accounts')) return true; return false; }, [me]);
+  const filtered = useMemo(() => { const list = accounts ?? []; const q = search.trim().toLowerCase(); return list.filter((a) => { if (platformFilter !== 'all' && a.platform !== platformFilter) return false; if (statusFilter !== 'all' && a.status !== statusFilter) return false; if (!q) return true; const hay = `${a.display_name ?? ''} ${a.username ?? ''} ${a.label ?? ''} ${a.account_id ?? ''}`.toLowerCase(); return hay.includes(q); }); }, [accounts, platformFilter, statusFilter, search]);
+  const openAccount = useMemo(() => (accounts ?? []).find((a) => a.id === openAccountId) ?? null, [accounts, openAccountId]);
+  const closeConnect = () => { setConnectOpen(false); setConnectInitialPlatform(null); router.replace('/admin/social/accounts'); };
+  const closeDrawer = () => { setOpenAccountId(null); router.replace('/admin/social/accounts'); };
+  const handleSync = async (id: string) => { setSyncingId(id); setError(null); try { await syncAccount(id); await load(true); } catch (err: any) { if (err instanceof ApiError) setError(detailOf(err) ?? 'Could not sync'); else if (err instanceof Error) setError(err.message); else setError('Could not sync'); } finally { setSyncingId(null); } };
+  const connectedCount = (accounts ?? []).filter((a) => a.status === 'connected').length; const attentionCount = (accounts ?? []).filter((a) => ['authorization_expired', 'permission_required', 'sync_failed', 'temporarily_unavailable'].includes(a.status)).length;
+  return (<div className="space-y-3"><header className="bg-white border border-slate-200 rounded p-3 sm:p-4 space-y-3"><div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3"><div className="min-w-0"><h1 className="text- font-semibold text-slate-900">Accounts &amp; Channels</h1><p className="text- sm:text- text-slate-500">Connect and manage the social accounts used by your business.</p></div><div className="flex items-center gap-1.5 flex-wrap"><button type="button" onClick={() => { setConnectInitialPlatform(null); setConnectOpen(true); }} disabled={!canManage} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-blue-950 hover:bg-blue-900 text-white text- font-medium disabled:opacity-50"> <UserPlus className="w-3.5 h-3.5" />Connect account</button><button type="button" onClick={() => void handleQuickConnect('facebook')} disabled={!canManage || !!quickConnecting} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-medium disabled:opacity-50">{quickConnecting === 'facebook' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FaFacebook className="w-3.5 h-3.5" />}Connect Facebook</button><button type="button" onClick={() => void handleQuickConnect('instagram')} disabled={!canManage || !!quickConnecting} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-medium disabled:opacity-50">{quickConnecting === 'instagram' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FaInstagram className="w-3.5 h-3.5" />}Connect Instagram</button><button type="button" onClick={() => void load(true)} disabled={refreshing} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text- text-slate-700 disabled:opacity-50">{refreshing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}Refresh</button></div></div><div className="flex items-center gap-3 flex-wrap text- text-slate-500"><span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" />Last sync summary:</span><span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="w-3 h-3" />{connectedCount} connected</span>{attentionCount > 0 && (<span className="inline-flex items-center gap-1 text-amber-700"><AlertTriangle className="w-3 h-3" />{attentionCount} need attention</span>)}<span className="inline-flex items-center gap-1 text-slate-400">UI updated {formatRelative(new Date(lastLoadedAt).toISOString())}</span></div>{!canManage && (<div className="bg-amber-50 border border-amber-200 rounded px-3 py-2 text- text-amber-800 flex items-center gap-1.5"><Lock className="w-3.5 h-3.5" />You have view-only access.</div>)}{error && (<div className="bg-rose-50 border border-rose-200 rounded px-3 py-2 text- text-rose-700 flex items-center justify-between gap-2"><span className="min-w-0 truncate">{error}</span><button type="button" onClick={() => void load()} className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded border border-rose-300 bg-white hover:bg-rose-50 text- font-medium text-rose-700"><RefreshCw className="w-3 h-3" /> Retry</button></div>)}</header><div className="bg-white border border-slate-200 rounded p-2.5 flex items-center gap-2 flex-wrap"><div className="flex items-center gap-1.5 flex-1 min-w-"><Search className="w-3.5 h-3.5 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, handle, label or account ID" className="w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text- text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40" /></div><div className="flex items-center gap-1.5"><Filter className="w-3.5 h-3.5 text-slate-400" /><select value={platformFilter} onChange={(e) => setPlatformFilter(e.target.value as PlatformKey | 'all')} className="bg-white border border-slate-200 rounded px-2 py-1.5 text- text-slate-700"><option value="all">All platforms</option><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option></select><select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as ConnectionStatus | 'all')} className="bg-white border border-slate-200 rounded px-2 py-1.5 text- text-slate-700">{STATUS_FILTERS.map((s) => (<option key={s.key} value={s.key}>{s.label}</option>))}</select></div></div>{loading ? (<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">{Array.from({ length: 3 }).map((_, i) => (<div key={i} className="bg-white border border-slate-200 rounded p-3 animate-pulse space-y-2"><div className="flex items-center gap-2"><div className="w-10 h-10 rounded bg-slate-100" /><div className="flex-1 space-y-1"><div className="h-3 w-32 bg-slate-100 rounded" /><div className="h-2.5 w-24 bg-slate-100 rounded" /></div></div><div className="h-12 bg-slate-50 rounded" /><div className="h-6 bg-slate-100 rounded" /></div>))}</div>) : !accounts ? null : accounts.length === 0 ? (<div className="bg-white border border-slate-200 rounded p-6 text-center"><div className="w-12 h-12 mx-auto rounded-full bg-slate-50 border border-slate-200 text-slate-400 flex items-center justify-center"><UserPlus className="w-5 h-5" /></div><h3 className="mt-2 text- font-semibold text-slate-900">No accounts connected yet</h3><p className="text- text-slate-500 mt-1 max-w-md mx-auto">Connect YouTube, Facebook, Instagram or TikTok to publish.</p><button type="button" onClick={() => { setConnectInitialPlatform(null); setConnectOpen(true); }} disabled={!canManage} className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-blue-950 hover:bg-blue-900 text-white text- font-medium disabled:opacity-50"><Plus className="w-3.5 h-3.5" />Connect your first account</button></div>) : filtered.length === 0 ? (<div className="bg-white border border-slate-200 rounded p-6 text-center text- text-slate-500">No accounts match these filters.</div>) : (<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">{filtered.map((a) => (<AccountCard key={a.id} account={a} onOpen={() => setOpenAccountId(a.id)} onSync={() => void handleSync(a.id)} busy={syncingId === a.id} />))}</div>)}<SelectionModal token={selectionToken} platform={selectionPlatform} onClose={() => { setSelectionToken(null); setSelectionPlatform(null); router.replace('/admin/social/accounts'); }} onConnected={(id) => { setSelectionToken(null); setSelectionPlatform(null); router.replace(`/admin/social/accounts?account=${encodeURIComponent(id)}`); void load(true); }} /><ConnectModal open={connectOpen} initialPlatform={connectInitialPlatform} onClose={closeConnect} onStarted={() => { }} canManage={canManage} /><AccountDrawer account={openAccount} onClose={closeDrawer} onChanged={() => void load(true)} canManage={canManage} /></div>);
+}
+export default function SocialAccountsPage() { return (<Suspense fallback={<div className="min-h- flex items-center justify-center p-6"><div className="flex items-center gap-2 text-slate-500 text-"><Loader2 className="w-4 h-4 animate-spin" />Loading accounts…</div></div>}><AccountsPageContent /></Suspense>); }

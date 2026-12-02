@@ -21,11 +21,10 @@ type NavItem = {
 
 const BASE = '/admin/tiktok';
 
-const NAV: NavItem[] = [
-    { id: 'overview', label: 'Overview', href: `${BASE}/`, icon: LayoutDashboard },
+const NAV: NavItem[] = [ 
     { id: 'customers', label: 'Customers', href: `${BASE}/CustomersLeadsInbox`, icon: Users },
     { id: 'orders', label: 'Orders', href: `${BASE}/OrdersProductsFulfillment`, icon: ShoppingBag },
-    { id: 'creators', label: 'Creators', href: `${BASE}/CreatorsAffiliates`, icon: UserRound },
+    { id: 'creators', label: 'Creators', href: `${BASE}/`, icon: UserRound },
     { id: 'marketing', label: 'Marketing', href: `${BASE}/MarketingContentCampaigns`, icon: Megaphone },
     { id: 'finance', label: 'Finance', href: `${BASE}/FinanceAnalyticsSettings`, icon: Wallet },
 ];

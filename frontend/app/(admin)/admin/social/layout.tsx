@@ -82,9 +82,8 @@ type NavItem = {
     icon: LucideIcon;
 };
 
-const NAV_ITEMS: NavItem[] = [
-    { href: '/admin/social', label: 'Overview', shortLabel: 'Overview', icon: LayoutDashboard },
-    { href: '/admin/social/accounts', label: 'Accounts', shortLabel: 'Accounts', icon: UserPlus },
+const NAV_ITEMS: NavItem[] = [ 
+    { href: '/admin/social', label: 'Accounts', shortLabel: 'Accounts', icon: UserPlus },
     { href: '/admin/social/content-studio', label: 'Content Studio', shortLabel: 'Content', icon: PenSquare },
     { href: '/admin/social/publishing-calendar', label: 'Publishing Calendar', shortLabel: 'Calendar', icon: CalendarDays },
     { href: '/admin/social/inbox-community', label: 'Inbox & Community', shortLabel: 'Inbox', icon: Inbox },
