@@ -20,8 +20,8 @@ import {
 } from 'lucide-react';
 import {
     ResponsiveContainer,
-    LineChart,
-    Line,
+    BarChart,
+    Bar,
     XAxis,
     YAxis,
     CartesianGrid,
@@ -646,13 +646,13 @@ export default function CreatorsAffiliates() {
                                             <div className="h-full flex items-center justify-center text-[13px] text-slate-400">No data yet</div>
                                         ) : (
                                             <ResponsiveContainer width="100%" height="100%">
-                                                <LineChart data={performanceData}>
+                                                <BarChart data={performanceData}>
                                                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                                                     <XAxis dataKey="date" stroke="#94a3b8" fontSize={13} />
                                                     <YAxis stroke="#172554" fontSize={13} />
                                                     <Tooltip contentStyle={TOOLTIP_STYLE} />
-                                                    <Line type="monotone" dataKey="revenue" stroke="#172554" strokeWidth={2} dot={{ r: 3 }} />
-                                                </LineChart>
+                                                    <Bar dataKey="revenue" fill="#172554" radius={[2, 2, 0, 0]} />
+                                                </BarChart>
                                             </ResponsiveContainer>
                                         )}
                                     </div>
