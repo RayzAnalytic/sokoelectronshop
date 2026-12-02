@@ -1040,7 +1040,7 @@ function AddContentModal({ onClose, onSubmit }: { onClose: () => void; onSubmit:
                                 platform,
                                 scheduledAt: scheduledAt || null,
                                 videoUrl: videoUrl || null,
-                                thumbnailUrl: thumbnailUrl || null,
+                                thumbnailUrl: thumbnailUrl || undefined,
                                 status,
                             })
                         }

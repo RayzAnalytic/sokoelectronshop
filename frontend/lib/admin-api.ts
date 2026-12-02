@@ -410,6 +410,8 @@ import type {
 
     AdminReturnRequest,
     AdminReturnRequestWrite,
+    AdminDirectReturnRequest,
+    AdminDirectReturnRequestWrite,
     AdminReturnFilters,
     AdminReturnCreateWrite,
     AdminReturnPatchWrite,
@@ -5531,28 +5533,28 @@ export const adminApi = {
             list: async (
                 filters: { status?: string } = {},
                 signal?: AbortSignal,
-            ): Promise<AdminReturnRequest[]> => {
+            ): Promise<AdminDirectReturnRequest[]> => {
                 const qs = qsOf(filters);
-                return request<AdminReturnRequest[]>(
+                return request<AdminDirectReturnRequest[]>(
                     `/api/v1/dashboard/direct-orders/returns/${qs}`,
                     { signal },
                 );
             },
 
             detail: (id: number, signal?: AbortSignal) =>
-                request<AdminReturnRequest>(
+                request<AdminDirectReturnRequest>(
                     `/api/v1/dashboard/direct-orders/returns/${id}/`,
                     { signal },
                 ),
 
-            create: (payload: AdminReturnRequestWrite) =>
-                request<AdminReturnRequest>(
+            create: (payload: AdminDirectReturnRequestWrite) =>
+                request<AdminDirectReturnRequest>(
                     '/api/v1/dashboard/direct-orders/returns/',
                     { method: 'POST', body: payload },
                 ),
 
-            update: (id: number, payload: Partial<AdminReturnRequestWrite>) =>
-                request<AdminReturnRequest>(
+            update: (id: number, payload: Partial<AdminDirectReturnRequestWrite>) =>
+                request<AdminDirectReturnRequest>(
                     `/api/v1/dashboard/direct-orders/returns/${id}/`,
                     { method: 'PATCH', body: payload },
                 ),

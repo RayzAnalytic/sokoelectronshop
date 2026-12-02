@@ -503,7 +503,7 @@ export interface AdminPayoutBatch {
     updatedAt: string;
 }
 
-export interface AdminReturnRequest {
+export interface AdminDirectReturnRequest {
     id: number;
     reference: string;
     orderId: number;
@@ -518,6 +518,15 @@ export interface AdminReturnRequest {
     resolvedAt: string | null;
     createdAt: string;
     updatedAt: string;
+}
+
+export interface AdminDirectReturnRequestWrite {
+    orderId: number;
+    status?: 'Requested' | 'Approved' | 'Rejected' | 'Received' | 'Refunded';
+    reason?: 'damaged' | 'wrong_item' | 'not_as_described' | 'late_delivery' | 'changed_mind' | 'other';
+    reasonDetail?: string;
+    refundAmount?: string | number;
+    restock?: boolean;
 }
 export const SOCIAL_PLATFORMS = ['youtube', 'facebook', 'instagram', 'tiktok'] as const;
 export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
@@ -2476,6 +2485,9 @@ export type AdminDirectContentStatus =
 export interface AdminReturnRequest {
     id: number;
     code: string;
+    orderId: string;
+    status: AdminReturnStatus;
+    reason: string;
      
     customer: AdminReturnCustomer;
      
@@ -4251,7 +4263,7 @@ export type AdminDirectOrderSource =
     | 'phone'
     | 'admin';
 
-export type AdminDirectContentPlatform = 'TikTok';
+export type AdminDirectContentPlatform = 'TikTok' | 'Instagram' | 'YouTube';
 
 {/*export type AdminDirectContentStatus =
     | 'Draft'

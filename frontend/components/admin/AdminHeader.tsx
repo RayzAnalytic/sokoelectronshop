@@ -134,7 +134,7 @@ function useGlobalSearch(
           .filter(
             (t) =>
               t.ref.toLowerCase().includes(lower) ||
-              t.orderNumber.toLowerCase().includes(lower),
+              (t.orderNumber ?? '').toLowerCase().includes(lower),
           )
           .slice(0, 3)
           .map((t) => ({

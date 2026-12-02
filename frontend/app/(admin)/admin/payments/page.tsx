@@ -286,7 +286,7 @@ export default function PaymentsOverviewPage() {
                           <td className="py-2 px-3 text-right">
                             {p.status === 'Success' ? (
                               <button
-                                onClick={() => goToReturns(p.orderNumber)}
+                                onClick={() => goToReturns(p.orderNumber ?? '')}
                                 className="inline-flex items-center gap-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-2 py-1.5 rounded font-medium text-[12px] transition"
                                 title="Issue a refund"
                               >

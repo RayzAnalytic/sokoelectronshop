@@ -95,7 +95,7 @@ function fromServer(row: WishlistRow): WishlistItem {
         stock: row.stock,
         stock_count: row.stock_count,
         discount_percent: row.discount_percent,
-        rating: parseFloat(row.product.rating),
+        rating: Number(row.product.rating) || 0,
         review_count: row.product.review_count,
         added_at: new Date(row.added_at).getTime(),
     };

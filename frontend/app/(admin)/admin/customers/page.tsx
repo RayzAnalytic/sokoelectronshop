@@ -676,7 +676,7 @@ function UnifiedCustomersWorkspace({
     }
   };
 
-  const handleAdvanceLead = async (lead: AdminLead, next: string) => {
+  const handleAdvanceLead = async (lead: AdminLead, next: (typeof LEAD_STATUSES)[number]) => {
     try {
       const updated = await adminApi.directOrders.leads.update(lead.id, { status: next });
       setLeads((prev) => prev.map((l) => (l.id === lead.id ? updated : l)));
