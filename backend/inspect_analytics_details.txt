@@ -1,0 +1,3435 @@
+
+===== dashboard/analytics/views.py =====
+from collections import defaultdict
+from datetime import timedelta
+
+from django.conf import settings
+from django.db.models import Avg, Count, DecimalField, F, Max, Min, Q, Sum, Value
+from django.db.models.functions import Coalesce, TruncDate
+from django.http import JsonResponse
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import AnalyticsCache
+
+RANGE_LABELS = {
+    "7days": "Last 7 Days",
+    "30days": "Last 30 Days",
+    "90days": "Last 90 Days",
+    "year": "Year to Date",
+}
+
+LIVE_ORDER_STATUSES = ("CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED")
+REFUND_STATUSES = ("RETURNED", "CANCELLED", "FAILED")
+CACHE_TTL_SECONDS = 300
+
+DECIMAL = DecimalField(max_digits=14, decimal_places=2)
+
+SOURCE_COLORS = {
+    "WhatsApp": "#10b981",
+    "Website": "#0284c7",
+    "Direct": "#6366f1",
+    "Instagram": "#ec4899",
+    "Facebook": "#0284c7",
+    "TikTok": "#f59e0b",
+    "YouTube": "#dc2626",
+    "Organic Search": "#0284c7",
+    "Paid Ads": "#ec4899",
+    "Other": "#94a3b8",
+}
+
+CHANNEL_COLORS = {
+    "Website": "#172554",
+    "WhatsApp": "#10b981",
+    "Instagram": "#ec4899",
+    "Facebook": "#0284c7",
+    "TikTok": "#f59e0b",
+    "YouTube": "#dc2626",
+    "Other": "#6366f1",
+}
+
+DEVICE_LABELS = {
+    "mobile": ("Mobile (Android/iOS)", "#10b981"),
+    "desktop": ("Desktop (Windows/Mac/Linux)", "#0284c7"),
+    "tablet": ("Tablet", "#f59e0b"),
+}
+
+
+def _range_key(request) -> str:
+    today_iso = timezone.localdate().isoformat()
+    rng = request.GET.get("range", "7days")
+    return f"{today_iso}:{rng}"
+
+
+def _resolve_dates(request):
+    rng = request.GET.get("range", "7days")
+    today = timezone.localdate()
+    if rng == "30days":
+        start = today - timedelta(days=29)
+        days = 30
+    elif rng == "90days":
+        start = today - timedelta(days=89)
+        days = 90
+    elif rng == "year":
+        start = today.replace(month=1, day=1)
+        days = max(1, (today - start).days + 1)
+    else:
+        start = today - timedelta(days=6)
+        days = 7
+    return start, today, days
+
+
+def _date_range_days(start, end):
+    out = []
+    cur = start
+    while cur <= end:
+        out.append(cur)
+        cur += timedelta(days=1)
+    return out
+
+
+def _cached_or_build(request, tab: str, builder, empty: dict) -> dict:
+    key = _range_key(request)
+    cutoff = timezone.now() - timedelta(seconds=CACHE_TTL_SECONDS)
+    cached = AnalyticsCache.objects.filter(tab=tab, range_key=key, updated_at__gte=cutoff).first()
+    if cached and cached.payload:
+        return cached.payload
+    try:
+        payload = builder(request)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(
+            "analytics.%s build failed: %s", tab, exc, exc_info=True
+        )
+        payload = dict(empty)
+        payload["error"] = str(exc)
+        return payload
+    AnalyticsCache.objects.update_or_create(
+        tab=tab, range_key=key, defaults={"payload": payload}
+    )
+    return payload
+
+
+def _to_int(v) -> int:
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _to_float(v) -> float:
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _pct_delta(current: float, previous: float) -> tuple[float, bool]:
+    if previous <= 0:
+        return (100.0 if current > 0 else 0.0), True
+    delta = (current - previous) / previous * 100
+    return abs(delta), delta >= 0
+
+
+def _fmt_delta(current: float, previous: float, lower_is_better: bool = False) -> dict:
+    d, up = _pct_delta(current, previous)
+    pos = (not up) if lower_is_better and previous > 0 and current != previous else up
+    if current == previous == 0:
+        pos = True
+    return {"delta": f"{'+' if up else '-'}{d:.1f}%", "positive": pos}
+
+
+def _tail7(series: list) -> list[float]:
+    out = list(series[-7:]) if series else []
+    while len(out) < 7:
+        out.insert(0, 0.0)
+    return [round(float(v or 0), 2) for v in out]
+
+
+def _daily_counts(qs, date_range, field="created_at") -> list[float]:
+    rows = {
+        r["day"]: float(r["n"] or 0)
+        for r in qs.annotate(day=TruncDate(field)).values("day").annotate(n=Count("id"))
+    }
+    return [rows.get(d, 0.0) for d in date_range]
+
+
+def _absolutize(url: str, request=None) -> str:
+    if not url:
+        return ""
+    if url.startswith("http://") or url.startswith("https://"):
+        return url
+    if not url.startswith("/"):
+        url = "/" + url
+    if request is not None:
+        try:
+            return request.build_absolute_uri(url)
+        except Exception:
+            pass
+    site = getattr(settings, "SITE_URL", None)
+    return f"{site.rstrip('/')}{url}" if site else url
+
+
+def _image_url(obj, request=None) -> str:
+    if obj is None:
+        return ""
+
+    for attr in ("image", "logo", "thumbnail", "image_url", "featured_image", "cover"):
+        val = getattr(obj, attr, None)
+        if not val:
+            continue
+        try:
+            url = val.url
+        except (ValueError, AttributeError):
+            url = val if isinstance(val, str) else ""
+        if url:
+            return _absolutize(url, request)
+
+    images = getattr(obj, "images", None)
+    if images is not None and hasattr(images, "all"):
+        try:
+            qs = images.all()
+            if hasattr(images.model, "is_primary"):
+                qs = qs.order_by("-is_primary", "sort_order", "id")
+            elif hasattr(images.model, "sort_order"):
+                qs = qs.order_by("sort_order", "id")
+            first = qs.first()
+            if first is not None:
+                for attr in ("image", "external_url", "file", "photo", "url"):
+                    val = getattr(first, attr, None)
+                    if not val:
+                        continue
+                    try:
+                        url = val.url
+                    except (ValueError, AttributeError):
+                        url = val if isinstance(val, str) else ""
+                    if url:
+                        return _absolutize(url, request)
+        except Exception:
+            pass
+
+    return ""
+
+
+def _bounce_and_duration(pv_qs, session_rows, date_range):
+    total_sess = len(session_rows) or 1
+    bounces = sum(1 for s in session_rows if s["n"] == 1)
+    bounce_now = round(bounces / total_sess * 100, 1)
+
+    durations = []
+    daily_durations = defaultdict(list)
+    for s in session_rows[:200]:
+        rows = list(
+            pv_qs.filter(session_key=s["session_key"]).order_by("created_at")
+        )
+        if len(rows) >= 2:
+            dur = (rows[-1].created_at - rows[0].created_at).total_seconds()
+            durations.append(dur)
+            daily_durations[timezone.localtime(rows[0].created_at).date()].append(dur)
+    duration_now = (sum(durations) / len(durations)) if durations else 0.0
+
+    session_first_day = dict(
+        pv_qs.values("session_key")
+        .annotate(first=Min("created_at__date"))
+        .values_list("session_key", "first")
+    )
+    daily_stats = defaultdict(lambda: {"total": 0, "bounced": 0})
+    for s in session_rows:
+        day = session_first_day.get(s["session_key"])
+        if day is None:
+            continue
+        daily_stats[day]["total"] += 1
+        if s["n"] == 1:
+            daily_stats[day]["bounced"] += 1
+
+    bounce_series_full = []
+    for d in date_range:
+        stats = daily_stats.get(d)
+        if stats and stats["total"] > 0:
+            bounce_series_full.append(round(stats["bounced"] / stats["total"] * 100, 1))
+        else:
+            bounce_series_full.append(0.0)
+
+    duration_series_full = []
+    for d in date_range:
+        vals = daily_durations.get(d, [])
+        duration_series_full.append(
+            round((sum(vals) / len(vals)) / 60, 1) if vals else 0.0
+        )
+
+    return bounce_now, duration_now, bounce_series_full, duration_series_full
+
+
+def _cart_abandonment(start, end, order_count):
+    from checkout.models import Cart, CartItem
+    try:
+        carts_qs = (
+            Cart.objects
+            .filter(updated_at__date__gte=start, updated_at__date__lte=end)
+            .annotate(item_count=Count("items"))
+            .filter(item_count__gt=0)
+        )
+        n_carts = carts_qs.count()
+        if not n_carts:
+            return {"rate": 0.0, "potential_lost": 0}
+
+        cart_ids = list(carts_qs.values_list("id", flat=True))
+        lost = (
+            CartItem.objects
+            .filter(cart_id__in=cart_ids)
+            .aggregate(
+                t=Coalesce(
+                    Sum(F("unit_price") * F("quantity")),
+                    Value(0),
+                    output_field=DECIMAL,
+                )
+            )["t"] or 0
+        )
+
+        denom = n_carts + order_count
+        rate = round(n_carts / denom * 100, 1) if denom else 0.0
+        return {"rate": rate, "potential_lost": int(lost)}
+    except Exception:
+        return {"rate": 0.0, "potential_lost": 0}
+
+
+def _abandoned_carts_payload(start, end, request):
+    from checkout.models import Cart
+
+    try:
+        carts = list(
+            Cart.objects
+            .filter(updated_at__date__gte=start, updated_at__date__lte=end)
+            .annotate(item_count=Count("items"))
+            .filter(item_count__gt=0)
+            .select_related("user")
+            .prefetch_related("items")
+            .order_by("-updated_at")[:50]
+        )
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(
+            "analytics.abandoned_carts query failed: %s", exc, exc_info=True
+        )
+        return []
+
+    out = []
+    for c in carts:
+        try:
+            items = list(c.items.all())
+            if not items:
+                continue
+
+            names = []
+            images = []
+            total_value = 0.0
+
+            for it in items:
+                item_name = (
+                    getattr(it, "name", None)
+                    or getattr(getattr(it, "product", None), "name", None)
+                    or "—"
+                )
+                names.append(item_name)
+
+                qty = _to_int(getattr(it, "quantity", 0)) or 0
+                unit = _to_float(getattr(it, "unit_price", 0)) or 0.0
+                total_value += unit * max(qty, 1)
+
+                raw_img = getattr(it, "image", None) or ""
+                img = _absolutize(raw_img, request) if raw_img else ""
+                if img:
+                    images.append(img)
+
+            extra = max(0, len(items) - 3)
+            summary = ", ".join(names[:3])
+            if extra:
+                summary = f"{summary} +{extra} more"
+
+            user = getattr(c, "user", None)
+            if user and (getattr(user, "first_name", "") or getattr(user, "last_name", "")):
+                customer = f"{user.first_name} {user.last_name}".strip()
+            elif user and getattr(user, "email", ""):
+                customer = user.email
+            else:
+                customer = "Guest"
+
+            phone = getattr(user, "phone", "") if user else ""
+            updated = timezone.localtime(c.updated_at) if getattr(c, "updated_at", None) else None
+
+            out.append({
+                "id": f"AC-{c.id}",
+                "cart_id": c.id,
+                "customer": customer or "Guest",
+                "phone": phone,
+                "items": summary or "—",
+                "item_count": len(items),
+                "item_names": names[:3],
+                "images": images[:3],
+                "value_raw": int(total_value),
+                "value": f"KES {int(total_value):,}",
+                "time": updated.strftime("%H:%M") if updated else "—",
+                "date": updated.strftime("%b %d") if updated else "—",
+                "iso_date": updated.date().isoformat() if updated else None,
+                "user_id": user.id if user else None,
+                "email": getattr(user, "email", "") if user else "",
+                "abandoned_at": (
+                    c.abandoned_at.isoformat()
+                    if getattr(c, "abandoned_at", None) else None
+                ),
+            })
+        except Exception:
+            continue
+
+    return out
+
+
+def _refunds_total_for_range(start, end) -> float:
+    total = 0.0
+    try:
+        from dashboard.returns.models import Refund
+        total += _to_float(
+            Refund.objects
+            .filter(created_at__date__gte=start, created_at__date__lte=end)
+            .exclude(status__iexact="failed")
+            .aggregate(t=Coalesce(Sum("amount"), Value(0), output_field=DECIMAL))["t"]
+        )
+    except Exception:
+        pass
+    if total == 0.0:
+        try:
+            from checkout.models import Order
+            total += _to_float(
+                Order.objects
+                .filter(created_at__date__gte=start, created_at__date__lte=end, status="RETURNED")
+                .aggregate(t=Coalesce(Sum("total"), Value(0), output_field=DECIMAL))["t"]
+            )
+        except Exception:
+            pass
+    return total
+
+
+@require_GET
+def traffic(request):
+    def build(_req):
+        from checkout.models import Cart, Order
+        from dashboard.analytics.models import PageView
+
+        start, end, days = _resolve_dates(_req)
+        prev_start = start - timedelta(days=days)
+        prev_end = start - timedelta(days=1)
+        date_range = _date_range_days(start, end)
+
+        all_orders_now = Order.objects.filter(created_at__date__gte=start, created_at__date__lte=end)
+        orders_now = all_orders_now.filter(status__in=LIVE_ORDER_STATUSES)
+        orders_prev = Order.objects.filter(
+            created_at__date__gte=prev_start,
+            created_at__date__lte=prev_end,
+            status__in=LIVE_ORDER_STATUSES,
+        )
+        order_count = orders_now.count()
+        prev_order_count = orders_prev.count()
+
+        def pv_queryset(s, e):
+            return (
+                PageView.objects
+                .filter(created_at__date__gte=s, created_at__date__lte=e)
+                .exclude(device_type="bot")
+            )
+
+        pv_now = pv_queryset(start, end)
+        pv_prev = pv_queryset(prev_start, prev_end)
+        pv_now_count = pv_now.count()
+        pv_prev_count = pv_prev.count()
+        has_real_pv = pv_now_count > 0
+
+        if has_real_pv:
+            non_empty_sess = pv_now.exclude(session_key="").values("session_key").distinct().count()
+            sessions_now = non_empty_sess or max(1, pv_now.values("user_id").distinct().count())
+            visitors_now = max(sessions_now, order_count)
+            pageviews_now = pv_now_count
+        else:
+            distinct_users = orders_now.exclude(user_id=None).values("user_id").distinct().count()
+            visitors_now = max(distinct_users, order_count)
+            sessions_now = visitors_now
+            pageviews_now = 0
+
+        if pv_prev_count > 0:
+            non_empty_prev = pv_prev.exclude(session_key="").values("session_key").distinct().count()
+            sessions_prev = non_empty_prev or max(1, pv_prev.values("user_id").distinct().count())
+            visitors_prev = max(sessions_prev, prev_order_count)
+            pageviews_prev = pv_prev_count
+        else:
+            distinct_users_prev = orders_prev.exclude(user_id=None).values("user_id").distinct().count()
+            visitors_prev = max(distinct_users_prev, prev_order_count)
+            sessions_prev = visitors_prev
+            pageviews_prev = 0
+
+        conv_now = (order_count / sessions_now * 100) if sessions_now else 0.0
+        conv_prev = (prev_order_count / sessions_prev * 100) if sessions_prev else 0.0
+
+        bounce_now = 0.0
+        duration_now = 0.0
+        bounce_prev = 0.0
+        duration_prev = 0.0
+        bounce_series_full = []
+        duration_series_full = []
+
+        if has_real_pv:
+            session_rows = list(pv_now.exclude(session_key="").values("session_key").annotate(n=Count("id")))
+            if session_rows:
+                bounce_now, duration_now, bounce_series_full, duration_series_full = (
+                    _bounce_and_duration(pv_now, session_rows, date_range)
+                )
+
+        if pv_prev_count > 0:
+            prev_session_rows = list(pv_prev.exclude(session_key="").values("session_key").annotate(n=Count("id")))
+            if prev_session_rows:
+                prev_date_range = _date_range_days(prev_start, prev_end)
+                bounce_prev, duration_prev, _, _ = (
+                    _bounce_and_duration(pv_prev, prev_session_rows, prev_date_range)
+                )
+
+        if bounce_prev > 0:
+            bounce_delta = abs((bounce_now - bounce_prev) / bounce_prev * 100)
+            bounce_positive = bounce_now <= bounce_prev
+        else:
+            bounce_delta = 0.0
+            bounce_positive = True
+
+        if duration_prev > 0:
+            duration_delta = abs((duration_now - duration_prev) / duration_prev * 100)
+            duration_positive = duration_now >= duration_prev
+        else:
+            duration_delta = 0.0
+            duration_positive = True
+
+        bounce_series = _tail7(bounce_series_full) if has_real_pv else [0.0] * 7
+        duration_series = _tail7(duration_series_full) if has_real_pv else [0.0] * 7
+
+        def kpi(id_, label, value, delta_val, positive, spark, detail):
+            return {
+                "id": id_,
+                "label": label,
+                "value": value,
+                "delta": f"{'+' if positive else '-'}{abs(delta_val):.1f}%",
+                "positive": positive,
+                "spark": spark,
+                "detail": detail,
+            }
+
+        s_delta, s_pos = _pct_delta(sessions_now, sessions_prev)
+        v_delta, v_pos = _pct_delta(visitors_now, visitors_prev)
+        p_delta, p_pos = _pct_delta(pageviews_now, pageviews_prev)
+        c_delta, c_pos = _pct_delta(conv_now, conv_prev)
+
+        bounce_value = f"{bounce_now:.1f}%" if has_real_pv else "—"
+        duration_value = (
+            f"{int(duration_now) // 60}m {int(duration_now) % 60}s"
+            if has_real_pv and duration_now > 0 else "—"
+        )
+
+        daily_pv_spark = _tail7(_daily_counts(pv_now, date_range)) if has_real_pv else _tail7(_daily_counts(orders_now, date_range))
+        daily_ord_spark = _tail7(_daily_counts(orders_now, date_range))
+
+        kpis = [
+            kpi("sessions", "Sessions", f"{sessions_now:,}", s_delta, s_pos,
+                daily_pv_spark, "Total user sessions across the storefront."),
+            kpi("visitors", "Unique Visitors", f"{visitors_now:,}", v_delta, v_pos,
+                daily_pv_spark, "Distinct visitors in the selected range."),
+            kpi("pageviews", "Page Views", f"{pageviews_now:,}", p_delta, p_pos,
+                daily_pv_spark, "Total page views across all storefront pages."),
+            kpi("bounce", "Bounce Rate", bounce_value, bounce_delta, bounce_positive,
+                bounce_series, "Sessions that left without interacting beyond the landing page."),
+            kpi("duration", "Avg. Duration", duration_value, duration_delta, duration_positive,
+                duration_series, "Average time spent per session."),
+            kpi("conversion", "Conversion Rate", f"{conv_now:.2f}%", c_delta, c_pos,
+                daily_ord_spark, "Percentage of sessions that completed a purchase."),
+        ]
+
+        if has_real_pv:
+            daily = (
+                pv_now.annotate(day=TruncDate("created_at"))
+                .values("day")
+                .annotate(views=Count("id"), visitors=Count("session_key", distinct=True))
+                .order_by("day")
+            )
+            pv_by_day = {row["day"]: row for row in daily}
+            timeline = []
+            for d in date_range:
+                row = pv_by_day.get(d)
+                vis = (row["visitors"] if row else 0) or 0
+                timeline.append({
+                    "date": d.strftime("%b %d"),
+                    "sessions": vis,
+                    "visitors": vis,
+                    "pageviews": (row["views"] if row else 0) or 0,
+                })
+        else:
+            daily = (
+                orders_now.annotate(day=TruncDate("created_at"))
+                .values("day").annotate(orders=Count("id")).order_by("day")
+            )
+            ord_by_day = {row["day"]: row for row in daily}
+            timeline = []
+            for d in date_range:
+                row = ord_by_day.get(d)
+                o = (row["orders"] if row else 0) or 0
+                timeline.append({
+                    "date": d.strftime("%b %d"),
+                    "sessions": o,
+                    "visitors": o,
+                    "pageviews": 0,
+                })
+
+        source_map = {
+            "whatsapp": "WhatsApp", "web": "Website", "app": "App",
+            "api": "API", "admin": "Direct", "in_store": "In Store", "phone": "Direct",
+        }
+        source_qs = (
+            orders_now.values("source").annotate(
+                orders=Count("id"),
+                revenue=Coalesce(Sum("total"), Value(0), output_field=DECIMAL),
+            )
+        )
+        totals_by_label = defaultdict(lambda: {"orders": 0, "revenue": 0.0})
+        for r in source_qs:
+            label = source_map.get(r["source"], "Other")
+            totals_by_label[label]["orders"] += r["orders"] or 0
+            totals_by_label[label]["revenue"] += _to_float(r["revenue"])
+
+        total_source_orders = sum(t["orders"] for t in totals_by_label.values()) or 1
+
+        sources = []
+        for label, t in totals_by_label.items():
+            share = round(t["orders"] / total_source_orders * 100)
+            sources.append({
+                "name": label,
+                "value": share,
+                "color": SOURCE_COLORS.get(label, "#94a3b8"),
+                "visits": t["orders"],
+                "orders": t["orders"],
+                "revenue": f"KES {_to_int(t['revenue']):,}",
+            })
+        if not sources:
+            sources = [{
+                "name": "Website", "value": 100,
+                "color": SOURCE_COLORS["Website"],
+                "visits": 0, "orders": 0, "revenue": "KES 0",
+            }]
+
+        # Real Funnel from PageView + Cart + Order
+        active_carts_cnt = (
+            Cart.objects
+            .filter(updated_at__date__gte=start, updated_at__date__lte=end)
+            .annotate(ic=Count("items"))
+            .filter(ic__gt=0)
+            .count()
+        )
+        checkout_cnt = max(order_count, all_orders_now.count())
+        add_to_cart_cnt = max(checkout_cnt, active_carts_cnt + checkout_cnt)
+        if has_real_pv:
+            pv_prod = pv_now.filter(Q(path__icontains="/product") | Q(path__icontains="/shop")).values("session_key").distinct().count()
+            prod_view_cnt = max(add_to_cart_cnt, pv_prod)
+            visited_cnt = max(prod_view_cnt, visitors_now)
+        else:
+            prod_view_cnt = add_to_cart_cnt
+            visited_cnt = max(prod_view_cnt, visitors_now)
+
+        def _drop(cur_n: int, prev_n: int) -> str:
+            if prev_n <= 0:
+                return "—"
+            pct = (cur_n - prev_n) / prev_n * 100
+            return f"{pct:.1f}%"
+
+        stages = []
+        if visited_cnt > 0:
+            stages = [
+                {"stage": "Visited Store", "count": visited_cnt, "dropoff": "—",
+                 "breakdown": [{"source": s["name"], "users": int(visited_cnt * s["value"] / 100)} for s in sources]},
+                {"stage": "Product View", "count": prod_view_cnt, "dropoff": _drop(prod_view_cnt, visited_cnt),
+                 "breakdown": [{"source": s["name"], "users": int(prod_view_cnt * s["value"] / 100)} for s in sources]},
+                {"stage": "Add to Cart", "count": add_to_cart_cnt, "dropoff": _drop(add_to_cart_cnt, prod_view_cnt),
+                 "breakdown": [{"source": s["name"], "users": int(add_to_cart_cnt * s["value"] / 100)} for s in sources]},
+                {"stage": "Checkout Initiated", "count": checkout_cnt, "dropoff": _drop(checkout_cnt, add_to_cart_cnt),
+                 "breakdown": [{"source": s["name"], "users": int(checkout_cnt * s["value"] / 100)} for s in sources]},
+                {"stage": "Purchased", "count": order_count, "dropoff": _drop(order_count, checkout_cnt),
+                 "breakdown": [{"source": s["name"], "users": int(order_count * s["value"] / 100)} for s in sources]},
+            ]
+
+        devices = []
+        if has_real_pv:
+            dv_qs = list(
+                pv_now.values("device_type")
+                .annotate(users=Count("session_key", distinct=True), views=Count("id"))
+            )
+            total_dev = sum((r["users"] or r["views"]) for r in dv_qs) or 1
+            for r in dv_qs:
+                key = (r["device_type"] or "desktop").lower()
+                label, color = DEVICE_LABELS.get(key, (key.title(), "#94a3b8"))
+                users = r["users"] or r["views"] or 0
+                devices.append({
+                    "device": label,
+                    "users": users,
+                    "fill": color,
+                    "sessions": users,
+                    "convRate": f"{(order_count / total_dev * 100):.1f}%",
+                    "bounce": "—",
+                })
+            order_map = {"mobile": 0, "desktop": 1, "tablet": 2}
+            devices.sort(key=lambda d: order_map.get(d["device"].split()[0].lower(), 9))
+
+        counties = []
+        try:
+            ord_county_qs = list(
+                orders_now.exclude(address_county="")
+                .values("address_county")
+                .annotate(
+                    orders=Count("id"),
+                    revenue=Coalesce(Sum("total"), Value(0), output_field=DECIMAL),
+                    visitors=Count("user", distinct=True),
+                )
+                .order_by("-orders")[:5]
+            )
+            if ord_county_qs:
+                tot_c = sum(r["orders"] for r in ord_county_qs) or 1
+                for r in ord_county_qs:
+                    counties.append({
+                        "county": r["address_county"],
+                        "share": round(r["orders"] / tot_c * 100),
+                        "visitors": r["visitors"] or r["orders"],
+                        "orders": r["orders"],
+                        "revenue": f"KES {_to_int(r['revenue']):,}",
+                    })
+            else:
+                from account.models import Address
+                county_qs = list(
+                    Address.objects
+                    .filter(user__isnull=False)
+                    .exclude(county="")
+                    .values("county")
+                    .annotate(users=Count("user", distinct=True))
+                    .order_by("-users")[:5]
+                )
+                total_addrs = sum(r["users"] for r in county_qs) or 1
+                for r in county_qs:
+                    cty = r["county"] or "Unknown"
+                    counties.append({
+                        "county": cty,
+                        "share": round(r["users"] / total_addrs * 100),
+                        "visitors": r["users"],
+                        "orders": 0,
+                        "revenue": "KES 0",
+                    })
+        except Exception:
+            counties = []
+
+        abandoned = _abandoned_carts_payload(start, end, _req)
+        cart_abandonment = _cart_abandonment(start, end, order_count)
+
+        trend_by_day = defaultdict(int)
+        for c in abandoned:
+            if c.get("iso_date"):
+                trend_by_day[c["iso_date"]] += 1
+        abandoned_trend = [
+            {
+                "date": d.strftime("%b %d"),
+                "carts": trend_by_day.get(d.isoformat(), 0),
+                "iso_date": d.isoformat(),
+            }
+            for d in date_range
+        ]
+
+        return {
+            "kpis": kpis,
+            "sessions_timeline": timeline,
+            "sources": sources,
+            "funnel": stages,
+            "devices": devices,
+            "counties": counties,
+            "abandoned_carts": abandoned,
+            "abandoned_trend": abandoned_trend,
+            "cart_abandonment": cart_abandonment,
+        }
+
+    return JsonResponse(_cached_or_build(
+        request, "traffic", build,
+        {"kpis": [], "sessions_timeline": [], "sources": [], "funnel": [],
+         "devices": [], "counties": [], "abandoned_carts": [], "abandoned_trend": [],
+         "cart_abandonment": {"rate": 0.0, "potential_lost": 0}},
+    ))
+
+
+@require_GET
+def sales(request):
+    def build(_req):
+        from catalog.models import Brand, Category, Product
+        from checkout.models import Order, OrderItem
+
+        start, end, days = _resolve_dates(_req)
+        prev_start = start - timedelta(days=days)
+        prev_end = start - timedelta(days=1)
+
+        def agg(qs):
+            return qs.aggregate(
+                gross=Coalesce(Sum("total"), Value(0), output_field=DECIMAL),
+                discounts=Coalesce(Sum("discount"), Value(0), output_field=DECIMAL),
+                orders=Count("id"),
+            )
+
+        now = agg(Order.objects.filter(
+            created_at__date__gte=start, created_at__date__lte=end,
+            status__in=LIVE_ORDER_STATUSES,
+        ))
+        prev = agg(Order.objects.filter(
+            created_at__date__gte=prev_start, created_at__date__lte=prev_end,
+            status__in=LIVE_ORDER_STATUSES,
+        ))
+
+        gross = _to_float(now["gross"])
+        prev_gross = _to_float(prev["gross"])
+        orders = now["orders"] or 0
+        prev_orders = prev["orders"] or 0
+        discounts = _to_float(now["discounts"])
+        refunds = _refunds_total_for_range(start, end)
+        prev_refunds = _refunds_total_for_range(prev_start, prev_end)
+        net = max(0.0, gross - refunds)
+        prev_net = max(0.0, prev_gross - prev_refunds)
+
+        aov = (gross / orders) if orders else 0.0
+        prev_aov = (prev_gross / prev_orders) if prev_orders else 0.0
+        growth, growth_pos = _pct_delta(gross, prev_gross)
+
+        summary = {
+            "gross": int(gross),
+            "net": int(net),
+            "refunds": int(refunds),
+            "discounts": int(discounts),
+            "orders": orders,
+            "aov": int(aov),
+            "revenueGrowth": round(growth, 1) if growth_pos else -round(growth, 1),
+            "deltas": {
+                "gross": _fmt_delta(gross, prev_gross),
+                "net": _fmt_delta(net, prev_net),
+                "refunds": _fmt_delta(refunds, prev_refunds, lower_is_better=True),
+                "orders": _fmt_delta(orders, prev_orders),
+                "aov": _fmt_delta(aov, prev_aov),
+                "revenueGrowth": {"delta": f"{'+' if growth_pos else '-'}{round(growth, 1)}%", "positive": growth_pos},
+            },
+        }
+
+        daily = (
+            Order.objects
+            .filter(created_at__date__gte=start, created_at__date__lte=end,
+                    status__in=LIVE_ORDER_STATUSES)
+            .annotate(day=TruncDate("created_at"))
+            .values("day")
+            .annotate(
+                gross=Coalesce(Sum("total"), Value(0), output_field=DECIMAL),
+            )
+            .order_by("day")
+        )
+        ord_by_day = {row["day"]: row for row in daily}
+        ref_by_day = {
+            row["day"]: _to_int(row["r"])
+            for row in Order.objects.filter(
+                created_at__date__gte=start, created_at__date__lte=end,
+                status__in=REFUND_STATUSES,
+            ).annotate(day=TruncDate("created_at")).values("day").annotate(
+                r=Coalesce(Sum("total"), Value(0), output_field=DECIMAL)
+            )
+        }
+        trend = []
+        for d in _date_range_days(start, end):
+            row = ord_by_day.get(d)
+            g = _to_int(row["gross"]) if row else 0
+            r = ref_by_day.get(d, 0)
+            trend.append({
+                "date": d.strftime("%b %d"),
+                "gross": g,
+                "net": max(0, g - r),
+                "refunds": r,
+            })
+
+        all_items_now = list(
+            OrderItem.objects
+            .filter(
+                order__created_at__date__gte=start,
+                order__created_at__date__lte=end,
+                order__status__in=LIVE_ORDER_STATUSES,
+            )
+            .values("product_id", "name")
+            .annotate(
+                revenue=Coalesce(Sum(F("unit_price") * F("quantity")), Value(0), output_field=DECIMAL),
+                orders=Count("order", distinct=True),
+                units=Sum("quantity"),
+            )
+            .order_by("-revenue")
+        )
+        prev_items_rev = dict(
+            OrderItem.objects
+            .filter(
+                order__created_at__date__gte=prev_start,
+                order__created_at__date__lte=prev_end,
+                order__status__in=LIVE_ORDER_STATUSES,
+            )
+            .values("product_id")
+            .annotate(rev=Coalesce(Sum(F("unit_price") * F("quantity")), Value(0), output_field=DECIMAL))
+            .values_list("product_id", "rev")
+        )
+
+        pids = [r["product_id"] for r in all_items_now if r["product_id"]]
+        product_meta = {
+            p.id: {
+                "image": _image_url(p, _req),
+                "category_name": p.category.name if p.category_id else None,
+                "brand_name": p.brand.name if p.brand_id else None,
+            }
+            for p in Product.objects.filter(id__in=pids).select_related("category", "brand")
+        }
+
+        by_product = []
+        for r in all_items_now[:10]:
+            meta = product_meta.get(r["product_id"], {})
+            cur_r = _to_float(r["revenue"])
+            prv_r = _to_float(prev_items_rev.get(r["product_id"], 0))
+            gd, gp = _pct_delta(cur_r, prv_r)
+            by_product.append({
+                "name": r["name"] or "—",
+                "revenue": _to_int(cur_r),
+                "orders": r["orders"] or 0,
+                "units": r["units"] or 0,
+                "growth": round(gd, 1) if gp else -round(gd, 1),
+                "image": meta.get("image") or "",
+            })
+
+        cat_totals = defaultdict(lambda: {"revenue": 0, "orders": 0, "units": 0})
+        brand_totals = defaultdict(lambda: {"revenue": 0, "orders": 0, "units": 0})
+        for r in all_items_now:
+            meta = product_meta.get(r["product_id"], {})
+            cat = meta.get("category_name") or "Other"
+            cat_totals[cat]["revenue"] += _to_int(r["revenue"])
+            cat_totals[cat]["orders"] += r["orders"] or 0
+            cat_totals[cat]["units"] += r["units"] or 0
+            br = meta.get("brand_name") or "Other"
+            brand_totals[br]["revenue"] += _to_int(r["revenue"])
+            brand_totals[br]["orders"] += r["orders"] or 0
+            brand_totals[br]["units"] += r["units"] or 0
+
+        cat_objs = {c.name: c for c in Category.objects.filter(name__in=cat_totals.keys())}
+        palette = ["#10b981", "#0284c7", "#6366f1", "#f59e0b", "#ec4899"]
+        by_category = [
+            {
+                "name": k,
+                "revenue": v["revenue"],
+                "orders": v["orders"],
+                "units": v["units"],
+                "growth": 0,
+                "color": palette[i % len(palette)],
+                "image": _image_url(cat_objs.get(k), _req),
+            }
+            for i, (k, v) in enumerate(sorted(
+                cat_totals.items(), key=lambda kv: -kv[1]["revenue"]
+            )[:5])
+        ]
+
+        brand_objs = {b.name: b for b in Brand.objects.filter(name__in=brand_totals.keys())}
+        by_brand = [
+            {
+                "name": k,
+                "revenue": v["revenue"],
+                "orders": v["orders"],
+                "units": v["units"],
+                "growth": 0,
+                "color": ["#172554", "#10b981", "#0284c7", "#f59e0b", "#ec4899"][i % 5],
+                "image": _image_url(brand_objs.get(k), _req),
+            }
+            for i, (k, v) in enumerate(sorted(
+                brand_totals.items(), key=lambda kv: -kv[1]["revenue"]
+            )[:5])
+        ]
+
+        return {
+            "summary": summary,
+            "trend": trend,
+            "by_product": by_product,
+            "by_category": by_category,
+            "by_brand": by_brand,
+        }
+
+    return JsonResponse(_cached_or_build(
+        request, "sales", build,
+        {"summary": {"gross": 0, "net": 0, "refunds": 0, "discounts": 0,
+                     "orders": 0, "aov": 0, "revenueGrowth": 0},
+         "trend": [], "by_product": [], "by_category": [], "by_brand": []},
+    ))
+
+
+@require_GET
+def customers(request):
+    def build(_req):
+        from checkout.models import Order
+        from dashboard.customers.models import CustomerProfile
+
+        start, end, days = _resolve_dates(_req)
+        prev_start = start - timedelta(days=days)
+        prev_end = start - timedelta(days=1)
+
+        first_by_cust = dict(
+            Order.objects
+            .filter(user__isnull=False, status__in=LIVE_ORDER_STATUSES)
+            .values("user_id")
+            .annotate(first=Min("created_at__date"))
+            .values_list("user_id", "first")
+        )
+
+        def split_new_ret(s, e):
+            seen = (
+                Order.objects
+                .filter(created_at__date__gte=s, created_at__date__lte=e, user__isnull=False)
+                .values("created_at__date", "user_id")
+                .distinct()
+            )
+            n_day = defaultdict(int)
+            r_day = defaultdict(int)
+            for r in seen:
+                day = r["created_at__date"]
+                uid = r["user_id"]
+                if first_by_cust.get(uid) == day:
+                    n_day[day] += 1
+                else:
+                    r_day[day] += 1
+            return n_day, r_day
+
+        new_by_day, ret_by_day = split_new_ret(start, end)
+        prev_new_day, prev_ret_day = split_new_ret(prev_start, prev_end)
+
+        nvr = []
+        for d in _date_range_days(start, end):
+            nvr.append({
+                "date": d.strftime("%b %d"),
+                "new": new_by_day.get(d, 0),
+                "returning": ret_by_day.get(d, 0),
+            })
+
+        total_new = sum(new_by_day.values())
+        total_ret = sum(ret_by_day.values())
+        total_cust = total_new + total_ret
+        retention = (total_ret / total_cust * 100) if total_cust else 0.0
+
+        prev_new = sum(prev_new_day.values())
+        prev_ret = sum(prev_ret_day.values())
+        prev_tot = prev_new + prev_ret
+        prev_ret_rate = (prev_ret / prev_tot * 100) if prev_tot else 0.0
+
+        profiles_qs = CustomerProfile.objects.all()
+        ltv_avg = profiles_qs.aggregate(a=Avg("total_spent"))["a"] or 0
+        orders_total = profiles_qs.aggregate(s=Sum("orders_count"))["s"] or 0
+        spend_total = profiles_qs.aggregate(s=Sum("total_spent"))["s"] or 0
+        aov_avg = (float(spend_total) / orders_total) if orders_total else 0.0
+
+        marketing_spend = 0.0
+        try:
+            from dashboard.social.models import SocialCampaign
+            marketing_spend += _to_float(
+                SocialCampaign.objects.filter(start_date__lte=end, end_date__gte=start)
+                .aggregate(s=Coalesce(Sum("actual_spend"), Value(0), output_field=DECIMAL))["s"]
+            )
+        except Exception:
+            pass
+        try:
+            from dashboard.whatsapp.models import WhatsAppMessagingCost
+            marketing_spend += _to_float(
+                WhatsAppMessagingCost.objects.filter(date__gte=start, date__lte=end)
+                .aggregate(s=Coalesce(Sum("cost"), Value(0), output_field=DECIMAL))["s"]
+            )
+        except Exception:
+            pass
+        cac = int(marketing_spend / total_new) if total_new > 0 and marketing_spend > 0 else 0
+
+        d_new = _fmt_delta(total_new, prev_new)
+        d_ret = _fmt_delta(total_ret, prev_ret)
+        d_rate = _fmt_delta(retention, prev_ret_rate)
+
+        metrics = [
+            {"id": "new", "label": "New Customers", "value": f"{total_new:,}",
+             "delta": d_new["delta"], "positive": d_new["positive"],
+             "detail": "First-time buyers this period."},
+            {"id": "returning", "label": "Returning Customers", "value": f"{total_ret:,}",
+             "delta": d_ret["delta"], "positive": d_ret["positive"],
+             "detail": "Customers with 2+ purchases."},
+            {"id": "retention", "label": "Retention Rate", "value": f"{retention:.1f}%",
+             "delta": d_rate["delta"], "positive": d_rate["positive"],
+             "detail": "Customers who purchased again within the range."},
+            {"id": "ltv", "label": "Customer LTV", "value": f"KES {int(ltv_avg):,}",
+             "delta": "+0.0%", "positive": True,
+             "detail": "Average lifetime value per customer."},
+            {"id": "aov", "label": "Avg. Spend / Order", "value": f"KES {int(aov_avg):,}",
+             "delta": "+0.0%", "positive": True,
+             "detail": "Average order value across all customers."},
+            {"id": "acq", "label": "Acquisition Cost", "value": f"KES {cac:,}",
+             "delta": "+0.0%", "positive": True,
+             "detail": "Blended campaign & messaging spend per new buyer."},
+        ]
+
+        top = profiles_qs.select_related("user").order_by("-total_spent")[:10]
+        top_customers = []
+        for p in top:
+            u = p.user
+            name = f"{u.first_name} {u.last_name}".strip() or u.email
+            initials = "".join([n[0] for n in name.split() if n][:2]).upper()
+            top_customers.append({
+                "id": str(p.id),
+                "name": name,
+                "email": u.email,
+                "orders": p.orders_count or 0,
+                "spent": _to_int(p.total_spent),
+                "avatar": initials,
+                "tier": p.segment or "Regular",
+            })
+
+        return {
+            "metrics": metrics,
+            "new_vs_returning": nvr,
+            "top_customers": top_customers,
+        }
+
+    return JsonResponse(_cached_or_build(
+        request, "customers", build,
+        {"metrics": [], "new_vs_returning": [], "top_customers": []},
+    ))
+
+
+@require_GET
+def products(request):
+    def build(_req):
+        from catalog.models import Product
+        from checkout.models import OrderItem
+
+        start, end, _days = _resolve_dates(_req)
+
+        perf_qs = (
+            OrderItem.objects
+            .filter(
+                order__created_at__date__gte=start,
+                order__created_at__date__lte=end,
+                order__status__in=LIVE_ORDER_STATUSES,
+            )
+            .values("product_id", "name")
+            .annotate(
+                purchases=Sum("quantity"),
+                revenue=Coalesce(Sum(F("unit_price") * F("quantity")), Value(0), output_field=DECIMAL),
+            )
+            .order_by("-revenue")[:30]
+        )
+
+        pids = [r["product_id"] for r in perf_qs if r["product_id"]]
+        product_meta = {
+            p.id: {
+                "sku": p.slug or "—",
+                "image": _image_url(p, _req),
+                "stock": p.stock_quantity or 0,
+                "views": getattr(p, "views_count", 0) or 0,
+                "category": p.category.name if p.category_id else "—",
+            }
+            for p in Product.objects.filter(id__in=pids).select_related("category")
+        }
+
+        rows = []
+        for r in perf_qs:
+            meta = product_meta.get(r["product_id"], {})
+            purchases = r["purchases"] or 0
+            views = max(meta.get("views", 0), purchases)
+            revenue = _to_int(r["revenue"])
+            stock = meta.get("stock", 0)
+            conversion = (purchases / views * 100) if views else 0.0
+
+            if stock == 0:
+                status = "out"
+            elif revenue > 200000:
+                status = "best"
+            elif revenue > 50000:
+                status = "low"
+            else:
+                status = "abandoned"
+
+            rows.append({
+                "id": str(r["product_id"]),
+                "name": r["name"] or "—",
+                "sku": meta.get("sku", "—"),
+                "image": meta.get("image") or "",
+                "views": views,
+                "purchases": purchases,
+                "revenue": revenue,
+                "stock": stock,
+                "category": meta.get("category", "—"),
+                "conversion": f"{conversion:.2f}%",
+                "status": status,
+            })
+
+        most_viewed = max(rows, key=lambda r: r["views"], default=None)
+        most_purchased = max(rows, key=lambda r: r["purchases"], default=None)
+        best_seller = next((r for r in rows if r["status"] == "best"), None) or most_purchased
+
+        return {
+            "summary": {
+                "most_viewed": (most_viewed or {}).get("name", "—"),
+                "most_purchased": (most_purchased or {}).get("name", "—"),
+                "best_seller": (best_seller or {}).get("name", "—"),
+                "low_performers": sum(1 for r in rows if r["status"] == "low"),
+                "out_of_stock": sum(1 for r in rows if r["status"] == "out"),
+                "abandoned": sum(1 for r in rows if r["status"] == "abandoned"),
+            },
+            "rows": rows,
+        }
+
+    return JsonResponse(_cached_or_build(
+        request, "products", build,
+        {"summary": {"most_viewed": "—", "most_purchased": "—", "best_seller": "—",
+                     "low_performers": 0, "out_of_stock": 0, "abandoned": 0},
+         "rows": []},
+    ))
+
+
+@require_GET
+def channels(request):
+    def build(_req):
+        from checkout.models import Order
+
+        start, end, _days = _resolve_dates(_req)
+
+        source_map = {
+            "whatsapp": "WhatsApp", "web": "Website", "app": "App",
+            "api": "API", "admin": "Other", "in_store": "Other", "phone": "Other",
+            "instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok", "youtube": "YouTube",
+        }
+        qs = (
+            Order.objects
+            .filter(created_at__date__gte=start, created_at__date__lte=end,
+                    status__in=LIVE_ORDER_STATUSES)
+            .values("source")
+            .annotate(
+                orders=Count("id"),
+                revenue=Coalesce(Sum("total"), Value(0), output_field=DECIMAL),
+            )
+        )
+
+        totals_by_label = defaultdict(lambda: {"orders": 0, "revenue": 0.0, "visits": 0})
+        for r in qs:
+            label = source_map.get((r["source"] or "").lower(), "Other")
+            totals_by_label[label]["orders"] += r["orders"] or 0
+            totals_by_label[label]["revenue"] += _to_float(r["revenue"])
+
+        # Include Direct / TikTok Shop orders
+        try:
+            from dashboard.direct_orders.models import DirectOrder
+            do_qs = (
+                DirectOrder.objects
+                .filter(created_at__date__gte=start, created_at__date__lte=end)
+                .exclude(status__in=("CANCELLED", "cancelled", "FAILED", "failed", "RETURNED", "returned"))
+                .values("source")
+                .annotate(orders=Count("id"), revenue=Coalesce(Sum("total"), Value(0), output_field=DECIMAL))
+            )
+            for r in do_qs:
+                src = (r["source"] or "tiktok").lower()
+                label = source_map.get(src, "TikTok" if "tiktok" in src else "Other")
+                totals_by_label[label]["orders"] += r["orders"] or 0
+                totals_by_label[label]["revenue"] += _to_float(r["revenue"])
+        except Exception:
+            pass
+
+        # Include WhatsApp Commerce orders
+        try:
+            from dashboard.whatsapp.models import WhatsAppOrder
+            wa_agg = (
+                WhatsAppOrder.objects
+                .filter(created_at__date__gte=start, created_at__date__lte=end)
+                .exclude(status__in=("CANCELLED", "cancelled", "FAILED", "failed"))
+                .aggregate(orders=Count("id"), revenue=Coalesce(Sum("total"), Value(0), output_field=DECIMAL))
+            )
+            if wa_agg["orders"]:
+                totals_by_label["WhatsApp"]["orders"] += wa_agg["orders"]
+                totals_by_label["WhatsApp"]["revenue"] += _to_float(wa_agg["revenue"])
+        except Exception:
+            pass
+
+        # Include Social attribution visits & orders
+        social_visits = defaultdict(int)
+        social_orders = defaultdict(int)
+        social_rev = defaultdict(float)
+        try:
+            from dashboard.social.models import AttributionEventType, SocialAttributionEvent
+            attr_qs = SocialAttributionEvent.objects.filter(
+                occurred_at__date__gte=start, occurred_at__date__lte=end
+            )
+            for r in attr_qs.values("platform", "event_type").annotate(
+                cnt=Count("id"),
+                rev=Coalesce(Sum("revenue"), Value(0), output_field=DECIMAL),
+            ):
+                label = source_map.get((r["platform"] or "").lower(), (r["platform"] or "Other").title())
+                if r["event_type"] == AttributionEventType.VISIT:
+                    social_visits[label] += r["cnt"] or 0
+                elif r["event_type"] == AttributionEventType.ORDER:
+                    social_orders[label] += r["cnt"] or 0
+                    social_rev[label] += _to_float(r["rev"])
+        except Exception:
+            pass
+
+        for lbl, vcnt in social_visits.items():
+            totals_by_label[lbl]["visits"] += vcnt
+        for lbl, ocnt in social_orders.items():
+            if totals_by_label[lbl]["orders"] == 0:
+                totals_by_label[lbl]["orders"] += ocnt
+                totals_by_label[lbl]["revenue"] += social_rev[lbl]
+
+        total_orders = sum(t["orders"] for t in totals_by_label.values()) or 1
+
+        rows = []
+        for label, t in sorted(totals_by_label.items(), key=lambda kv: -kv[1]["orders"]):
+            share = round(t["orders"] / total_orders * 100)
+            revenue = _to_int(t["revenue"])
+            visitors = t["visits"] or t["orders"]
+            conv = (t["orders"] / visitors * 100) if visitors else 0.0
+            rows.append({
+                "name": label,
+                "share": share,
+                "visitors": visitors,
+                "orders": t["orders"],
+                "revenue": f"KES {revenue:,}",
+                "convRate": f"{conv:.1f}%",
+                "color": CHANNEL_COLORS.get(label, "#94a3b8"),
+                "icon": label,
+            })
+
+        if not rows:
+            rows = [{"name": "Website", "share": 100, "visitors": 0, "orders": 0,
+                     "revenue": "KES 0", "convRate": "0.0%",
+                     "color": CHANNEL_COLORS["Website"], "icon": "Website"}]
+
+        daily = (
+            Order.objects
+            .filter(created_at__date__gte=start, created_at__date__lte=end,
+                    status__in=LIVE_ORDER_STATUSES)
+            .annotate(day=TruncDate("created_at"))
+            .values("day", "source")
+            .annotate(orders=Count("id"))
+            .order_by("day")
+        )
+
+        trend_key = {
+            "WhatsApp": "whatsapp", "Website": "website", "Instagram": "instagram",
+            "Facebook": "facebook", "TikTok": "tiktok",
+        }
+
+        by_day = {
+            d: {"whatsapp": 0, "instagram": 0, "facebook": 0,
+                "tiktok": 0, "website": 0, "other": 0}
+            for d in _date_range_days(start, end)
+        }
+        for r in daily:
+            label = source_map.get((r["source"] or "").lower(), "Other")
+            key = trend_key.get(label, "other")
+            if r["day"] in by_day:
+                by_day[r["day"]][key] += r["orders"]
+
+        trend = [
+            {"date": d.strftime("%b %d"), **counts}
+            for d, counts in sorted(by_day.items())
+        ]
+
+        social_activity = []
+        try:
+            from dashboard.social.models import SocialAccount, SocialPlatformDailyMetric, SocialScheduledPost
+            sm = (
+                SocialPlatformDailyMetric.objects
+                .filter(date__gte=start, date__lte=end)
+                .values("platform")
+                .annotate(
+                    reach=Coalesce(Sum("reach"), Value(0)),
+                    engagement=Coalesce(Sum("engagement"), Value(0)),
+                    views=Coalesce(Sum("views"), Value(0)),
+                )
+            )
+            by_plat = {r["platform"]: r for r in sm}
+            if not by_plat:
+                for r in (
+                    SocialScheduledPost.objects
+                    .filter(published_at__date__gte=start, published_at__date__lte=end)
+                    .values("platform")
+                    .annotate(
+                        reach=Coalesce(Sum("reach"), Value(0)),
+                        engagement=Coalesce(Sum("likes"), Value(0)) + Coalesce(Sum("comments"), Value(0)),
+                        views=Coalesce(Sum("views"), Value(0)),
+                    )
+                ):
+                    by_plat[r["platform"]] = r
+
+            platform_labels = {
+                "facebook": ("Facebook", "#0284c7"),
+                "instagram": ("Instagram", "#ec4899"),
+                "tiktok": ("TikTok", "#f59e0b"),
+                "youtube": ("YouTube", "#dc2626"),
+            }
+            for acc in SocialAccount.objects.filter(status="connected"):
+                key = (acc.platform or "").lower()
+                name, color = platform_labels.get(key, (acc.platform.title(), "#94a3b8"))
+                m = by_plat.get(key, {})
+                metric_val = _to_int(m.get("reach") or m.get("views") or acc.followers or 0)
+                metric_lbl = "Reach" if m.get("reach") else ("Views" if m.get("views") else "Followers")
+                social_activity.append({
+                    "platform": name,
+                    "metric": f"{acc.display_name or acc.username or name} · {metric_lbl}",
+                    "value": f"{metric_val:,}",
+                    "delta": f"{_to_int(m.get('engagement', 0)):,} eng",
+                    "positive": True,
+                    "color": color,
+                })
+        except Exception:
+            pass
+
+        attribution = [
+            {"platform": "WhatsApp Business API", "metric": "Chat → Order",
+             "value": f"{(next((r['share'] for r in rows if r['name'] == 'WhatsApp'), 0))}%",
+             "desc": "Direct & WhatsApp commerce share"},
+            {"platform": "Instagram Shop", "metric": "Profile → Store visit",
+             "value": f"{social_visits.get('Instagram', 0):,} visits · {social_orders.get('Instagram', 0)} orders",
+             "desc": "Tracked social attribution"},
+            {"platform": "TikTok Shop / Pixel", "metric": "Video → Store order",
+             "value": f"{(next((r['orders'] for r in rows if r['name'] == 'TikTok'), 0))} orders",
+             "desc": "Direct & video attribution"},
+        ]
+
+        return {
+            "channels": rows,
+            "trend": trend,
+            "social_activity": social_activity,
+            "attribution": attribution,
+        }
+
+    return JsonResponse(_cached_or_build(
+        request, "channels", build,
+        {"channels": [], "trend": [], "social_activity": [], "attribution": []},
+    ))
+
+
+@require_POST
+def refresh_cache(request):
+    import json
+    try:
+        body = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        body = {}
+
+    tab = body.get("tab")
+    if tab:
+        if tab not in dict(AnalyticsCache.TAB_CHOICES):
+            return JsonResponse({"ok": False, "error": "Unknown tab"}, status=400)
+        deleted, _ = AnalyticsCache.objects.filter(tab=tab).delete()
+    else:
+        deleted, _ = AnalyticsCache.objects.all().delete()
+
+    return JsonResponse({"ok": True, "cleared": tab or "all", "deleted": deleted})
+
+
+===== dashboard/direct_orders/views.py (matching ['analytic', 'finance', 'health']) =====
+
+--- AnalyticsSummaryView (L2645-2743) ---
+class AnalyticsSummaryView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request):
+        orders = DirectOrder.objects.all()
+        now = timezone.now()
+        start_of_month = now.replace(
+            day=1, hour=0, minute=0, second=0, microsecond=0,
+        )
+
+        month_orders = orders.filter(created_at__gte=start_of_month)
+        month_revenue = month_orders.aggregate(
+            total=Sum("total"),
+        )["total"] or 0
+
+        pending_shipment = orders.filter(
+            status__in=["Paid", "Awaiting Shipment"],
+        ).count()
+
+        active_creators = Creator.objects.filter(status="Active").count()
+
+        total_orders = orders.count()
+        converted_leads = Lead.objects.filter(status="Converted").count()
+        conversion_rate = (
+            round((converted_leads / total_orders) * 100, 2)
+            if total_orders else 0
+        )
+
+        by_source = list(
+            orders.values("source").annotate(
+                count=Count("id"),
+                revenue=Sum("total"),
+            )
+        )
+
+        by_status = list(
+            orders.values("status").annotate(count=Count("id"))
+        )
+
+        daily = []
+        for i in range(6, -1, -1):
+            day = (now - timedelta(days=i)).date()
+            day_orders = orders.filter(created_at__date=day)
+            daily.append(
+                {
+                    "day": day.strftime("%a"),
+                    "date": day.isoformat(),
+                    "orders": day_orders.count(),
+                    "revenue": str(
+                        day_orders.aggregate(t=Sum("total"))["t"] or 0
+                    ),
+                }
+            )
+
+        customers_total = Customer.objects.count()
+        new_customers = Customer.objects.filter(
+            created_at__gte=now - timedelta(days=30),
+        ).count()
+        returning_customers = Customer.objects.filter(total_orders__gte=2).count()
+
+        ad_spend = AdCampaign.objects.aggregate(t=Sum("spend"))["t"] or 0
+        attributed_revenue = AdCampaign.objects.aggregate(
+            t=Sum("attributed_revenue"),
+        )["t"] or 0
+        roas = (
+            round(float(attributed_revenue) / float(ad_spend), 2)
+            if ad_spend else 0
+        )
+
+        fulfillment = {
+            "delivered": orders.filter(status="Delivered").count(),
+            "shipped": orders.filter(status="Shipped").count(),
+            "cancelled": orders.filter(status="Cancelled").count(),
+            "returned": orders.filter(status="Returned").count(),
+        }
+
+        return Response(
+            {
+                "monthOrders": month_orders.count(),
+                "monthRevenue": str(month_revenue),
+                "pendingShipment": pending_shipment,
+                "activeCreators": active_creators,
+                "conversionRate": conversion_rate,
+                "bySource": by_source,
+                "byStatus": by_status,
+                "daily": daily,
+                "customers": {
+                    "total": customers_total,
+                    "new30d": new_customers,
+                    "returning": returning_customers,
+                },
+                "marketing": {
+                    "adSpend": str(ad_spend),
+                    "attributedRevenue": str(attributed_revenue),
+                    "roas": roas,
+                },
+                "fulfillment": fulfillment,
+            }
+        )
+
+--- FinanceSummaryView (L2746-2784) ---
+class FinanceSummaryView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request):
+        orders = DirectOrder.objects.all()
+        creators = Creator.objects.all()
+
+        gross = orders.aggregate(t=Sum("total"))["t"] or 0
+        refunds = ReturnRequest.objects.filter(status="Refunded").aggregate(
+            t=Sum("refund_amount"),
+        )["t"] or 0
+        commissions = creators.aggregate(
+            t=Sum("sales__commission_amount", filter=Q(sales__paid=False))
+        )["t"] or 0
+        withholding = float(commissions) * 0.05
+
+        expenses = Expense.objects.aggregate(t=Sum("amount"))["t"] or 0
+        ad_spend = AdCampaign.objects.aggregate(t=Sum("spend"))["t"] or 0
+
+        net = (
+            float(gross)
+            - float(refunds)
+            - float(commissions)
+            - withholding
+            - float(expenses)
+            - float(ad_spend)
+        )
+
+        return Response(
+            {
+                "grossRevenue": str(gross),
+                "refunds": str(refunds),
+                "creatorCommissions": str(commissions),
+                "withholdingTax": str(round(withholding, 2)),
+                "expenses": str(expenses),
+                "advertisingSpend": str(ad_spend),
+                "netRevenue": str(round(net, 2)),
+            }
+        )
+
+--- HealthSummaryView (L2787-2805) ---
+class HealthSummaryView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def get(self, request):
+        rows = []
+        for i in Integration.objects.all().order_by("name"):
+            rows.append(
+                {
+                    "key": i.key,
+                    "name": i.name,
+                    "status": i.status,
+                    "accountName": i.account_name,
+                    "lastSyncAt": i.last_sync_at.isoformat() if i.last_sync_at else None,
+                    "error": i.error_message,
+                    "warnings": 1 if i.error_message else 0,
+                    "syncFailures": 1 if i.status == "error" else 0,
+                }
+            )
+        return Response({"integrations": rows})
+
+===== dashboard/whatsapp/views.py (matching ['analytic', 'connection', 'health']) =====
+
+--- ConnectionView (L224-229) ---
+class ConnectionView(WhatsAppBaseView):
+    """GET /api/whatsapp/connection"""
+
+    def get(self, request):
+        account = WhatsAppAccount.get_solo()
+        return Response(ConnectionSerializer(account).data)
+
+--- ConnectionConnectView (L232-256) ---
+class ConnectionConnectView(WhatsAppBaseView):
+    """POST /api/whatsapp/connection/connect"""
+
+    def post(self, request):
+        account = WhatsAppAccount.get_solo()
+        account.connection_state = "connecting"
+        account.save(update_fields=["connection_state", "updated_at"])
+        _audit(request, "connection.connect", f"account:{account.pk}")
+
+        app_id = getattr(dj_settings, "META_APP_ID", "")
+        config_id = getattr(dj_settings, "META_WA_EMBEDDED_SIGNUP_CONFIG_ID", "")
+        redirect_uri = getattr(
+            dj_settings,
+            "META_WA_OAUTH_REDIRECT_URI",
+            f"{getattr(dj_settings, 'PUBLIC_BASE_URL', '').rstrip('/')}/whatsapp/analytics?tab=connection",
+        )
+        if app_id and config_id:
+            onboarding_url = (
+                f"https://www.facebook.com/v20.0/dialog/oauth"
+                f"?client_id={app_id}&config_id={config_id}"
+                f"&response_type=code&redirect_uri={redirect_uri}"
+            )
+        else:
+            onboarding_url = "/whatsapp/analytics?tab=connection"
+        return Response({"onboardingUrl": onboarding_url})
+
+--- ConnectionReauthView (L259-265) ---
+class ConnectionReauthView(WhatsAppBaseView):
+    """POST /api/whatsapp/connection/reauth"""
+
+    def post(self, request):
+        account = WhatsAppAccount.get_solo()
+        _audit(request, "connection.reauth", f"account:{account.pk}")
+        return ConnectionConnectView().post(request)
+
+--- ConnectionDisconnectView (L268-280) ---
+class ConnectionDisconnectView(WhatsAppBaseView):
+    """POST /api/whatsapp/connection/disconnect"""
+
+    def post(self, request):
+        account = WhatsAppAccount.get_solo()
+        account.is_active = False
+        account.connection_state = "disconnected"
+        account.access_token = ""
+        account.save(
+            update_fields=["is_active", "connection_state", "access_token", "updated_at"]
+        )
+        _audit(request, "connection.disconnect", f"account:{account.pk}")
+        return Response(ConnectionSerializer(account).data)
+
+--- HealthView (L283-311) ---
+class HealthView(WhatsAppBaseView):
+    """GET /api/whatsapp/health"""
+
+    def get(self, request):
+        account = WhatsAppAccount.get_solo()
+        since_24h = timezone.now() - timedelta(hours=24)
+        failed_24h = WhatsAppIntegrationError.objects.filter(
+            kind="api", created_at__gte=since_24h
+        ).count()
+        recent_errors = WhatsAppIntegrationError.objects.filter(resolved=False)[:20]
+
+        payload = {
+            "api": {
+                "status": account.api_status or "ok",
+                "lastRequestAt": account.last_api_request_at,
+                "failedRequests24h": failed_24h,
+            },
+            "webhook": {
+                "status": account.webhook_status or "ok",
+                "lastEventAt": account.last_webhook_event_at,
+                "verified": bool(account.webhook_verified),
+            },
+            "token": {
+                "status": account.token_status,
+                "expiresAt": account.token_expires_at,
+            },
+            "errors": recent_errors,
+        }
+        return Response(HealthInfoSerializer(payload).data)
+
+--- AnalyticsView (L1588-1897) ---
+class AnalyticsView(WhatsAppBaseView):
+    """GET /api/whatsapp/analytics?period=today|7d|30d|90d|custom&from=...&to=..."""
+
+    def get(self, request):
+        period = request.query_params.get("period", "30d")
+        from_str = request.query_params.get("from", "")
+        to_str = request.query_params.get("to", "")
+
+        start_dt, end_dt, prev_start_dt, prev_end_dt, start_date, end_date = (
+            _resolve_period_bounds(period, from_str, to_str)
+        )
+
+        cur_msgs = WhatsAppMessage.objects.filter(
+            timestamp__gte=start_dt, timestamp__lt=end_dt, is_internal_note=False
+        )
+        prev_msgs = WhatsAppMessage.objects.filter(
+            timestamp__gte=prev_start_dt, timestamp__lt=prev_end_dt, is_internal_note=False
+        )
+
+        cur_out = cur_msgs.filter(direction="OUT")
+        prev_out = prev_msgs.filter(direction="OUT")
+        cur_in = cur_msgs.filter(direction="IN")
+        prev_in = prev_msgs.filter(direction="IN")
+
+        cur_sent = cur_out.count()
+        prev_sent = prev_out.count()
+        cur_deliv = cur_out.filter(status__in=["DELIVERED", "READ"]).count()
+        prev_deliv = prev_out.filter(status__in=["DELIVERED", "READ"]).count()
+        cur_read = cur_out.filter(status="READ").count()
+        prev_read = prev_out.filter(status="READ").count()
+        cur_failed = cur_out.filter(status="FAILED").count()
+        prev_failed = prev_out.filter(status="FAILED").count()
+        cur_incoming = cur_in.count()
+        prev_incoming = prev_in.count()
+
+        cur_new_contacts = WhatsAppContact.objects.filter(
+            created_at__gte=start_dt, created_at__lt=end_dt
+        ).count()
+        prev_new_contacts = WhatsAppContact.objects.filter(
+            created_at__gte=prev_start_dt, created_at__lt=prev_end_dt
+        ).count()
+
+        # Avg first response time (in seconds)
+        def _avg_response_seconds(s_dt, e_dt):
+            convs = WhatsAppConversation.objects.filter(
+                first_message_at__gte=s_dt,
+                first_message_at__lt=e_dt,
+                first_response_at__isnull=False,
+            ).only("first_message_at", "first_response_at")
+            diffs = [
+                max(0.0, (c.first_response_at - c.first_message_at).total_seconds())
+                for c in convs
+                if c.first_response_at >= c.first_message_at
+            ]
+            return (sum(diffs) / len(diffs)) if diffs else None
+
+        cur_resp = _avg_response_seconds(start_dt, end_dt)
+        prev_resp = _avg_response_seconds(prev_start_dt, prev_end_dt)
+
+        active_convs = WhatsAppConversation.objects.filter(
+            status__in=["OPEN", "PENDING"]
+        ).count()
+        unanswered_convs = WhatsAppConversation.objects.filter(
+            status__in=["OPEN", "PENDING"], unread_count__gt=0
+        ).count()
+
+        overview = {
+            "sent": _metric(cur_sent, prev_sent),
+            "delivered": _metric(cur_deliv, prev_deliv),
+            "read": _metric(cur_read, prev_read),
+            "failed": _metric(cur_failed, prev_failed),
+            "incoming": _metric(cur_incoming, prev_incoming),
+            "outgoing": _metric(cur_sent, prev_sent),
+            "activeConversations": _metric(active_convs, None),
+            "newContacts": _metric(cur_new_contacts, prev_new_contacts),
+            "avgResponseTimeSeconds": _metric(
+                cur_resp, prev_resp, available=cur_resp is not None
+            ),
+            "unanswered": _metric(unanswered_convs, None),
+        }
+
+        # Messaging series
+        daily_rows = (
+            cur_msgs.annotate(day=TruncDate("timestamp"))
+            .values("day")
+            .annotate(
+                sent=Count("id", filter=Q(direction="OUT")),
+                delivered=Count("id", filter=Q(direction="OUT", status__in=["DELIVERED", "READ"])),
+                read=Count("id", filter=Q(direction="OUT", status="READ")),
+                failed=Count("id", filter=Q(direction="OUT", status="FAILED")),
+                incoming=Count("id", filter=Q(direction="IN")),
+                outgoing=Count("id", filter=Q(direction="OUT")),
+            )
+            .order_by("day")
+        )
+        by_day = {r["day"]: r for r in daily_rows if r["day"]}
+        series = []
+        cursor = start_date
+        while cursor <= end_date:
+            row = by_day.get(cursor, {})
+            series.append(
+                {
+                    "date": cursor.strftime("%b %d"),
+                    "sent": row.get("sent", 0),
+                    "delivered": row.get("delivered", 0),
+                    "read": row.get("read", 0),
+                    "failed": row.get("failed", 0),
+                    "incoming": row.get("incoming", 0),
+                    "outgoing": row.get("outgoing", 0),
+                }
+            )
+            cursor += timedelta(days=1)
+
+        # Breakdown by template
+        cur_logs = WhatsAppMessageLog.objects.filter(
+            sent_at__gte=start_dt, sent_at__lt=end_dt
+        )
+        tpl_rows = (
+            cur_logs.exclude(template_name="")
+            .values("template_name", "category")
+            .annotate(
+                sent=Count("id"),
+                delivered=Count("id", filter=Q(status__in=["delivered", "read"])),
+                read=Count("id", filter=Q(status="read")),
+                failed=Count("id", filter=Q(status="failed")),
+            )
+            .order_by("-sent")[:15]
+        )
+        by_template = [
+            {
+                "templateName": r["template_name"],
+                "category": r["category"],
+                "sent": r["sent"],
+                "delivered": r["delivered"],
+                "read": r["read"],
+                "failed": r["failed"],
+            }
+            for r in tpl_rows
+        ]
+
+        # Failure reasons
+        failure_rows = (
+            cur_logs.filter(status="failed")
+            .exclude(failure_reason="")
+            .values("failure_reason")
+            .annotate(count=Count("id"))
+            .order_by("-count")[:10]
+        )
+        failures = [
+            {"reason": r["failure_reason"], "count": r["count"]} for r in failure_rows
+        ]
+
+        # Customers
+        cur_returning = WhatsAppContact.objects.filter(
+            last_inbound_at__gte=start_dt, last_inbound_at__lt=end_dt, order_count__gte=1
+        ).count()
+        prev_returning = WhatsAppContact.objects.filter(
+            last_inbound_at__gte=prev_start_dt, prev_inbound_at__lt=prev_end_dt, order_count__gte=1
+        ).count() if False else WhatsAppContact.objects.filter(
+            last_inbound_at__gte=prev_start_dt, last_inbound_at__lt=prev_end_dt, order_count__gte=1
+        ).count()
+
+        cur_started = WhatsAppConversation.objects.filter(
+            created_at__gte=start_dt, created_at__lt=end_dt
+        ).count()
+        prev_started = WhatsAppConversation.objects.filter(
+            created_at__gte=prev_start_dt, created_at__lt=prev_end_dt
+        ).count()
+
+        cur_attr = WhatsAppAttributionEvent.objects.filter(
+            occurred_at__gte=start_dt, occurred_at__lt=end_dt
+        )
+        prev_attr = WhatsAppAttributionEvent.objects.filter(
+            occurred_at__gte=prev_start_dt, occurred_at__lt=prev_end_dt
+        )
+        cur_enquiries = cur_attr.filter(event_type="enquiry").count()
+        prev_enquiries = prev_attr.filter(event_type="enquiry").count()
+
+        cur_opt_ins = WhatsAppConsentLog.objects.filter(
+            action="opt_in", recorded_at__gte=start_dt, recorded_at__lt=end_dt
+        ).count()
+        prev_opt_ins = WhatsAppConsentLog.objects.filter(
+            action="opt_in", recorded_at__gte=prev_start_dt, recorded_at__lt=prev_end_dt
+        ).count()
+        cur_opt_outs = WhatsAppConsentLog.objects.filter(
+            action="opt_out", recorded_at__gte=start_dt, recorded_at__lt=end_dt
+        ).count()
+        prev_opt_outs = WhatsAppConsentLog.objects.filter(
+            action="opt_out", recorded_at__gte=prev_start_dt, recorded_at__lt=prev_end_dt
+        ).count()
+
+        resp_rate = (cur_incoming / cur_sent * 100.0) if cur_sent else 0.0
+        prev_resp_rate = (prev_incoming / prev_sent * 100.0) if prev_sent else 0.0
+        repeat_purchases = WhatsAppContact.objects.filter(
+            last_inbound_at__gte=start_dt, last_inbound_at__lt=end_dt, order_count__gte=2
+        ).count()
+
+        customers = {
+            "newContacts": _metric(cur_new_contacts, prev_new_contacts),
+            "returningCustomers": _metric(cur_returning, prev_returning),
+            "startedConversations": _metric(cur_started, prev_started),
+            "enquiries": _metric(cur_enquiries, prev_enquiries),
+            "optIns": _metric(cur_opt_ins, prev_opt_ins),
+            "optOuts": _metric(cur_opt_outs, prev_opt_outs),
+            "responseRate": _metric(round(resp_rate, 1), round(prev_resp_rate, 1)),
+            "repeatPurchases": _metric(repeat_purchases, None),
+        }
+
+        # Commerce & attribution
+        cur_ref_visits = cur_attr.filter(event_type="referred_visit").count()
+        prev_ref_visits = prev_attr.filter(event_type="referred_visit").count()
+        cur_prod_visits = cur_attr.filter(event_type="product_page_visit").count()
+        prev_prod_visits = prev_attr.filter(event_type="product_page_visit").count()
+        cur_orders_attr = cur_attr.filter(event_type="attributed_order")
+        prev_orders_attr = prev_attr.filter(event_type="attributed_order")
+
+        attr_orders_cnt = cur_orders_attr.count()
+        prev_orders_cnt = prev_orders_attr.count()
+        attr_rev = float(cur_orders_attr.aggregate(t=Sum("revenue"))["t"] or DecimalZero)
+        prev_attr_rev = float(prev_orders_attr.aggregate(t=Sum("revenue"))["t"] or DecimalZero)
+
+        conv_rate = (attr_orders_cnt / cur_ref_visits * 100.0) if cur_ref_visits else 0.0
+        prev_conv_rate = (prev_orders_cnt / prev_ref_visits * 100.0) if prev_ref_visits else 0.0
+        aov = (attr_rev / attr_orders_cnt) if attr_orders_cnt else 0.0
+        prev_aov = (prev_attr_rev / prev_orders_cnt) if prev_orders_cnt else 0.0
+
+        commerce = {
+            "referredVisits": _metric(cur_ref_visits, prev_ref_visits),
+            "productPageVisits": _metric(cur_prod_visits, prev_prod_visits),
+            "enquiries": _metric(cur_enquiries, prev_enquiries),
+            "attributedOrders": _metric(attr_orders_cnt, prev_orders_cnt),
+            "attributedRevenue": _metric(attr_rev, prev_attr_rev),
+            "conversionRate": _metric(round(conv_rate, 1), round(prev_conv_rate, 1)),
+            "averageOrderValue": _metric(round(aov, 2), round(prev_aov, 2)),
+        }
+
+        # Campaigns table
+        campaigns_qs = WhatsAppBroadcast.objects.select_related("template").filter(
+            Q(created_at__gte=start_dt, created_at__lt=end_dt)
+            | Q(start_at__gte=start_dt, start_at__lt=end_dt)
+        )[:20]
+        campaigns_data = [
+            {
+                "id": str(c.pk),
+                "name": c.campaign_name,
+                "category": c.template.category.lower() if c.template else "marketing",
+                "submitted": c.submitted or c.recipients,
+                "delivered": c.delivered,
+                "read": c.read,
+                "failed": c.failed,
+                "clicks": c.clicks,
+                "visits": c.visits,
+                "orders": c.orders_count,
+                "revenue": float(c.revenue or 0),
+                "cost": float(c.actual_cost_kes or c.estimated_cost_kes or 0),
+                "currency": c.currency or "KES",
+            }
+            for c in campaigns_qs
+        ]
+
+        # Messaging costs
+        cost_qs = WhatsAppMessagingCost.objects.filter(
+            date__gte=start_date, date__lte=end_date
+        )
+        if cost_qs.exists():
+            total_cost = float(cost_qs.aggregate(t=Sum("cost"))["t"] or 0)
+            camp_cost = float(
+                cost_qs.filter(campaign__isnull=False).aggregate(t=Sum("cost"))["t"] or 0
+            )
+            cat_rows = (
+                cost_qs.values("category")
+                .annotate(cost=Sum("cost"))
+                .order_by("category")
+            )
+            currency = cost_qs.values_list("currency", flat=True).first() or "KES"
+            costs_data = {
+                "available": True,
+                "total": round(total_cost, 2),
+                "currency": currency,
+                "byCategory": [
+                    {"category": r["category"].title(), "cost": round(float(r["cost"] or 0), 2)}
+                    for r in cat_rows
+                ],
+                "campaignCost": round(camp_cost, 2),
+                "note": None,
+            }
+        else:
+            costs_data = {
+                "available": False,
+                "total": None,
+                "currency": "KES",
+                "byCategory": None,
+                "campaignCost": None,
+                "note": "Messaging cost data is not available yet.",
+            }
+
+        return Response(
+            {
+                "overview": overview,
+                "messaging": {
+                    "series": series,
+                    "byTemplate": by_template,
+                    "failures": failures,
+                },
+                "customers": customers,
+                "commerce": commerce,
+                "campaigns": campaigns_data,
+                "costs": costs_data,
+            }
+        )
+
+--- AnalyticsSummaryView (L1900-1921) ---
+class AnalyticsSummaryView(WhatsAppBaseView):
+    def get(self, request):
+        msgs = WhatsAppMessage.objects.all()
+        sent = msgs.filter(direction="OUT").count()
+        delivered = msgs.filter(direction="OUT", status__in=["DELIVERED", "READ"]).count()
+        read = msgs.filter(direction="OUT", status="READ").count()
+        replied = msgs.filter(direction="IN").count()
+        delivery_rate = (delivered / sent * 100) if sent else 0
+        read_rate = (read / sent * 100) if sent else 0
+        response_rate = (replied / sent * 100) if sent else 0
+        return Response(
+            {
+                "sent": sent,
+                "delivered": delivered,
+                "read": read,
+                "replied": replied,
+                "totalCostKes": "0.00",
+                "deliveryRate": round(delivery_rate, 1),
+                "readRate": round(read_rate, 1),
+                "responseRate": round(response_rate, 1),
+            }
+        )
+
+--- AnalyticsSeriesView (L1924-1946) ---
+class AnalyticsSeriesView(WhatsAppBaseView):
+    def get(self, request):
+        days = []
+        today = timezone.now().date()
+        for offset in range(13, -1, -1):
+            d = today - timedelta(days=offset)
+            start = timezone.make_aware(
+                timezone.datetime.combine(d, timezone.datetime.min.time())
+            )
+            end = start + timedelta(days=1)
+            qs = WhatsAppMessage.objects.filter(timestamp__gte=start, timestamp__lt=end)
+            days.append(
+                {
+                    "day": d.strftime("%b %d"),
+                    "sent": qs.filter(direction="OUT").count(),
+                    "delivered": qs.filter(
+                        direction="OUT", status__in=["DELIVERED", "READ"]
+                    ).count(),
+                    "read": qs.filter(status="READ").count(),
+                    "replies": qs.filter(direction="IN").count(),
+                }
+            )
+        return Response({"days": days})
+
+--- AnalyticsCostView (L1949-1962) ---
+class AnalyticsCostView(WhatsAppBaseView):
+    def get(self, request):
+        return Response(
+            {
+                "total": "0.00",
+                "currency": "KES",
+                "buckets": [
+                    {"name": "Utility", "value": 0, "color": "#172554"},
+                    {"name": "Marketing", "value": 0, "color": "#3b82f6"},
+                    {"name": "Authentication", "value": 0, "color": "#93c5fd"},
+                    {"name": "Service", "value": 0, "color": "#cbd5e1"},
+                ],
+            }
+        )
+
+--- AnalyticsFunnelView (L1965-1975) ---
+class AnalyticsFunnelView(WhatsAppBaseView):
+    def get(self, request):
+        return Response(
+            [
+                {"stage": "Delivered", "count": 0},
+                {"stage": "Viewed", "count": 0},
+                {"stage": "Added to cart", "count": 0},
+                {"stage": "Checkout", "count": 0},
+                {"stage": "Order", "count": 0},
+            ]
+        )
+
+--- AnalyticsAgentsView (L1978-1998) ---
+class AnalyticsAgentsView(WhatsAppBaseView):
+    def get(self, request):
+        members = WhatsAppTeamMember.objects.select_related("user").all()
+        result = []
+        for m in members:
+            msgs = WhatsAppMessage.objects.filter(author=m.user).count()
+            result.append(
+                {
+                    "id": m.pk,
+                    "userId": m.user_id,
+                    "name": m.user.get_full_name() or m.user.get_username(),
+                    "messages": msgs,
+                    "avgResponseMin": 0,
+                    "csat": 0,
+                    "slaRate": 0,
+                    "resolved": WhatsAppConversation.objects.filter(
+                        assigned_to=m.user, status="RESOLVED"
+                    ).count(),
+                }
+            )
+        return Response(result)
+
+--- AnalyticsCommerceView (L2001-2027) ---
+class AnalyticsCommerceView(WhatsAppBaseView):
+    def get(self, request):
+        today = timezone.now().date()
+        start = timezone.make_aware(
+            timezone.datetime.combine(today, timezone.datetime.min.time())
+        )
+        messages_today = WhatsAppMessage.objects.filter(
+            direction="OUT", timestamp__gte=start
+        ).count()
+        orders_qs = WhatsAppOrder.objects.all()
+        revenue = orders_qs.aggregate(total=Sum("total"))["total"] or DecimalZero
+        return Response(
+            {
+                "messagesSentToday": messages_today,
+                "abandonedCartsRecovered": 0,
+                "ordersFromWhatsApp": orders_qs.count(),
+                "ordersRevenueKes": float(revenue),
+                "averageResponseMin": 0,
+                "productViews": WhatsAppCatalogItem.objects.aggregate(
+                    total=Sum("view_count")
+                )["total"]
+                or 0,
+                "addToCartRate": 0,
+                "topProducts": [],
+                "recoveryByProduct": [],
+            }
+        )
+
+===== dashboard/whatsapp/serializers.py (matching ['analytic', 'connection', 'health']) =====
+
+--- ConnectionSerializer (L91-176) ---
+class ConnectionSerializer(serializers.ModelSerializer):
+    """
+    Powers /api/whatsapp/connection for both WhatsAppTopbar and
+    WhatsAppAnalyticsPage (ConnectionTabContent).
+    """
+
+    state = serializers.CharField(source="connection_state")
+    metaBusinessPortfolio = serializers.CharField(
+        source="meta_business_portfolio", allow_null=True
+    )
+    wabaId = serializers.CharField(source="waba_id", allow_null=True)
+    wabaName = serializers.CharField(source="waba_name", allow_null=True)
+    phoneNumberId = serializers.CharField(source="phone_number_id", allow_null=True)
+    displayName = serializers.CharField(source="display_name", allow_null=True)
+    phoneNumber = serializers.CharField(source="display_phone", allow_null=True)
+    phoneVerified = serializers.BooleanField(source="phone_verified")
+    businessProfile = serializers.SerializerMethodField()
+    catalogueName = serializers.SerializerMethodField()
+    catalogueId = serializers.SerializerMethodField()
+    permissions = serializers.JSONField()
+    lastSyncedAt = serializers.DateTimeField(source="last_synced_at", allow_null=True)
+    requiredAction = serializers.CharField(source="required_action", allow_null=True)
+
+    # Fields specifically expected by WhatsAppTopbar
+    account = serializers.SerializerMethodField()
+    notifications = serializers.SerializerMethodField()
+    unreadCount = serializers.SerializerMethodField()
+
+    class Meta:
+        model = WhatsAppAccount
+        fields = [
+            "state",
+            "metaBusinessPortfolio",
+            "wabaId",
+            "wabaName",
+            "phoneNumberId",
+            "displayName",
+            "phoneNumber",
+            "phoneVerified",
+            "businessProfile",
+            "catalogueName",
+            "catalogueId",
+            "permissions",
+            "lastSyncedAt",
+            "requiredAction",
+            "account",
+            "notifications",
+            "unreadCount",
+        ]
+
+    def _null_if_blank(self, val):
+        return val if val else None
+
+    def get_businessProfile(self, obj):
+        if not any([obj.about, obj.address, obj.website, obj.vertical]):
+            return None
+        return {
+            "about": self._null_if_blank(obj.about),
+            "address": self._null_if_blank(obj.address),
+            "website": self._null_if_blank(obj.website),
+            "vertical": self._null_if_blank(obj.vertical),
+        }
+
+    def get_catalogueName(self, obj):
+        catalog = WhatsAppCatalog.objects.filter(connected=True).first()
+        return catalog.name if catalog else None
+
+    def get_catalogueId(self, obj):
+        catalog = WhatsAppCatalog.objects.filter(connected=True).first()
+        return self._null_if_blank(catalog.meta_catalog_id) if catalog else None
+
+    def get_account(self, obj):
+        if obj.connection_state != "connected":
+            return None
+        return {
+            "displayName": obj.display_name or obj.business_name or "WhatsApp Business",
+            "phoneNumber": obj.display_phone or "",
+            "accountId": obj.waba_id or str(obj.pk),
+        }
+
+    def get_notifications(self, obj):
+        qs = WhatsAppNotification.objects.all()[:15]
+        return TopbarNotificationSerializer(qs, many=True).data
+
+    def get_unreadCount(self, obj):
+        return WhatsAppNotification.objects.filter(read=False).count()
+
+--- ConnectionSummarySerializer (L179-204) ---
+class ConnectionSummarySerializer(serializers.ModelSerializer):
+    """
+    Compact connection summary inside /api/whatsapp/overview.
+    """
+
+    state = serializers.CharField(source="connection_state")
+    displayName = serializers.CharField(source="display_name", allow_null=True)
+    phoneNumber = serializers.CharField(source="display_phone", allow_null=True)
+    phoneVerified = serializers.BooleanField(source="phone_verified")
+    apiStatus = serializers.CharField(source="api_status", allow_null=True)
+    webhookStatus = serializers.CharField(source="webhook_status", allow_null=True)
+    lastSyncedAt = serializers.DateTimeField(source="last_synced_at", allow_null=True)
+    requiredAction = serializers.CharField(source="required_action", allow_null=True)
+
+    class Meta:
+        model = WhatsAppAccount
+        fields = [
+            "state",
+            "displayName",
+            "phoneNumber",
+            "phoneVerified",
+            "apiStatus",
+            "webhookStatus",
+            "lastSyncedAt",
+            "requiredAction",
+        ]
+
+--- HealthInfoSerializer (L216-224) ---
+class HealthInfoSerializer(serializers.Serializer):
+    """
+    Powers /api/whatsapp/health for WhatsAppAnalyticsPage (HealthTabContent).
+    """
+
+    api = serializers.DictField()
+    webhook = serializers.DictField()
+    token = serializers.DictField()
+    errors = IntegrationErrorSerializer(many=True)
+
+--- HealthCheckSerializer (L237-243) ---
+class HealthCheckSerializer(serializers.ModelSerializer):
+    latencyMs = SafeIntegerField(source="latency_ms")
+    at = serializers.DateTimeField(source="created_at")
+
+    class Meta:
+        model = WhatsAppHealthCheck
+        fields = ["id", "check_type", "status", "ok", "latencyMs", "error", "at"]
+
+--- AnalyticsDataSerializer (L1352-1362) ---
+class AnalyticsDataSerializer(serializers.Serializer):
+    """
+    Powers /api/whatsapp/analytics for WhatsAppAnalyticsPage.
+    """
+
+    overview = serializers.DictField()
+    messaging = serializers.DictField()
+    customers = serializers.DictField()
+    commerce = serializers.DictField()
+    campaigns = serializers.ListField(child=serializers.DictField())
+    costs = serializers.DictField()
+
+===== dashboard/social/views.py (matching ['analytic', 'overview', 'demographic', 'besttime']) =====
+
+--- SocialOverviewView (L224-248) ---
+class SocialOverviewView(APIView):
+    permission_classes = [IsStaff]
+
+    def get(self, request):
+        range_key = request.query_params.get("range", "7d")
+        platform = request.query_params.get("platform", "all")
+        custom_from = request.query_params.get("from")
+        custom_to = request.query_params.get("to")
+
+        store_fn = getattr(settings, "SOCIAL_STORE_REVENUE_RESOLVER", None)
+        store_summary = None
+        if callable(store_fn):
+            try:
+                store_summary = store_fn(range_key, custom_from, custom_to)
+            except Exception:
+                logger.warning("Store revenue resolver failed", exc_info=True)
+
+        payload = build_social_overview(
+            range_key=range_key,
+            platform_filter=platform,
+            custom_from=custom_from,
+            custom_to=custom_to,
+            store_revenue_summary=store_summary,
+        )
+        return Response(OverviewPayloadSerializer(payload).data)
+
+--- SocialAnalyticsReportView (L251-272) ---
+class SocialAnalyticsReportView(APIView):
+    permission_classes = [IsStaff]
+
+    def get(self, request):
+        filters = {
+            "range": request.query_params.get("range", "last_30_days"),
+            "start": request.query_params.get("start"),
+            "end": request.query_params.get("end"),
+            "platform": request.query_params.get("platform"),
+            "account": request.query_params.get("account"),
+            "campaign": request.query_params.get("campaign"),
+            "content_type": request.query_params.get("content_type"),
+            "compare": request.query_params.get("compare", "true"),
+        }
+        prod_ids = list(
+            SocialAttributionEvent.objects.exclude(product_id="")
+            .values_list("product_id", flat=True)
+            .distinct()
+        )
+        product_map = _load_external_map("SOCIAL_PRODUCT_RESOLVER", [str(x) for x in prod_ids])
+        payload = build_analytics_report(filters, product_map=product_map)
+        return Response(AnalyticsPayloadSerializer(payload).data)
+
+--- SocialAnalyticsConfigView (L275-286) ---
+class SocialAnalyticsConfigView(APIView):
+    permission_classes = [IsStaff, CanManageSettings]
+
+    def get(self, request):
+        return Response(SocialAnalyticsConfigSerializer(get_analytics_config()).data)
+
+    def patch(self, request):
+        cfg = get_analytics_config()
+        ser = SocialAnalyticsConfigSerializer(cfg, data=request.data, partial=True)
+        ser.is_valid(raise_exception=True)
+        ser.save()
+        return Response(ser.data)
+
+--- SocialDemographicSnapshotView (L347-358) ---
+class SocialDemographicSnapshotView(APIView):
+    permission_classes = [IsStaff]
+
+    def get(self, request):
+        platform = request.query_params.get("platform")
+        qs = SocialDemographicSnapshot.objects.all()
+        if platform and platform != "all":
+            qs = qs.filter(platform=platform)
+        latest: dict[str, SocialDemographicSnapshot] = {}
+        for row in qs.order_by("platform", "-date"):
+            latest.setdefault(row.platform, row)
+        return Response(SocialDemographicSnapshotSerializer(latest.values(), many=True).data)
+
+--- SocialBestTimePostView (L361-371) ---
+class SocialBestTimePostView(APIView):
+    permission_classes = [IsStaff]
+
+    def get(self, request):
+        platform = request.query_params.get("platform")
+        qs = SocialBestTimePost.objects.all()
+        if platform and platform != "all":
+            qs = qs.filter(platform=platform)
+        return Response(
+            SocialBestTimePostSerializer(qs.order_by("platform", "day_of_week", "hour"), many=True).data
+        )
+
+===== dashboard/social/services.py (matching ['analytic', 'overview', 'date_range', 'bounds', 'metric']) =====
+
+--- get_analytics_config (L172-176) ---
+def get_analytics_config() -> SocialAnalyticsConfig:
+    cfg = SocialAnalyticsConfig.objects.order_by("id").first()
+    if cfg:
+        return cfg
+    return SocialAnalyticsConfig.objects.create()
+
+--- resolve_date_range (L233-283) ---
+def resolve_date_range(
+    range_key: str | None = "last_30_days",
+    start_str: str | None = None,
+    end_str: str | None = None,
+) -> tuple[datetime, datetime, datetime, datetime, date, date, date, date]:
+    now = timezone.now()
+    today = timezone.localdate(now)
+    key = (range_key or "last_30_days").strip().lower()
+
+    if key == "today":
+        start_d, end_d = today, today
+    elif key == "yesterday":
+        start_d = end_d = today - timedelta(days=1)
+    elif key in ("7d", "last_7_days"):
+        end_d = today
+        start_d = today - timedelta(days=6)
+    elif key in ("30d", "last_30_days"):
+        end_d = today
+        start_d = today - timedelta(days=29)
+    elif key in ("90d", "last_90_days"):
+        end_d = today
+        start_d = today - timedelta(days=89)
+    elif key == "this_month":
+        start_d = today.replace(day=1)
+        end_d = today
+    elif key == "previous_month":
+        first_this = today.replace(day=1)
+        end_d = first_this - timedelta(days=1)
+        start_d = end_d.replace(day=1)
+    elif key == "custom":
+        parsed_start = parse_date(start_str) if start_str else None
+        parsed_end = parse_date(end_str) if end_str else None
+        start_d = parsed_start or (today - timedelta(days=29))
+        end_d = parsed_end or today
+        if end_d < start_d:
+            start_d, end_d = end_d, start_d
+    else:
+        end_d = today
+        start_d = today - timedelta(days=29)
+
+    span_days = max(1, (end_d - start_d).days + 1)
+    prev_end_d = start_d - timedelta(days=1)
+    prev_start_d = prev_end_d - timedelta(days=span_days - 1)
+
+    tz = timezone.get_current_timezone()
+    start_dt = timezone.make_aware(datetime.combine(start_d, time.min), tz)
+    end_dt = timezone.make_aware(datetime.combine(end_d, time.max), tz)
+    prev_start_dt = timezone.make_aware(datetime.combine(prev_start_d, time.min), tz)
+    prev_end_dt = timezone.make_aware(datetime.combine(prev_end_d, time.max), tz)
+
+    return start_dt, end_dt, prev_start_dt, prev_end_dt, start_d, end_d, prev_start_d, prev_end_d
+
+--- get_inbox_metrics (L2530-2578) ---
+def get_inbox_metrics() -> dict[str, Any]:
+    active_qs = SocialInboxConversation.objects.exclude(status=ConversationStatus.ARCHIVED)
+    total_incoming = active_qs.count()
+    unread = active_qs.filter(unread=True).count()
+    resolved = active_qs.filter(status=ConversationStatus.RESOLVED).count()
+    unanswered = (
+        active_qs.exclude(status=ConversationStatus.RESOLVED)
+        .filter(first_response_at__isnull=True)
+        .count()
+    )
+
+    resp_diffs: list[float] = []
+    for c in active_qs.filter(first_response_at__isnull=False).only("first_response_at", "created_at"):
+        diff = (c.first_response_at - c.created_at).total_seconds()
+        if diff >= 0:
+            resp_diffs.append(diff)
+    avg_response_seconds = (sum(resp_diffs) / len(resp_diffs)) if resp_diffs else None
+
+    by_platform = {p: 0 for p in PLATFORM_ORDER}
+    for row in active_qs.values("platform").annotate(c=Count("id")):
+        by_platform[row["platform"]] = row["c"]
+
+    workload_rows = (
+        active_qs.filter(assigned_to__isnull=False)
+        .exclude(status=ConversationStatus.RESOLVED)
+        .values("assigned_to_id", "assigned_to__first_name", "assigned_to__last_name", "assigned_to__email")
+        .annotate(assigned_count=Count("id"))
+        .order_by("-assigned_count")
+    )
+    staff_workload = []
+    for w in workload_rows:
+        full = f"{w['assigned_to__first_name'] or ''} {w['assigned_to__last_name'] or ''}".strip()
+        staff_workload.append(
+            {
+                "staff_id": str(w["assigned_to_id"]),
+                "staff_name": full or w["assigned_to__email"] or "Staff",
+                "assigned_count": w["assigned_count"],
+            }
+        )
+
+    return {
+        "total_incoming": total_incoming,
+        "unread": unread,
+        "resolved": resolved,
+        "unanswered": unanswered,
+        "avg_response_seconds": avg_response_seconds,
+        "by_platform": by_platform,
+        "staff_workload": staff_workload,
+    }
+
+--- _metric (L2753-2760) ---
+def _metric(value: float | int | None, previous: float | int | None = None, available: bool = True) -> dict[str, Any]:
+    if not available:
+        return {"value": None, "previous": None, "available": False}
+    return {
+        "value": float(value) if value is not None else None,
+        "previous": float(previous) if previous is not None else None,
+        "available": True,
+    }
+
+--- _metric_available (L2769-2775) ---
+def _metric_available(platform: str, metric_name: str, accounts: list[SocialAccount]) -> bool:
+    for a in accounts:
+        if metric_name in (a.missing_metrics or []):
+            return False
+    if metric_name in PLATFORM_UNAVAILABLE_DEFAULTS.get(platform, []):
+        return False
+    return True
+
+--- build_analytics_report (L2778-3097) ---
+def build_analytics_report(filters: dict[str, Any], product_map: dict[str, dict] | None = None) -> dict[str, Any]:
+    cfg = get_analytics_config()
+    product_map = product_map or {}
+    (
+        start_dt,
+        end_dt,
+        prev_start_dt,
+        prev_end_dt,
+        start_d,
+        end_d,
+        prev_start_d,
+        prev_end_d,
+    ) = resolve_date_range(filters.get("range"), filters.get("start"), filters.get("end"))
+
+    platform_filter = filters.get("platform")
+    account_filter = filters.get("account")
+    campaign_filter = filters.get("campaign")
+    content_type_filter = filters.get("content_type")
+    compare = str(filters.get("compare", "true")).lower() != "false"
+
+    accounts_qs = SocialAccount.objects.all()
+    if platform_filter:
+        accounts_qs = accounts_qs.filter(platform=platform_filter)
+    if account_filter:
+        accounts_qs = accounts_qs.filter(pk=account_filter)
+    accounts = list(accounts_qs.order_by("platform", "display_name"))
+
+    account_rows = [
+        {
+            "id": str(a.id),
+            "platform": a.platform,
+            "handle": a.username or a.display_name or a.account_id or "",
+            "name": a.display_name or a.username or a.get_platform_display(),
+            "last_synced_at": a.last_synced_at,
+            "coverage_start": a.coverage_start,
+            "coverage_end": a.coverage_end,
+            "sync_status": a.sync_status,
+            "missing_metrics": a.missing_metrics or [],
+        }
+        for a in accounts
+    ]
+
+    target_platforms = [platform_filter] if platform_filter else PLATFORM_ORDER
+    cur_metrics_qs = SocialPlatformDailyMetric.objects.filter(date__gte=start_d, date__lte=end_d)
+    prev_metrics_qs = SocialPlatformDailyMetric.objects.filter(date__gte=prev_start_d, date__lte=prev_end_d)
+    if account_filter:
+        cur_metrics_qs = cur_metrics_qs.filter(account_id=account_filter)
+        prev_metrics_qs = prev_metrics_qs.filter(account_id=account_filter)
+
+    platform_summaries = []
+    for p in target_platforms:
+        p_accs = [a for a in accounts if a.platform == p]
+        p_acc_rows = [r for r in account_rows if r["platform"] == p]
+        cur_agg = cur_metrics_qs.filter(platform=p).aggregate(
+            follower_growth=Sum("follower_growth"),
+            reach=Sum("reach"),
+            impressions=Sum("impressions"),
+            views=Sum("views"),
+            engagement=Sum("engagement"),
+            link_clicks=Sum("link_clicks"),
+            profile_visits=Sum("profile_visits"),
+            published_content=Sum("published_content"),
+        )
+        prev_agg = prev_metrics_qs.filter(platform=p).aggregate(
+            follower_growth=Sum("follower_growth"),
+            reach=Sum("reach"),
+            impressions=Sum("impressions"),
+            views=Sum("views"),
+            engagement=Sum("engagement"),
+            link_clicks=Sum("link_clicks"),
+            profile_visits=Sum("profile_visits"),
+            published_content=Sum("published_content"),
+        )
+
+        cur_followers = sum(a.followers for a in p_accs if a.followers is not None) if any(a.followers is not None for a in p_accs) else None
+        prev_snap = (
+            SocialFollowerSnapshot.objects.filter(platform=p, date__lte=prev_end_d)
+            .order_by("-date")
+            .values("account_id", "followers")
+        )
+        seen_prev = {}
+        for row in prev_snap:
+            if row["account_id"] not in seen_prev:
+                seen_prev[row["account_id"]] = row["followers"]
+        prev_followers = sum(seen_prev.values()) if seen_prev else None
+
+        unavailable = []
+        for m_name in ("reach", "impressions", "views", "profile_visits", "link_clicks"):
+            if not _metric_available(p, m_name, p_accs):
+                unavailable.append(m_name)
+
+        cur_reach = cur_agg["reach"]
+        cur_eng = cur_agg["engagement"]
+        prev_reach = prev_agg["reach"]
+        prev_eng = prev_agg["engagement"]
+        cur_eng_rate = round((cur_eng / cur_reach) * 100, 2) if cur_eng is not None and cur_reach else None
+        prev_eng_rate = round((prev_eng / prev_reach) * 100, 2) if prev_eng is not None and prev_reach else None
+
+        platform_summaries.append(
+            {
+                "platform": p,
+                "accounts": p_acc_rows,
+                "followers": _metric(cur_followers, prev_followers if compare else None, True),
+                "follower_growth": _metric(cur_agg["follower_growth"], prev_agg["follower_growth"] if compare else None, True),
+                "reach": _metric(cur_reach, prev_agg["reach"] if compare else None, "reach" not in unavailable),
+                "impressions": _metric(cur_agg["impressions"], prev_agg["impressions"] if compare else None, "impressions" not in unavailable),
+                "views": _metric(cur_agg["views"], prev_agg["views"] if compare else None, "views" not in unavailable),
+                "engagement": _metric(cur_eng, prev_eng if compare else None, True),
+                "engagement_rate": _metric(cur_eng_rate, prev_eng_rate if compare else None, "reach" not in unavailable),
+                "link_clicks": _metric(cur_agg["link_clicks"], prev_agg["link_clicks"] if compare else None, "link_clicks" not in unavailable),
+                "profile_visits": _metric(cur_agg["profile_visits"], prev_agg["profile_visits"] if compare else None, "profile_visits" not in unavailable),
+                "published_content": _metric(cur_agg["published_content"], prev_agg["published_content"] if compare else None, True),
+                "unavailable": unavailable,
+            }
+        )
+
+    camp_qs = SocialCampaign.objects.all()
+    if platform_filter:
+        camp_qs = camp_qs.filter(platforms__contains=[platform_filter])
+    if campaign_filter:
+        camp_qs = camp_qs.filter(pk=campaign_filter)
+    campaigns_data = []
+    for c in camp_qs.order_by("-created_at"):
+        p = platform_filter or (c.platforms[0] if c.platforms else SocialPlatform.INSTAGRAM.value)
+        spend = float(c.actual_spend) if c.actual_spend is not None else None
+        rev = float(c.attributed_revenue) if c.attributed_revenue is not None else None
+        roas = round(rev / spend, 2) if spend and spend > 0 and rev is not None else None
+        campaigns_data.append(
+            {
+                "id": str(c.id),
+                "name": c.name,
+                "platform": p,
+                "type": "paid" if c.type == CampaignType.PAID_ADVERTISING else "organic",
+                "spend": spend,
+                "reach": _metric(c.reach, None, _metric_available(p, "reach", [])),
+                "impressions": _metric(c.impressions, None, _metric_available(p, "impressions", [])),
+                "views": _metric(c.views, None, True),
+                "engagement": _metric(c.engagement, None, True),
+                "clicks": _metric(c.link_clicks, None, True),
+                "website_visits": _metric(c.website_visits, None, True),
+                "orders": _metric(c.attributed_orders if c.attributed_orders is not None else c.orders, None, True),
+                "attributed_revenue": _metric(rev, None, True),
+                "roas": roas,
+            }
+        )
+
+    posts_qs = SocialScheduledPost.objects.select_related("account", "content").filter(
+        status=PublishStatus.PUBLISHED,
+        published_at__gte=start_dt,
+        published_at__lte=end_dt,
+    )
+    if platform_filter:
+        posts_qs = posts_qs.filter(platform=platform_filter)
+    if account_filter:
+        posts_qs = posts_qs.filter(account_id=account_filter)
+    if campaign_filter:
+        posts_qs = posts_qs.filter(campaign_id=campaign_filter)
+    if content_type_filter:
+        posts_qs = posts_qs.filter(content_type=content_type_filter)
+
+    content_rows = []
+    for post in posts_qs.order_by("-published_at"):
+        eng = post.total_engagement
+        er = post.engagement_rate
+        content_rows.append(
+            {
+                "id": str(post.id),
+                "thumbnail_url": post.thumbnail_url or None,
+                "title": post.content_title or (post.caption[:80] if post.caption else "Untitled"),
+                "platform": post.platform,
+                "account_handle": post.account.username or post.account.display_name or "",
+                "content_type": post.content_type or "post",
+                "published_at": post.published_at,
+                "views": _metric(post.views, None, _metric_available(post.platform, "views", [post.account])),
+                "reach": _metric(post.reach, None, _metric_available(post.platform, "reach", [post.account])),
+                "impressions": _metric(post.impressions, None, _metric_available(post.platform, "impressions", [post.account])),
+                "likes": _metric(post.likes, None, True),
+                "comments": _metric(post.comments, None, True),
+                "shares": _metric(post.shares, None, True),
+                "saves": _metric(post.saves, None, post.platform != SocialPlatform.YOUTUBE.value),
+                "engagement_rate": _metric(er, None, er is not None),
+                "link_clicks": _metric(post.link_clicks, None, True),
+                "attributed_orders": _metric(post.attributed_orders, None, True),
+                "attributed_revenue": _metric(
+                    float(post.attributed_revenue) if post.attributed_revenue is not None else None,
+                    None,
+                    True,
+                ),
+            }
+        )
+
+    attr_qs = SocialAttributionEvent.objects.filter(occurred_at__gte=start_dt, occurred_at__lte=end_dt)
+    if platform_filter:
+        attr_qs = attr_qs.filter(platform=platform_filter)
+    if account_filter:
+        attr_qs = attr_qs.filter(account_id=account_filter)
+    if campaign_filter:
+        attr_qs = attr_qs.filter(campaign_id=campaign_filter)
+
+    prod_stats: dict[str, dict[str, Any]] = {}
+    for ev in attr_qs.exclude(product_id="").values("product_id", "event_type").annotate(
+        cnt=Count("id"),
+        units=Sum("units"),
+        rev=Sum("revenue"),
+        paid_orders=Count("order_id", filter=Q(event_type=AttributionEventType.ORDER, is_verified_paid=True), distinct=True),
+        paid_rev=Sum("revenue", filter=Q(event_type=AttributionEventType.ORDER, is_verified_paid=True)),
+    ):
+        pid = str(ev["product_id"])
+        bucket = prod_stats.setdefault(
+            pid,
+            {
+                "product_views": 0,
+                "clicks": 0,
+                "add_to_cart": 0,
+                "orders": 0,
+                "units_sold": 0,
+                "attributed_revenue": 0.0,
+            },
+        )
+        et = ev["event_type"]
+        if et == AttributionEventType.VISIT:
+            bucket["clicks"] += ev["cnt"] or 0
+        elif et == AttributionEventType.PRODUCT_VIEW:
+            bucket["product_views"] += ev["cnt"] or 0
+        elif et == AttributionEventType.ADD_TO_CART:
+            bucket["add_to_cart"] += ev["cnt"] or 0
+        elif et == AttributionEventType.ORDER:
+            bucket["orders"] += ev["paid_orders"] or 0
+            bucket["units_sold"] += ev["units"] or 0
+            bucket["attributed_revenue"] += float(ev["paid_rev"] or 0)
+
+    products_data = []
+    for pid, st in prod_stats.items():
+        info = product_map.get(pid, {})
+        views_n = st["product_views"]
+        conv = round((st["orders"] / views_n) * 100, 2) if views_n > 0 else 0.0
+        products_data.append(
+            {
+                "id": pid,
+                "name": info.get("name") or f"Product #{pid}",
+                "sku": info.get("sku") or "",
+                "image_url": info.get("image_url"),
+                "product_views": st["product_views"],
+                "clicks": st["clicks"],
+                "add_to_cart": st["add_to_cart"],
+                "orders": st["orders"],
+                "units_sold": st["units_sold"],
+                "attributed_revenue": round(st["attributed_revenue"], 2),
+                "conversion_rate": conv,
+            }
+        )
+
+    funnel_counts = {
+        AttributionEventType.VISIT.value: attr_qs.filter(event_type=AttributionEventType.VISIT).count(),
+        AttributionEventType.PRODUCT_VIEW.value: attr_qs.filter(event_type=AttributionEventType.PRODUCT_VIEW).count(),
+        AttributionEventType.ADD_TO_CART.value: attr_qs.filter(event_type=AttributionEventType.ADD_TO_CART).count(),
+        AttributionEventType.CHECKOUT.value: attr_qs.filter(event_type=AttributionEventType.CHECKOUT).count(),
+        AttributionEventType.ORDER.value: attr_qs.filter(
+            event_type=AttributionEventType.ORDER, is_verified_paid=True
+        ).values("order_id").distinct().count(),
+    }
+    funnel = [
+        {"key": "visit", "label": "Website visits", "value": funnel_counts[AttributionEventType.VISIT.value], "definition": "Tracked website sessions with a social referral or UTM."},
+        {"key": "product_view", "label": "Product views", "value": funnel_counts[AttributionEventType.PRODUCT_VIEW.value], "definition": "Product detail views within social-referred sessions."},
+        {"key": "add_to_cart", "label": "Add to cart", "value": funnel_counts[AttributionEventType.ADD_TO_CART.value], "definition": "Add-to-cart events triggered by social-referred visitors."},
+        {"key": "checkout", "label": "Checkout starts", "value": funnel_counts[AttributionEventType.CHECKOUT.value], "definition": "Checkout sessions started after a social touch."},
+        {"key": "order", "label": "Completed orders", "value": funnel_counts[AttributionEventType.ORDER.value], "definition": "Verified paid orders attributed within the reporting window."},
+    ]
+
+    revenue_breakdown = []
+    for p in target_platforms:
+        p_qs = attr_qs.filter(platform=p)
+        visits = p_qs.filter(event_type=AttributionEventType.VISIT).count()
+        paid_orders_qs = p_qs.filter(event_type=AttributionEventType.ORDER, is_verified_paid=True)
+        attributed_orders = paid_orders_qs.filter(is_direct=False).values("order_id").distinct().count() + paid_orders_qs.filter(is_direct=True).values("order_id").distinct().count()
+        assisted_orders = paid_orders_qs.filter(is_assisted=True).values("order_id").distinct().count()
+        direct_orders = paid_orders_qs.filter(is_direct=True).values("order_id").distinct().count()
+        rev_sum = paid_orders_qs.aggregate(r=Sum("revenue"))["r"] or Decimal("0")
+        revenue_breakdown.append(
+            {
+                "key": p,
+                "label": dict(SocialPlatform.choices).get(p, p),
+                "visits": visits,
+                "assisted_orders": assisted_orders,
+                "attributed_orders": attributed_orders,
+                "attributed_revenue": float(rev_sum),
+                "direct_orders": direct_orders,
+                "unattributed_orders": 0,
+            }
+        )
+
+    snaps = (
+        SocialFollowerSnapshot.objects.filter(date__gte=start_d, date__lte=end_d)
+        .values("date", "platform")
+        .annotate(total=Sum("followers"))
+        .order_by("date")
+    )
+    by_date: dict[str, dict[str, Any]] = {}
+    for row in snaps:
+        d_str = row["date"].isoformat()
+        pt = by_date.setdefault(d_str, {"date": d_str})
+        pt[row["platform"]] = row["total"]
+    audience_growth = list(by_date.values())
+
+    return {
+        "accounts": account_rows,
+        "platform_summaries": platform_summaries,
+        "campaigns": campaigns_data,
+        "content": content_rows,
+        "products": products_data,
+        "funnel": funnel,
+        "revenue_breakdown": revenue_breakdown,
+        "audience_growth": audience_growth,
+        "audit": {
+            "attribution_model": cfg.attribution_model,
+            "reporting_window_days": cfg.reporting_window_days,
+            "generated_at": timezone.now(),
+            "currency": cfg.currency,
+        },
+    }
+
+--- build_social_overview (L3100-3435) ---
+def build_social_overview(
+    range_key: str = "7d",
+    platform_filter: str = "all",
+    custom_from: str | None = None,
+    custom_to: str | None = None,
+    store_revenue_summary: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    cfg = get_analytics_config()
+    (
+        start_dt,
+        end_dt,
+        prev_start_dt,
+        prev_end_dt,
+        start_d,
+        end_d,
+        prev_start_d,
+        prev_end_d,
+    ) = resolve_date_range(range_key, custom_from, custom_to)
+
+    all_accounts = list(SocialAccount.objects.all())
+    acc_by_plat: dict[str, list[SocialAccount]] = {p: [] for p in PLATFORM_ORDER}
+    for a in all_accounts:
+        acc_by_plat.setdefault(a.platform, []).append(a)
+
+    target_platforms = [platform_filter] if platform_filter and platform_filter != "all" else PLATFORM_ORDER
+
+    account_summaries = []
+    for p in PLATFORM_ORDER:
+        accs = acc_by_plat.get(p, [])
+        if not accs:
+            account_summaries.append(
+                {
+                    "platform": p,
+                    "status": AccountConnectionStatus.NOT_CONNECTED,
+                    "account_name": None,
+                    "username": None,
+                    "followers": None,
+                    "last_synced_at": None,
+                    "error": None,
+                }
+            )
+            continue
+        primary = next((a for a in accs if a.is_default_publishing), accs[0])
+        followers_total = sum(a.followers for a in accs if a.followers is not None) if any(a.followers is not None for a in accs) else None
+        account_summaries.append(
+            {
+                "platform": p,
+                "status": primary.status,
+                "account_name": primary.display_name or None,
+                "username": primary.username or None,
+                "followers": followers_total,
+                "last_synced_at": primary.last_synced_at,
+                "error": primary.error or None,
+            }
+        )
+
+    cur_m = SocialPlatformDailyMetric.objects.filter(
+        date__gte=start_d, date__lte=end_d, platform__in=target_platforms
+    )
+    prev_m = SocialPlatformDailyMetric.objects.filter(
+        date__gte=prev_start_d, date__lte=prev_end_d, platform__in=target_platforms
+    )
+
+    cur_agg = cur_m.aggregate(
+        follower_growth=Sum("follower_growth"),
+        reach=Sum("reach"),
+        impressions=Sum("impressions"),
+        views=Sum("views"),
+        engagement=Sum("engagement"),
+    )
+    prev_agg = prev_m.aggregate(
+        follower_growth=Sum("follower_growth"),
+        reach=Sum("reach"),
+        impressions=Sum("impressions"),
+        views=Sum("views"),
+        engagement=Sum("engagement"),
+    )
+
+    scoped_accs = [a for a in all_accounts if a.platform in target_platforms]
+    total_followers = (
+        sum(a.followers for a in scoped_accs if a.followers is not None)
+        if any(a.followers is not None for a in scoped_accs)
+        else None
+    )
+
+    pub_cur = SocialScheduledPost.objects.filter(
+        platform__in=target_platforms,
+        status=PublishStatus.PUBLISHED,
+        published_at__gte=start_dt,
+        published_at__lte=end_dt,
+    ).count()
+    pub_prev = SocialScheduledPost.objects.filter(
+        platform__in=target_platforms,
+        status=PublishStatus.PUBLISHED,
+        published_at__gte=prev_start_dt,
+        published_at__lte=prev_end_dt,
+    ).count()
+    sched_cur = SocialScheduledPost.objects.filter(
+        platform__in=target_platforms,
+        status__in=[PublishStatus.APPROVED, PublishStatus.SCHEDULED, PublishStatus.QUEUED],
+    ).count()
+    unanswered_cur = (
+        SocialInboxConversation.objects.filter(platform__in=target_platforms)
+        .exclude(status__in=[ConversationStatus.RESOLVED, ConversationStatus.ARCHIVED])
+        .filter(first_response_at__isnull=True)
+        .count()
+    )
+
+    kpis = {
+        "total_followers": total_followers,
+        "follower_growth": cur_agg["follower_growth"],
+        "reach": cur_agg["reach"],
+        "impressions": cur_agg["impressions"],
+        "views": cur_agg["views"],
+        "engagement": cur_agg["engagement"],
+        "published_posts": pub_cur,
+        "scheduled_posts": sched_cur,
+        "unanswered": unanswered_cur,
+    }
+    kpi_deltas = {
+        "total_followers": None,
+        "follower_growth": _pct_delta(cur_agg["follower_growth"], prev_agg["follower_growth"]),
+        "reach": _pct_delta(cur_agg["reach"], prev_agg["reach"]),
+        "impressions": _pct_delta(cur_agg["impressions"], prev_agg["impressions"]),
+        "views": _pct_delta(cur_agg["views"], prev_agg["views"]),
+        "engagement": _pct_delta(cur_agg["engagement"], prev_agg["engagement"]),
+        "published_posts": _pct_delta(pub_cur, pub_prev),
+        "scheduled_posts": None,
+        "unanswered": None,
+    }
+
+    attr_qs = SocialAttributionEvent.objects.filter(
+        occurred_at__gte=start_dt,
+        occurred_at__lte=end_dt,
+        platform__in=target_platforms,
+    )
+    visitors = attr_qs.filter(event_type=AttributionEventType.VISIT).count()
+    product_views = attr_qs.filter(event_type=AttributionEventType.PRODUCT_VIEW).count()
+    add_to_cart = attr_qs.filter(event_type=AttributionEventType.ADD_TO_CART).count()
+    checkouts = attr_qs.filter(event_type=AttributionEventType.CHECKOUT).count()
+    paid_orders_qs = attr_qs.filter(event_type=AttributionEventType.ORDER, is_verified_paid=True)
+    orders_count = paid_orders_qs.values("order_id").distinct().count()
+    rev_decimal = paid_orders_qs.aggregate(r=Sum("revenue"))["r"] or Decimal("0")
+    revenue_val = float(rev_decimal)
+    conv_rate = round((orders_count / visitors) * 100, 2) if visitors > 0 else None
+    aov = round(revenue_val / orders_count, 2) if orders_count > 0 else None
+
+    total_store_rev = (store_revenue_summary or {}).get("total_store_revenue")
+    unattributed_orders = (store_revenue_summary or {}).get("unattributed_orders")
+    unattributed_revenue = (
+        max(0.0, float(total_store_rev) - revenue_val) if total_store_rev is not None else None
+    )
+
+    ecommerce = {
+        "visitors": visitors,
+        "product_views": product_views,
+        "add_to_cart": add_to_cart,
+        "checkouts": checkouts,
+        "orders": orders_count,
+        "revenue": revenue_val,
+        "conversion_rate": conv_rate,
+        "aov": aov,
+        "currency": cfg.currency,
+        "total_store_revenue": total_store_rev,
+        "unattributed_orders": unattributed_orders,
+        "unattributed_revenue": unattributed_revenue,
+    }
+
+    def _build_metric_series(field_name: str) -> list[dict[str, Any]]:
+        out = []
+        for p in target_platforms:
+            rows = (
+                cur_m.filter(platform=p)
+                .values("date")
+                .annotate(val=Sum(field_name))
+                .order_by("date")
+            )
+            pts = [{"date": r["date"].isoformat(), "value": float(r["val"])} for r in rows if r["val"] is not None]
+            if pts:
+                out.append({"platform": p, "points": pts})
+        return out
+
+    revenue_series = []
+    for p in target_platforms:
+        rev_rows = (
+            paid_orders_qs.filter(platform=p)
+            .extra(select={"day": "DATE(occurred_at)"})
+            .values("day")
+            .annotate(val=Sum("revenue"))
+            .order_by("day")
+        )
+        pts = [{"date": str(r["day"]), "value": float(r["val"] or 0)} for r in rev_rows]
+        if pts:
+            revenue_series.append({"platform": p, "points": pts})
+
+    series = {
+        "followers": _build_metric_series("followers"),
+        "reach": _build_metric_series("reach"),
+        "views": _build_metric_series("views"),
+        "impressions": _build_metric_series("impressions"),
+        "engagement": _build_metric_series("engagement"),
+        "revenue": revenue_series,
+        "funnel": {
+            "visitors": visitors,
+            "product_views": product_views,
+            "add_to_cart": add_to_cart,
+            "checkouts": checkouts,
+            "orders": orders_count,
+        },
+    }
+
+    comparison = []
+    for p in target_platforms:
+        p_accs = acc_by_plat.get(p, [])
+        primary = next((a for a in p_accs if a.is_default_publishing), p_accs[0] if p_accs else None)
+        p_agg = cur_m.filter(platform=p).aggregate(
+            growth=Sum("follower_growth"),
+            reach=Sum("reach"),
+            views=Sum("views"),
+            engagement=Sum("engagement"),
+            link_clicks=Sum("link_clicks"),
+        )
+        p_visits = attr_qs.filter(platform=p, event_type=AttributionEventType.VISIT).count()
+        p_orders = paid_orders_qs.filter(platform=p).values("order_id").distinct().count()
+        p_rev = paid_orders_qs.filter(platform=p).aggregate(r=Sum("revenue"))["r"]
+        comparison.append(
+            {
+                "platform": p,
+                "account_name": (primary.display_name or primary.username) if primary else None,
+                "followers": sum(a.followers for a in p_accs if a.followers is not None) if any(a.followers is not None for a in p_accs) else None,
+                "growth": p_agg["growth"],
+                "reach": p_agg["reach"] if _metric_available(p, "reach", p_accs) else None,
+                "views": p_agg["views"],
+                "engagement": p_agg["engagement"],
+                "link_clicks": p_agg["link_clicks"],
+                "website_visitors": p_visits,
+                "attributed_orders": p_orders,
+                "attributed_revenue": float(p_rev) if p_rev is not None else 0.0,
+            }
+        )
+
+    top_posts = SocialScheduledPost.objects.filter(
+        platform__in=target_platforms,
+        status=PublishStatus.PUBLISHED,
+        published_at__gte=start_dt,
+        published_at__lte=end_dt,
+    ).order_by("-views", "-published_at")[:12]
+
+    top_content = [
+        {
+            "id": str(sp.id),
+            "platform": sp.platform,
+            "content_type": sp.content_type or None,
+            "title": sp.content_title or (sp.caption[:80] if sp.caption else "Untitled"),
+            "thumbnail_url": sp.thumbnail_url or None,
+            "published_at": sp.published_at,
+            "permalink": sp.published_url or None,
+            "views": sp.views,
+            "reach": sp.reach,
+            "engagement": sp.total_engagement,
+            "link_clicks": sp.link_clicks,
+            "attributed_orders": sp.attributed_orders,
+            "attributed_revenue": float(sp.attributed_revenue) if sp.attributed_revenue is not None else None,
+        }
+        for sp in top_posts
+    ]
+
+    activity = [
+        {
+            "id": str(act.id),
+            "kind": act.kind,
+            "title": act.title,
+            "platform": act.platform or None,
+            "at": act.occurred_at,
+            "href": act.href or None,
+            "status": act.status or None,
+        }
+        for act in SocialActivityLog.objects.order_by("-occurred_at")[:15]
+    ]
+
+    alerts: list[dict[str, Any]] = []
+    for acc in all_accounts:
+        if acc.status in (
+            AccountConnectionStatus.AUTHORIZATION_EXPIRED,
+            AccountConnectionStatus.PERMISSION_REQUIRED,
+            AccountConnectionStatus.SYNC_FAILED,
+        ):
+            alerts.append(
+                {
+                    "id": f"acc-{acc.id}",
+                    "severity": AlertSeverity.ERROR if acc.status == AccountConnectionStatus.SYNC_FAILED else AlertSeverity.WARNING,
+                    "title": f"{acc.get_platform_display()} ({acc.display_name or acc.username}) needs attention",
+                    "description": acc.error or f"Status: {acc.get_status_display()}",
+                    "href": f"/social/accounts?account={acc.id}",
+                    "action_label": "Resolve",
+                }
+            )
+    for sp in SocialScheduledPost.objects.filter(status=PublishStatus.FAILED).order_by("-last_error_at")[:5]:
+        alerts.append(
+            {
+                "id": f"post-{sp.id}",
+                "severity": AlertSeverity.ERROR,
+                "title": f"Failed post on {sp.get_platform_display()}: {sp.content_title}",
+                "description": sp.failure_reason or None,
+                "href": f"/social/publishing-calendar?id={sp.id}",
+                "action_label": "Retry",
+            }
+        )
+    for ca in SocialCampaignAlert.objects.filter(is_resolved=False).select_related("campaign")[:5]:
+        alerts.append(
+            {
+                "id": f"camp-{ca.id}",
+                "severity": ca.severity,
+                "title": f"{ca.campaign.name}",
+                "description": ca.message,
+                "href": f"/social/campaigns?id={ca.campaign_id}",
+                "action_label": "View campaign",
+            }
+        )
+
+    synced_dates = [a.last_synced_at for a in all_accounts if a.last_synced_at]
+    last_synced_at = max(synced_dates) if synced_dates else None
+
+    return {
+        "accounts": account_summaries,
+        "kpis": kpis,
+        "kpi_deltas": kpi_deltas,
+        "ecommerce": ecommerce,
+        "series": series,
+        "comparison": comparison,
+        "top_content": top_content,
+        "activity": activity,
+        "alerts": alerts,
+        "last_synced_at": last_synced_at,
+        "currency": cfg.currency,
+    }
+
+===== dashboard/reports/views.py (matching ['social']) =====
+
+--- social (L818-1080) ---
+def social(request):
+    def build(_req):
+        from dashboard.social.models import (
+            AttributionEventType,
+            PublishStatus,
+            SocialAttributionEvent,
+            SocialCampaign,
+            SocialScheduledPost,
+        )
+
+        start, end = _resolve_dates(_req)
+        days = max(1, (end - start).days + 1)
+        prev_start = start - timedelta(days=days)
+        prev_end = start - timedelta(days=1)
+
+        def _plat_name(raw: str) -> str:
+            low = (raw or "").lower()
+            return {
+                "tiktok": "TikTok",
+                "instagram": "Instagram",
+                "youtube": "YouTube",
+                "facebook": "Facebook",
+                "whatsapp": "WhatsApp",
+            }.get(low, "Instagram")
+
+        def _video_type(ct: str) -> str:
+            low = (ct or "").lower()
+            if "review" in low:
+                return "Review"
+            if "tutorial" in low:
+                return "Tutorial"
+            if "unbox" in low:
+                return "Unboxing"
+            if "compar" in low:
+                return "Comparison"
+            return "Demo"
+
+        posts = list(
+            SocialScheduledPost.objects
+            .filter(
+                Q(published_at__date__gte=start, published_at__date__lte=end)
+                | Q(published_at__isnull=True, created_at__date__gte=start, created_at__date__lte=end)
+            )
+            .filter(status=PublishStatus.PUBLISHED)
+            .select_related("content", "campaign")
+            .order_by("-published_at", "-created_at")[:50]
+        )
+        prev_posts = SocialScheduledPost.objects.filter(
+            status=PublishStatus.PUBLISHED,
+            published_at__date__gte=prev_start,
+            published_at__date__lte=prev_end,
+        )
+
+        attr_now = SocialAttributionEvent.objects.filter(occurred_at__date__gte=start, occurred_at__date__lte=end)
+        attr_prev = SocialAttributionEvent.objects.filter(occurred_at__date__gte=prev_start, occurred_at__date__lte=prev_end)
+
+        total_views = sum((p.views or p.reach or p.impressions or 0) for p in posts)
+        prev_views = _to_int(
+            prev_posts.aggregate(v=Coalesce(Sum("views"), Value(0)))["v"]
+            or prev_posts.aggregate(r=Coalesce(Sum("reach"), Value(0)))["r"]
+        )
+
+        orders_now = attr_now.filter(event_type=AttributionEventType.ORDER).values("order_id").distinct().count()
+        rev_now = _to_float(
+            attr_now.filter(event_type=AttributionEventType.ORDER).aggregate(r=Coalesce(Sum("revenue"), Value(0), output_field=DECIMAL))["r"]
+        )
+        orders_prev = attr_prev.filter(event_type=AttributionEventType.ORDER).values("order_id").distinct().count()
+        rev_prev = _to_float(
+            attr_prev.filter(event_type=AttributionEventType.ORDER).aggregate(r=Coalesce(Sum("revenue"), Value(0), output_field=DECIMAL))["r"]
+        )
+
+        # Fallback to post-level attributed counts if no SocialAttributionEvent rows
+        if orders_now == 0:
+            orders_now = sum((p.attributed_orders or 0) for p in posts)
+        if rev_now == 0:
+            rev_now = sum(float(p.attributed_revenue or 0) for p in posts)
+
+        video_rows = []
+        plat_agg = defaultdict(lambda: {"videos": 0, "views": 0, "clicks": 0, "orders": 0, "revenue": 0.0, "spend": 0.0})
+        prod_agg = defaultdict(lambda: {"product": "—", "sku": "—", "category": "—", "videos": 0, "views": 0, "orders": 0, "revenue": 0.0, "best_views": -1, "best_platform": "Instagram"})
+        funnel_day = defaultdict(lambda: {"views": 0, "clicks": 0, "orders": 0, "revenue": 0.0})
+
+        for p in posts:
+            views = _to_int(p.views or p.reach or p.impressions or 0)
+            clicks = _to_int(p.link_clicks or 0)
+            orders = _to_int(p.attributed_orders or 0)
+            rev = float(p.attributed_revenue or 0)
+            plat = _plat_name(p.platform)
+            spend = float(p.campaign.actual_spend or 0) if p.campaign_id and p.campaign else 0.0
+            conv = (orders / clicks * 100) if clicks else ((orders / views * 100) if views else 0.0)
+            ctr = (clicks / views * 100) if views else 0.0
+
+            pub_dt = (p.published_at or p.created_at)
+            pub_d = timezone.localtime(pub_dt).date() if pub_dt else start
+
+            funnel_day[pub_d]["views"] += views
+            funnel_day[pub_d]["clicks"] += clicks
+            funnel_day[pub_d]["orders"] += orders
+            funnel_day[pub_d]["revenue"] += rev
+
+            plat_agg[plat]["videos"] += 1
+            plat_agg[plat]["views"] += views
+            plat_agg[plat]["clicks"] += clicks
+            plat_agg[plat]["orders"] += orders
+            plat_agg[plat]["revenue"] += rev
+
+            video_rows.append({
+                "id": str(p.pk),
+                "title": (p.content_title or p.caption or f"Post #{p.pk}")[:80],
+                "product": p.content.title[:40] if p.content_id and p.content else "—",
+                "sku": "—",
+                "category": (p.content.category.name if (p.content_id and p.content and p.content.category_id) else "—"),
+                "platform": plat,
+                "videoType": _video_type(p.content_type),
+                "published": _fmt_date(pub_dt),
+                "duration": "0:00",
+                "views": views,
+                "likes": _to_int(p.likes or 0),
+                "comments": _to_int(p.comments or 0),
+                "clicks": clicks,
+                "orders": orders,
+                "revenue": _to_int(rev),
+                "conversionRate": f"{conv:.2f}%",
+                "ctr": f"{ctr:.2f}%",
+                "spend": _to_int(spend),
+                "roas": f"{(rev / spend):.1f}x" if spend > 0 and rev > 0 else "—",
+            })
+
+        # Also include direct_orders ContentPost (TikTok Shop content) if present
+        try:
+            from dashboard.direct_orders.models import ContentPost
+            for cp in ContentPost.objects.filter(created_at__date__gte=start, created_at__date__lte=end).order_by("-created_at")[:30]:
+                views = _to_int(cp.views)
+                orders = _to_int(cp.orders_attributed)
+                rev = float(cp.revenue_attributed or 0)
+                plat = _plat_name(cp.platform)
+                total_views += views
+                pub_d = timezone.localtime(cp.created_at).date()
+                funnel_day[pub_d]["views"] += views
+                funnel_day[pub_d]["orders"] += orders
+                funnel_day[pub_d]["revenue"] += rev
+                plat_agg[plat]["videos"] += 1
+                plat_agg[plat]["views"] += views
+                plat_agg[plat]["orders"] += orders
+                plat_agg[plat]["revenue"] += rev
+                video_rows.append({
+                    "id": f"cp-{cp.pk}",
+                    "title": (cp.title or cp.caption or f"Content #{cp.pk}")[:80],
+                    "product": "—",
+                    "sku": "—",
+                    "category": "—",
+                    "platform": plat,
+                    "videoType": _video_type(cp.content_type),
+                    "published": _fmt_date(cp.created_at),
+                    "duration": "0:00",
+                    "views": views,
+                    "likes": _to_int(cp.likes),
+                    "comments": _to_int(cp.comments),
+                    "clicks": 0,
+                    "orders": orders,
+                    "revenue": _to_int(rev),
+                    "conversionRate": f"{(orders / views * 100):.2f}%" if views else "0.00%",
+                    "ctr": "0.00%",
+                    "spend": 0,
+                    "roas": "—",
+                })
+        except Exception:
+            pass
+
+        # Include SocialAttributionEvent daily clicks/orders/products
+        for ev in attr_now:
+            ev_d = timezone.localtime(ev.occurred_at).date()
+            plat = _plat_name(ev.platform)
+            if ev.event_type == AttributionEventType.VISIT:
+                funnel_day[ev_d]["clicks"] += 1
+                plat_agg[plat]["clicks"] += 1
+            elif ev.event_type == AttributionEventType.ORDER:
+                rev_v = float(ev.revenue or 0)
+                funnel_day[ev_d]["orders"] += 1
+                funnel_day[ev_d]["revenue"] += rev_v
+                plat_agg[plat]["orders"] += 1
+                plat_agg[plat]["revenue"] += rev_v
+                if ev.product_id:
+                    b = prod_agg[str(ev.product_id)]
+                    b["product"] = str(ev.product_id)
+                    b["sku"] = str(ev.product_id)
+                    b["orders"] += 1
+                    b["revenue"] += rev_v
+
+        summary = {
+            "videos": len(video_rows),
+            "views": _to_int(total_views),
+            "orders": orders_now,
+            "revenue": _to_int(rev_now),
+            "changes": {
+                "videos": _fmt_pct_change(len(video_rows), prev_posts.count(), is_count=True),
+                "views": _fmt_pct_change(total_views, prev_views),
+                "orders": _fmt_pct_change(orders_now, orders_prev),
+                "revenue": _fmt_pct_change(rev_now, rev_prev),
+            },
+        }
+
+        platforms = []
+        for plat, st in sorted(plat_agg.items(), key=lambda kv: -kv[1]["views"]):
+            conv = (st["orders"] / st["views"] * 100) if st["views"] else 0.0
+            platforms.append({
+                "platform": plat,
+                "videos": st["videos"],
+                "views": st["views"],
+                "clicks": st["clicks"],
+                "orders": st["orders"],
+                "revenue": _to_int(st["revenue"]),
+                "spend": _to_int(st["spend"]),
+                "roas": f"{(st['revenue'] / st['spend']):.1f}x" if st["spend"] > 0 else "—",
+                "convRate": f"{conv:.2f}%",
+            })
+
+        funnel = []
+        for d in _date_range_days(start, end):
+            f = funnel_day.get(d, {})
+            funnel.append({
+                "date": d.strftime("%b %d"),
+                "views": _to_int(f.get("views", 0)),
+                "clicks": _to_int(f.get("clicks", 0)),
+                "orders": _to_int(f.get("orders", 0)),
+                "revenue": _to_int(f.get("revenue", 0)),
+            })
+
+        product_perf = [
+            {
+                "product": b["product"],
+                "sku": b["sku"],
+                "category": b["category"],
+                "videos": b["videos"],
+                "views": b["views"],
+                "orders": b["orders"],
+                "revenue": _to_int(b["revenue"]),
+                "bestPlatform": b["best_platform"],
+                "avgConvRate": "0.00%",
+            }
+            for b in sorted(prod_agg.values(), key=lambda x: -x["revenue"])[:10]
+        ]
+
+        return {
+            "summary": summary,
+            "funnel": funnel,
+            "videos": video_rows,
+            "platforms": platforms,
+            "product_perf": product_perf,
+        }
+
+    return JsonResponse(
+        _cached_or_build(
+            request, "social", build,
+            {
+                "summary": {
+                    "videos": 0, "views": 0, "orders": 0, "revenue": 0,
+                    "changes": {"videos": "+0", "views": "+0%", "orders": "+0%", "revenue": "+0%"},
+                },
+                "funnel": [], "videos": [], "platforms": [], "product_perf": [],
+            },
+        ),
+    )
