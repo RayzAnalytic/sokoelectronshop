@@ -44,8 +44,7 @@ type CashierInfo = {
 };
 
 const POS_NAV: PosNavItem[] = [ 
-    { key: 'sales', label: 'Sales', shortLabel: 'Sales', href: '/admin/pos', icon: FiShoppingCart }, 
-    { key: 'management', label: 'Management & Settings', shortLabel: 'Settings', href: '/admin/settings?tab=pos', icon: FiSettings },
+    { key: 'sales', label: 'Sales', shortLabel: 'Sales', href: '/admin/pos', icon: FiShoppingCart },  
 ];
 
 const DEFAULT_CASHIER: CashierInfo = {
