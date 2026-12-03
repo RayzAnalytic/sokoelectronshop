@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   Star,
   MessageSquare,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
+import { useSettings } from '@/components/admin/_settings-context';
 import { ApiError } from '@/lib/api';
 import type {
   AdminReview,
@@ -63,6 +65,7 @@ function formatReviewDate(iso: string): string {
 }
 
 export default function ReviewsModerationPage() {
+  const { settings: runtimeSettings } = useSettings();
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [stats, setStats] = useState<AdminReviewStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -427,10 +430,19 @@ export default function ReviewsModerationPage() {
             </h1>
             <p className="text-[13px] text-slate-500 mt-0.5 truncate">
               Approve, reject, respond to, and flag customer feedback
+              {runtimeSettings && (
+                <> · {runtimeSettings.reviews_enabled ? 'Reviews enabled' : 'Reviews disabled'}{runtimeSettings.auto_publish_reviews ? ' · Auto-publish' : ''}</>
+              )}
             </p>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <Link
+              href="/admin/settings?tab=store"
+              className="inline-flex items-center gap-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-1.5 rounded text-[13px] transition"
+            >
+              Review settings
+            </Link>
             <button
               onClick={() => void loadAll()}
               disabled={isLoading}

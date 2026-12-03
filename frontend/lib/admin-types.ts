@@ -6173,6 +6173,7 @@ export type AdminIntegrationCategory =
 export type AdminEtimsStatus = 'pending' | 'success' | 'failed';
 
 export interface AdminRuntimeSettings {
+    tagline?: string;
     currency: string;
     timezone: string;
     date_format: string;

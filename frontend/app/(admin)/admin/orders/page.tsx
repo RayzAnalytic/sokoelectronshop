@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { QRScannerModal, QRCodeSVG } from '@/components/admin/QRScannerModal';
 import { adminApi } from '@/lib/admin-api';
+import { useSettings, getShopInfo, type ShopInfo } from '@/components/admin/_settings-context';
 import { ApiError } from '@/lib/api';
 import type {
   AdminOrderRow,
@@ -795,6 +796,9 @@ function OrderDetailPage({
   reference: string;
   onBack: () => void;
 }) {
+  const { settings: runtimeSettings } = useSettings();
+  const shop = getShopInfo(runtimeSettings);
+  const vatRate = runtimeSettings?.vat_rate || '16';
   const [order, setOrder] = useState<AdminOrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1032,7 +1036,7 @@ function OrderDetailPage({
     if (!order) return;
     const wa = toWaNumber(order.customer_phone);
     const lines: string[] = [];
-    lines.push(`*${SHOP.name}* — Order Receipt`);
+    lines.push(`*${shop.name}* — Order Receipt`);
     lines.push('');
     lines.push(`Hi ${order.customer_name || 'there'},`);
     lines.push(`Thanks for your purchase! Here is your receipt summary:`);
@@ -1055,12 +1059,12 @@ function OrderDetailPage({
       lines.push(`Discount: -${formatKES(order.discount)}`);
     }
     lines.push(`Shipping: ${parseFloat(order.shipping) === 0 ? 'Free' : formatKES(order.shipping)}`);
-    lines.push(`VAT (16%): ${formatKES(order.tax)}`);
+    lines.push(`VAT (${vatRate}%): ${formatKES(order.tax)}`);
     lines.push(`*Total: ${formatKES(order.total)}*`);
     lines.push('');
     lines.push(`Payment status: ${order.payment_status_label}`);
     lines.push('');
-    lines.push(`Need help? Call ${SHOP.phone}`);
+    lines.push(`Need help? Call ${shop.phone}`);
 
     const text = encodeURIComponent(lines.join('\n'));
     const url = wa
@@ -1116,7 +1120,7 @@ function OrderDetailPage({
     total: order.total,
     mpesa: mpesaRef,
     token: order.verify_token || order.reference,
-    verify: `https://${SHOP.website}/verify/${order.reference}`,
+    verify: `https://${shop.website}/verify/${order.reference}`,
   });
 
   return (
@@ -1133,7 +1137,7 @@ function OrderDetailPage({
 
       {printMode === 'labels' && (
         <div className="thermal-page">
-          <ThermalSticker order={order} />
+          <ThermalSticker order={order} shop={shop} />
         </div>
       )}
 
@@ -1284,6 +1288,8 @@ function OrderDetailPage({
             order={order}
             mpesaRef={mpesaRef}
             qrValue={receiptQrValue}
+              shop={shop}
+              vatRate={vatRate}
           />
         </div>
 
@@ -1669,7 +1675,7 @@ function OrderDetailPage({
   );
 }
 
-function ThermalSticker({ order }: { order: AdminOrderDetail }) {
+function ThermalSticker({ order, shop = SHOP }: { order: AdminOrderDetail; shop?: ShopInfo }) {
   const qrValue = JSON.stringify({
     ref: order.reference,
     items: order.items.map((i) => ({
@@ -1680,13 +1686,13 @@ function ThermalSticker({ order }: { order: AdminOrderDetail }) {
     })),
     total: order.total,
     token: order.verify_token || order.reference,
-    verify: `https://${SHOP.website}/verify/${order.reference}`,
+    verify: `https://${shop.website}/verify/${order.reference}`,
   });
 
   return (
     <div className="thermal-sticker">
       <div className="thermal-header">
-        <div className="thermal-header-title">{SHOP.displayName}</div>
+        <div className="thermal-header-title">{shop.displayName}</div>
         <div className="thermal-header-sub">Official Warranty Sticker</div>
       </div>
       <div className="thermal-divider" />
@@ -1739,9 +1745,9 @@ function ThermalSticker({ order }: { order: AdminOrderDetail }) {
       </div>
       <div className="thermal-divider" />
       <div className="thermal-footer">
-        <div><strong>WARRANTY:</strong> {SHOP.warranty}</div>
-        <div><strong>SECURITY:</strong> {SHOP.security}</div>
-        <div><strong>SUPPORT:</strong> {SHOP.email}</div>
+        <div><strong>WARRANTY:</strong> {shop.warranty}</div>
+        <div><strong>SECURITY:</strong> {shop.security}</div>
+        <div><strong>SUPPORT:</strong> {shop.email}</div>
       </div>
     </div>
   );
@@ -1751,7 +1757,9 @@ const ReceiptCard = React.forwardRef<HTMLDivElement, {
   order: AdminOrderDetail;
   mpesaRef: string;
   qrValue: string;
-}>(function ReceiptCard({ order, mpesaRef, qrValue }, ref) {
+  shop?: ShopInfo;
+  vatRate?: string;
+}>(function ReceiptCard({ order, mpesaRef, qrValue, shop = SHOP, vatRate = '16' }, ref) {
   const discountValue = parseFloat(order.discount);
   const shippingValue = parseFloat(order.shipping);
 
@@ -1762,24 +1770,24 @@ const ReceiptCard = React.forwardRef<HTMLDivElement, {
     >
       <div className="px-3 py-3 flex items-center justify-between gap-2 border-b border-slate-100">
         <div className="flex items-center gap-2 min-w-0">
-          {SHOP.logo ? (
+          {shop.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={SHOP.logo}
-              alt={SHOP.name}
+              src={shop.logo}
+              alt={shop.name}
               className="w-12 h-12 rounded object-contain shrink-0"
             />
           ) : (
             <div className="w-9 h-9 rounded bg-blue-950 text-white flex items-center justify-center shrink-0 font-bold text-[15px]">
-              {SHOP.name.charAt(0)}
+              {shop.name.charAt(0)}
             </div>
           )}
           <div className="min-w-0">
             <h2 className="text-[15px] font-semibold text-slate-900 truncate">
-              {SHOP.name}
+              {shop.name}
             </h2>
             <p className="text-[13px] text-slate-500 truncate">
-              {SHOP.tagline}
+              {shop.tagline}
             </p>
           </div>
         </div>
@@ -1938,8 +1946,8 @@ const ReceiptCard = React.forwardRef<HTMLDivElement, {
               Present at pickup, or scan with the admin QR scanner.
             </p>
             <div className="pt-2 space-y-2 text-[10px] text-slate-400">
-              <p>{SHOP.address}</p>
-              <p>VAT PIN: {SHOP.vatPin}</p>
+              <p>{shop.address}</p>
+              <p>VAT PIN: {shop.vatPin}</p>
             </div>
           </div>
         </div>
@@ -1971,7 +1979,7 @@ const ReceiptCard = React.forwardRef<HTMLDivElement, {
           </div>
 
           <div className="flex justify-between text-slate-600">
-            <span>VAT (16%)</span>
+            <span>VAT ({vatRate}%)</span>
             <span className="font-medium text-slate-800">
               {formatKES(order.tax)}
             </span>
@@ -1990,13 +1998,13 @@ const ReceiptCard = React.forwardRef<HTMLDivElement, {
 
       <div className="bg-slate-50/70 border-t border-slate-100 px-3 py-2 text-center text-[12px] text-slate-500 space-y-2">
         <p className="font-medium text-slate-700">
-          Thank you for shopping with {SHOP.name}!
+          Thank you for shopping with {shop.name}!
         </p>
         <p>
           Warranty valid for 12 months on all electronics. Keep this receipt for returns and service.
         </p>
         <p className="font-mono text-[10px] text-slate-400 pt-0.5">
-          {SHOP.website} · {SHOP.email}
+          {shop.website} · {shop.email}
         </p>
       </div>
     </div>

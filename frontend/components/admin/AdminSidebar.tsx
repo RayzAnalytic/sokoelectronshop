@@ -59,7 +59,8 @@ export interface NavBadges {
 export interface CurrentUser {
   id: string;
   name: string;
-  email: string;
+  shortName: string;
+  username: string;
   initials: string;
 }
 
@@ -158,7 +159,8 @@ function useCurrentUser(): CurrentUser {
   const [user, setUser] = React.useState<CurrentUser>({
     id: "",
     name: "—",
-    email: "",
+    shortName: "—",
+    username: "",
     initials: "—",
   });
 
@@ -180,17 +182,30 @@ function useCurrentUser(): CurrentUser {
           data.username ||
           "—";
 
-        const email: string = data.email || "";
+        const rawUsername = (data.username || "").trim();
+        const firstWord = name !== "—" ? name.split(/\s+/)[0] : "";
+        const emailPrefix = data.email ? data.email.split("@")[0] : "";
+        const username =
+          rawUsername ||
+          (data.first_name || "").trim() ||
+          firstWord ||
+          emailPrefix ||
+          "admin";
+
+        const shortName =
+          (data.first_name || "").trim() ||
+          (firstWord && firstWord !== "—" ? firstWord : "") ||
+          username;
 
         const initials =
-          name
+          (name !== "—" ? name : username)
             .split(/\s+/)
             .filter(Boolean)
             .slice(0, 2)
             .map((w: string) => w[0]?.toUpperCase() ?? "")
             .join("") || "—";
 
-        setUser({ id: String(data.id ?? ""), name, email, initials });
+        setUser({ id: String(data.id ?? ""), name, shortName, username, initials });
       })
       .catch(() => {
       });
@@ -382,10 +397,10 @@ export default function AdminSidebar() {
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-[13px] font-medium text-white truncate">
-                  {user.name}
+                  {user.shortName}
                 </span>
-                <span className="text-[13px] text-white/65 truncate">
-                  {user.email || "—"}
+                <span className="text-[12px] text-white/65 truncate">
+                  @{user.username || "admin"}
                 </span>
               </div>
             </div>

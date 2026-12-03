@@ -27,6 +27,7 @@ import {
 } from 'recharts';
 
 import { adminApi } from '@/lib/admin-api';
+import { useSettings } from '@/components/admin/_settings-context';
 import { ApiError } from '@/lib/api';
 import type {
   AdminAnalyticsSummaryResponse, AdminCustomerFull, AdminCustomerStatsFull,
@@ -381,6 +382,7 @@ export default function AdminDashboard() {
 function AdminDashboardInner() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
+  const { settings: runtimeSettings } = useSettings();
   const [activeTab, setActiveTab] = useState<OverviewTab>(() => parseTabParam(tabParam));
 
   useEffect(() => {
@@ -1057,6 +1059,22 @@ function AdminDashboardInner() {
           </div>
         </div>
       </header>
+      {runtimeSettings && runtimeSettings.store_status !== 'open' && (
+        <div className="max-w-[1700px] mx-auto px-2 pt-2">
+          <div className="bg-amber-50 border border-amber-200 rounded px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+            <span className="text-amber-900 font-medium">
+              Storefront is currently <span className="uppercase">{runtimeSettings.store_status}</span>
+              {runtimeSettings.store_paused_message ? ` — ${runtimeSettings.store_paused_message}` : ''}
+            </span>
+            <Link
+              href="/admin/settings?tab=store"
+              className="text-amber-950 font-semibold underline shrink-0"
+            >
+              Manage store status
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: STORE OVERVIEW */}
       {activeTab === 'store' && (
@@ -1410,7 +1428,7 @@ function AdminDashboardInner() {
                 <div className="bg-white border border-slate-200 rounded">
                   <div className="px-2 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
                     <SectionHeader icon={FiUsers} title="Cashier activity" description="Shift status and cashier performance." />
-                    <Link href="/admin/pos/management" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[12px] font-medium shrink-0">Manage<FiArrowRight className="w-3.5 h-3.5" /></Link>
+                    <Link href="/admin/settings?tab=pos" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[12px] font-medium shrink-0">Manage<FiArrowRight className="w-3.5 h-3.5" /></Link>
                   </div>
                   <div className="p-2">
                     {posCashiers.length === 0 ? <p className="text-[13px] text-slate-500 text-center py-6">No cashier activity available.</p> : (

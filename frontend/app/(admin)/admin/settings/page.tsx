@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import {
   CheckCircle2,
   XCircle,
@@ -33,9 +35,13 @@ import {
   Banknote,
   FileText,
   KeyRound,
+  Monitor,
+  Eye,
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
+import { useSettings } from '@/components/admin/_settings-context';
+import { PosManagementSection } from '@/components/admin/PosManagementSection';
 import type {
   AdminCurrency,
   AdminTimezone,
@@ -55,6 +61,7 @@ import type {
   AdminIntegrationStatus,
   AdminEtimsSubmission,
   AdminSettingsAuditLog,
+  AdminReturnReason,
 } from '@/lib/admin-types';
 
 type SettingsTab =
@@ -62,10 +69,29 @@ type SettingsTab =
   | 'store'
   | 'payments'
   | 'shipping'
+  | 'returns'
+  | 'pos'
   | 'notifications'
   | 'security'
   | 'integrations'
   | 'tax';
+
+const TAB_ALIASES: Record<string, SettingsTab> = {
+  general: 'general',
+  store: 'store',
+  payments: 'payments',
+  shipping: 'shipping',
+  returns: 'returns',
+  refunds: 'returns',
+  pos: 'pos',
+  'pos-management': 'pos',
+  management: 'pos',
+  notifications: 'notifications',
+  security: 'security',
+  integrations: 'integrations',
+  tax: 'tax',
+  taxes: 'tax',
+};
 
 type ToastKind = 'success' | 'error' | 'info';
 
@@ -150,6 +176,15 @@ interface NotificationsDraft {
 interface SecurityDraft {
   session_timeout_minutes: string;
   require_2fa: boolean;
+}
+
+interface ReturnSettingsDraft {
+  returnWindowDays: string;
+  autoApproveUnder: string;
+  restockingFeePct: string;
+  notifyEmail: boolean;
+  notifySms: boolean;
+  notifyPush: boolean;
 }
 
 interface TaxDraft {
@@ -305,14 +340,20 @@ const TABS: {
     { id: 'store', label: 'Store', saveLabel: 'Save store', icon: Store },
     { id: 'payments', label: 'Payments', saveLabel: 'Save payments', icon: CreditCard },
     { id: 'shipping', label: 'Shipping', saveLabel: 'Save shipping', icon: Truck },
+    { id: 'returns', label: 'Returns & Refunds', saveLabel: 'Save returns', icon: RotateCcw },
+    { id: 'pos', label: 'POS Management', saveLabel: 'Managed below', icon: Monitor },
     { id: 'notifications', label: 'Notifications', saveLabel: 'Save notifications', icon: Bell },
     { id: 'security', label: 'Security', saveLabel: 'Save security', icon: ShieldCheck },
     { id: 'integrations', label: 'Integrations', saveLabel: 'Read-only', icon: Plug },
     { id: 'tax', label: 'Tax', saveLabel: 'Save tax', icon: Receipt },
   ];
 
-export default function StoreSettingsPage() {
-  const [activeTab, setActiveTab] = useState<SettingsTab>('general');
+function StoreSettingsContent() {
+  const searchParams = useSearchParams();
+  const { refresh: refreshRuntimeSettings } = useSettings();
+  const rawTab = searchParams.get('tab')?.toLowerCase() || '';
+  const initialTab: SettingsTab = TAB_ALIASES[rawTab] || 'general';
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [showUnsavedPrompt, setShowUnsavedPrompt] = useState(false);
@@ -425,6 +466,26 @@ export default function StoreSettingsPage() {
   const [etimsStatus, setEtimsStatus] = useState<EtimsConfigStatus | null>(null);
   const [etimsSubmissions, setEtimsSubmissions] = useState<AdminEtimsSubmission[]>([]);
 
+  const [returnReasons, setReturnReasons] = useState<AdminReturnReason[]>([]);
+  const [returnSettings, setReturnSettings] = useState<ReturnSettingsDraft>({
+    returnWindowDays: '14',
+    autoApproveUnder: '0',
+    restockingFeePct: '0',
+    notifyEmail: true,
+    notifySms: false,
+    notifyPush: false,
+  });
+  const [newReturnReason, setNewReturnReason] = useState('');
+  const [newReturnDescription, setNewReturnDescription] = useState('');
+
+  useEffect(() => {
+    const param = searchParams.get('tab')?.toLowerCase() || '';
+    const mapped = TAB_ALIASES[param];
+    if (mapped && mapped !== activeTab && !hasUnsavedChanges) {
+      setActiveTab(mapped);
+    }
+  }, [searchParams, activeTab, hasUnsavedChanges]);
+
   const snapshotRef = useRef<Record<SettingsTab, () => Promise<void> | void> | null>(null);
 
   useEffect(() => {
@@ -504,6 +565,8 @@ export default function StoreSettingsPage() {
         integrationsRes,
         taxRes,
         etimsStatusRes,
+        returnReasonsRes,
+        returnSettingsRes,
       ] = await Promise.all([
         adminApi.settings.general.get(),
         adminApi.settings.store.get(),
@@ -521,6 +584,8 @@ export default function StoreSettingsPage() {
         adminApi.settings.integrations.list(),
         adminApi.settings.tax.get(),
         adminApi.settings.tax.etimsStatus().then((r) => r as unknown as EtimsConfigStatus).catch(() => null),
+        adminApi.returns.reasons.list().catch(() => []),
+        adminApi.returns.settings.get().catch(() => null),
       ]);
 
       hydrateGeneral(generalRes);
@@ -584,6 +649,17 @@ export default function StoreSettingsPage() {
         etims_enabled: taxRes.etims_enabled,
       });
       setEtimsStatus(etimsStatusRes);
+      setReturnReasons(returnReasonsRes || []);
+      if (returnSettingsRes) {
+        setReturnSettings({
+          returnWindowDays: String(returnSettingsRes.returnWindowDays ?? 14),
+          autoApproveUnder: String(returnSettingsRes.autoApproveUnder ?? '0'),
+          restockingFeePct: String(returnSettingsRes.restockingFeePct ?? '0'),
+          notifyEmail: Boolean(returnSettingsRes.notifyEmail),
+          notifySms: Boolean(returnSettingsRes.notifySms),
+          notifyPush: Boolean(returnSettingsRes.notifyPush),
+        });
+      }
 
       setHasUnsavedChanges(false);
     } catch (err) {
@@ -664,6 +740,22 @@ export default function StoreSettingsPage() {
           require_2fa: r.require_2fa,
         });
       },
+      returns: async () => {
+        const [rs, reasonsList] = await Promise.all([
+          adminApi.returns.settings.get(),
+          adminApi.returns.reasons.list().catch(() => []),
+        ]);
+        setReturnSettings({
+          returnWindowDays: String(rs.returnWindowDays ?? 14),
+          autoApproveUnder: String(rs.autoApproveUnder ?? '0'),
+          restockingFeePct: String(rs.restockingFeePct ?? '0'),
+          notifyEmail: Boolean(rs.notifyEmail),
+          notifySms: Boolean(rs.notifySms),
+          notifyPush: Boolean(rs.notifyPush),
+        });
+        setReturnReasons(reasonsList);
+      },
+      pos: () => {},
       integrations: () => void refreshIntegrations(),
       tax: async () => {
         const r = await adminApi.settings.tax.get();
@@ -756,9 +848,16 @@ export default function StoreSettingsPage() {
     setTax((s) => ({ ...s, [k]: v }));
     markDirty();
   };
+  const changeReturnSettings = <K extends keyof ReturnSettingsDraft>(
+    k: K,
+    v: ReturnSettingsDraft[K],
+  ) => {
+    setReturnSettings((s) => ({ ...s, [k]: v }));
+    markDirty();
+  };
 
   const saveActiveTab = async () => {
-    if (activeTab === 'integrations') return;
+    if (activeTab === 'integrations' || activeTab === 'pos') return;
     setSaving(true);
     try {
       switch (activeTab) {
@@ -827,6 +926,25 @@ export default function StoreSettingsPage() {
           });
           break;
         }
+        case 'returns': {
+          const r = await adminApi.returns.settings.update({
+            returnWindowDays: Number(returnSettings.returnWindowDays) || 14,
+            autoApproveUnder: String(Number(returnSettings.autoApproveUnder) || 0),
+            restockingFeePct: String(Number(returnSettings.restockingFeePct) || 0),
+            notifyEmail: returnSettings.notifyEmail,
+            notifySms: returnSettings.notifySms,
+            notifyPush: returnSettings.notifyPush,
+          });
+          setReturnSettings({
+            returnWindowDays: String(r.returnWindowDays ?? 14),
+            autoApproveUnder: String(r.autoApproveUnder ?? '0'),
+            restockingFeePct: String(r.restockingFeePct ?? '0'),
+            notifyEmail: Boolean(r.notifyEmail),
+            notifySms: Boolean(r.notifySms),
+            notifyPush: Boolean(r.notifyPush),
+          });
+          break;
+        }
         case 'tax': {
           const r = await adminApi.settings.tax.update(tax);
           setTax({
@@ -839,6 +957,7 @@ export default function StoreSettingsPage() {
         }
       }
       setHasUnsavedChanges(false);
+      await refreshRuntimeSettings();
       notify('Settings saved');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to save settings', 'error');
@@ -1032,6 +1151,56 @@ export default function StoreSettingsPage() {
     }
   };
 
+  const toggleReturnReasonActive = async (reason: AdminReturnReason) => {
+    try {
+      await adminApi.returns.reasons.update(reason.id, { active: !reason.active });
+      const next = await adminApi.returns.reasons.list();
+      setReturnReasons(next);
+      notify(`Reason "${reason.label}" ${!reason.active ? 'activated' : 'hidden'}`, 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update reason', 'error');
+    }
+  };
+
+  const toggleReturnReasonPhoto = async (reason: AdminReturnReason) => {
+    try {
+      await adminApi.returns.reasons.update(reason.id, { requiresPhoto: !reason.requiresPhoto });
+      const next = await adminApi.returns.reasons.list();
+      setReturnReasons(next);
+      notify('Photo requirement updated', 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update reason', 'error');
+    }
+  };
+
+  const removeReturnReason = async (reason: AdminReturnReason) => {
+    if (!window.confirm(`Remove return reason "${reason.label}"?`)) return;
+    try {
+      await adminApi.returns.reasons.remove(reason.id);
+      setReturnReasons((prev) => prev.filter((r) => r.id !== reason.id));
+      notify('Reason removed', 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not remove reason', 'error');
+    }
+  };
+
+  const addReturnReason = async () => {
+    if (!newReturnReason.trim()) return;
+    try {
+      await adminApi.returns.reasons.create({
+        label: newReturnReason.trim(),
+        description: newReturnDescription.trim() || undefined,
+      });
+      setNewReturnReason('');
+      setNewReturnDescription('');
+      const next = await adminApi.returns.reasons.list();
+      setReturnReasons(next);
+      notify('Return reason added');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not add reason', 'error');
+    }
+  };
+
   const changePassword = async () => {
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       notify(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`, 'error');
@@ -1116,7 +1285,7 @@ export default function StoreSettingsPage() {
   }
 
   const activeTabDef = TABS.find((t) => t.id === activeTab);
-  const isIntegrationsTab = activeTab === 'integrations';
+  const isReadOnlyTopSave = activeTab === 'integrations' || activeTab === 'pos';
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16 relative">
@@ -1144,8 +1313,7 @@ export default function StoreSettingsPage() {
           <div>
             <h1 className="text-[15px] font-semibold text-slate-900">Store settings</h1>
             <p className="text-[13px] text-slate-500 mt-0.5">
-              Identity, storefront behavior, M-Pesa checkout, shipping, WhatsApp notifications, and
-              security
+              Unified control center for Store identity, POS management, Returns policy, M-Pesa, Shipping, Notifications, Tax & Security
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1154,7 +1322,7 @@ export default function StoreSettingsPage() {
                 Unsaved changes
               </span>
             )}
-            {hasUnsavedChanges && !isIntegrationsTab && (
+            {hasUnsavedChanges && !isReadOnlyTopSave && (
               <button
                 onClick={discardChanges}
                 disabled={saving}
@@ -1166,7 +1334,7 @@ export default function StoreSettingsPage() {
             )}
             <button
               onClick={saveActiveTab}
-              disabled={saving || !hasUnsavedChanges || isIntegrationsTab}
+              disabled={saving || !hasUnsavedChanges || isReadOnlyTopSave}
               className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium px-3 py-2 rounded text-[13px] transition"
             >
               {saving ? (
@@ -1805,6 +1973,216 @@ export default function StoreSettingsPage() {
                   </div>
                 </Card>
               </>
+            )}
+
+            {activeTab === 'returns' && (
+              <>
+                <div className="bg-blue-50 border border-blue-200 rounded p-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <RotateCcw className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
+                    <div className="text-[13px]">
+                      <p className="font-medium text-blue-950">Returns &amp; Refunds Settings</p>
+                      <p className="text-blue-800">
+                        Configure customer return reasons, return window, restocking fees, and refund notifications.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/admin/returnsrefunds"
+                    className="inline-flex items-center gap-1.5 bg-white border border-blue-200 text-blue-950 hover:bg-blue-100 font-medium px-2.5 py-1.5 rounded text-[13px] shrink-0"
+                  >
+                    Manage requests &amp; refunds
+                  </Link>
+                </div>
+
+                <Card
+                  title="Return reasons"
+                  subtitle="Options customers can pick when submitting a return"
+                >
+                  <ul className="divide-y divide-slate-100 border border-slate-200 rounded">
+                    {returnReasons.map((r) => (
+                      <li key={r.id} className="p-2 flex items-start gap-2">
+                        <span
+                          className={`w-8 h-8 rounded flex items-center justify-center shrink-0 ${
+                            r.active ? 'bg-blue-50 text-blue-950' : 'bg-slate-100 text-slate-400'
+                          }`}
+                        >
+                          <Info className="w-4 h-4" />
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[13px] font-medium text-slate-900">
+                              {r.label}
+                            </span>
+                            <span
+                              className={`text-[12px] font-medium px-1.5 py-0.5 rounded border ${
+                                r.active
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                  : 'bg-slate-100 text-slate-500 border-slate-200'
+                              }`}
+                            >
+                              {r.active ? 'Active' : 'Hidden'}
+                            </span>
+                            {r.requiresPhoto && (
+                              <span className="text-[12px] font-medium px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-100">
+                                Requires photo
+                              </span>
+                            )}
+                          </div>
+                          {r.description && (
+                            <p className="text-[13px] text-slate-500 mt-0.5">{r.description}</p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void toggleReturnReasonPhoto(r)}
+                            title="Toggle photo requirement"
+                            className="p-1.5 rounded text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void toggleReturnReasonActive(r)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${
+                              r.active ? 'bg-blue-950' : 'bg-slate-300'
+                            }`}
+                            aria-label={r.active ? 'Deactivate' : 'Activate'}
+                          >
+                            <span
+                              className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                                r.active ? 'translate-x-4' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void removeReturnReason(r)}
+                            className="p-1.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                            aria-label="Remove"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                    {returnReasons.length === 0 && (
+                      <li className="p-4 text-center text-[13px] text-slate-400 italic">
+                        No return reasons yet. Add one below.
+                      </li>
+                    )}
+                  </ul>
+
+                  <div className="pt-2 space-y-2">
+                    <p className="text-[13px] font-medium text-slate-700">Add a reason</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        value={newReturnReason}
+                        onChange={(e) => setNewReturnReason(e.target.value)}
+                        placeholder="Reason label, e.g. 'Late delivery'"
+                        className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
+                      />
+                      <input
+                        value={newReturnDescription}
+                        onChange={(e) => setNewReturnDescription(e.target.value)}
+                        placeholder="Short description (optional)"
+                        className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void addReturnReason()}
+                      disabled={!newReturnReason.trim()}
+                      className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] disabled:opacity-50"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add reason
+                    </button>
+                  </div>
+                </Card>
+
+                <Card
+                  title="Return policy"
+                  subtitle="Automatically applied to new return requests (save via top Save returns button)"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
+                    <Field
+                      label="Return window (days)"
+                      value={returnSettings.returnWindowDays}
+                      onChange={(v) => changeReturnSettings('returnWindowDays', v)}
+                      type="number"
+                      disabled={saving}
+                    />
+                    <Field
+                      label={`Auto-approve under (${general.currency})`}
+                      value={returnSettings.autoApproveUnder}
+                      onChange={(v) => changeReturnSettings('autoApproveUnder', v)}
+                      type="number"
+                      disabled={saving}
+                    />
+                    <Field
+                      label="Restocking fee (%)"
+                      value={returnSettings.restockingFeePct}
+                      onChange={(v) => changeReturnSettings('restockingFeePct', v)}
+                      type="number"
+                      disabled={saving}
+                    />
+                  </div>
+                </Card>
+
+                <Card
+                  title="Customer return notifications"
+                  subtitle="Choose how customers hear from you at each return stage"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <ToggleRow
+                      label="Email"
+                      description="Send return updates via email"
+                      checked={returnSettings.notifyEmail}
+                      onChange={(v) => changeReturnSettings('notifyEmail', v)}
+                      disabled={saving}
+                    />
+                    <ToggleRow
+                      label="SMS"
+                      description="Send return updates via SMS"
+                      checked={returnSettings.notifySms}
+                      onChange={(v) => changeReturnSettings('notifySms', v)}
+                      disabled={saving}
+                    />
+                    <ToggleRow
+                      label="Push notification"
+                      description="Send in-app push alerts"
+                      checked={returnSettings.notifyPush}
+                      onChange={(v) => changeReturnSettings('notifyPush', v)}
+                      disabled={saving}
+                    />
+                  </div>
+                </Card>
+              </>
+            )}
+
+            {activeTab === 'pos' && (
+              <div className="space-y-2">
+                <div className="bg-blue-50 border border-blue-200 rounded p-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <Monitor className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
+                    <div className="text-[13px]">
+                      <p className="font-medium text-blue-950">POS Management &amp; Terminal Settings</p>
+                      <p className="text-blue-800">
+                        Manage cashiers, shifts, cash drawer, receipt printers, M-Pesa POS options, and operational preferences.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/admin/pos"
+                    className="inline-flex items-center gap-1.5 bg-white border border-blue-200 text-blue-950 hover:bg-blue-100 font-medium px-2.5 py-1.5 rounded text-[13px] shrink-0"
+                  >
+                    Open POS terminal
+                  </Link>
+                </div>
+                <PosManagementSection onSettingsChanged={() => void refreshRuntimeSettings()} />
+              </div>
             )}
 
             {activeTab === 'notifications' && (
@@ -2591,6 +2969,23 @@ export default function StoreSettingsPage() {
         </Modal>
       )}
     </div>
+  );
+}
+
+export default function StoreSettingsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <div className="flex items-center gap-2 text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span className="text-[13px]">Loading settings…</span>
+          </div>
+        </div>
+      }
+    >
+      <StoreSettingsContent />
+    </Suspense>
   );
 }
 

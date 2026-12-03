@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
     RotateCcw,
     Search,
@@ -12,17 +13,11 @@ import {
     Truck,
     Eye,
     MoreVertical,
-    MessageSquare,
-    Mail,
-    Smartphone,
     ThumbsUp,
     ThumbsDown,
     Banknote,
     History,
     Settings as SettingsIcon,
-    Save,
-    Plus,
-    Trash2,
     FileText,
     User,
     MapPin,
@@ -33,19 +28,18 @@ import {
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
+import { useSettings, formatSettingsCurrency } from '@/components/admin/_settings-context';
 import type {
     AdminReturnRequest,
     AdminReturnStatus,
-    AdminReturnReason,
     AdminRefundMethod,
     AdminRefundRecord,
     AdminRefundStatus,
     AdminReturnStats,
     AdminReturnHistoryPoint,
-    AdminReturnSettings,
 } from '@/lib/admin-types';
 
-type TabKey = 'requests' | 'refunds' | 'history' | 'settings';
+type TabKey = 'requests' | 'refunds' | 'history';
 
 type SortKey = 'recent' | 'oldest' | 'amount_high' | 'amount_low';
 
@@ -105,10 +99,8 @@ const inputCls =
 const selectCls =
     'bg-white border border-slate-200 rounded px-3 py-2 text-[13px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-950';
 
-function fmtKES(n: number | string | null | undefined): string {
-    const v = typeof n === 'number' ? n : Number(n ?? 0);
-    if (!Number.isFinite(v)) return 'KES 0';
-    return `KES ${v.toLocaleString('en-KE')}`;
+function fmtKES(n: number | string | null | undefined, currency = 'KES'): string {
+    return formatSettingsCurrency(n, currency, { maximumFractionDigits: 0 });
 }
 
 function fmtDate(iso: string | null | undefined): string {
@@ -141,14 +133,14 @@ interface ConfirmActionState {
 }
 
 export default function ReturnsPage() {
+    const { settings: runtimeSettings } = useSettings();
+    const activeCurrency = runtimeSettings?.currency || 'KES';
     const [tab, setTab] = useState<TabKey>('requests');
 
     const [returns, setReturns] = useState<AdminReturnRequest[]>([]);
     const [refunds, setRefunds] = useState<AdminRefundRecord[]>([]);
-    const [reasons, setReasons] = useState<AdminReturnReason[]>([]);
     const [stats, setStats] = useState<AdminReturnStats | null>(null);
     const [history, setHistory] = useState<AdminReturnHistoryPoint[]>([]);
-    const [settings, setSettings] = useState<AdminReturnSettings | null>(null);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -197,13 +189,6 @@ export default function ReturnsPage() {
         }
     }, [query]);
 
-    const loadReasons = useCallback(async () => {
-        try {
-            const data = await adminApi.returns.reasons.list();
-            setReasons(data);
-        } catch {
-        }
-    }, []);
 
     const loadStats = useCallback(async () => {
         try {
@@ -221,20 +206,11 @@ export default function ReturnsPage() {
         }
     }, []);
 
-    const loadSettings = useCallback(async () => {
-        try {
-            const data = await adminApi.returns.settings.get();
-            setSettings(data);
-        } catch {
-        }
-    }, []);
 
     useEffect(() => {
-        void loadReasons();
         void loadStats();
-        void loadSettings();
         void loadRefunds();
-    }, [loadReasons, loadStats, loadSettings, loadRefunds]);
+    }, [loadStats, loadRefunds]);
 
     useEffect(() => {
         if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -347,7 +323,6 @@ export default function ReturnsPage() {
         { key: 'requests', label: 'Return requests', icon: Package, count: returns.length },
         { key: 'refunds', label: 'Refunds', icon: CreditCard, count: refunds.length },
         { key: 'history', label: 'History', icon: History },
-        { key: 'settings', label: 'Settings', icon: SettingsIcon },
     ];
 
     return (
@@ -363,6 +338,13 @@ export default function ReturnsPage() {
                             Review return requests and process refunds.
                         </p>
                     </div>
+                    <Link
+                        href="/admin/settings?tab=returns"
+                        className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition shrink-0"
+                    >
+                        <SettingsIcon className="w-3.5 h-3.5" />
+                        Return settings
+                    </Link>
                 </div>
             </header>
 
@@ -385,7 +367,7 @@ export default function ReturnsPage() {
                     <KpiCard
                         icon={Banknote}
                         label="Refunded (30d)"
-                        value={fmtKES(kpis.refunded30d)}
+                        value={fmtKES(kpis.refunded30d, activeCurrency)}
                         sub={`${kpis.completed} completed`}
                         accent="text-blue-950 bg-blue-50"
                     />
@@ -597,7 +579,7 @@ export default function ReturnsPage() {
                                                             {r.reason}
                                                         </td>
                                                         <td className="py-2 px-3 text-right font-medium text-slate-900 tabular-nums whitespace-nowrap">
-                                                            {fmtKES(r.originalAmount)}
+                                                            {fmtKES(r.originalAmount, activeCurrency)}
                                                         </td>
                                                         <td className="py-2 px-3">
                                                             <div className="flex flex-col gap-1 items-start">
@@ -718,7 +700,7 @@ export default function ReturnsPage() {
                                                         {r.customer}
                                                     </td>
                                                     <td className="py-2 px-3 text-right font-medium text-slate-900 tabular-nums">
-                                                        {fmtKES(r.amount)}
+                                                        {fmtKES(r.amount, activeCurrency)}
                                                     </td>
                                                     <td className="py-2 px-3 text-slate-600">
                                                         {REFUND_METHOD_LABEL[r.method]}
@@ -749,34 +731,7 @@ export default function ReturnsPage() {
 
                 {tab === 'history' && <HistoryTab history={history} />}
 
-                {tab === 'settings' && settings && (
-                    <SettingsTab
-                        reasons={reasons}
-                        settings={settings}
-                        onReloadReasons={loadReasons}
-                        onSaveSettings={async (patch) => {
-                            try {
-                                const updated = await adminApi.returns.settings.update(patch);
-                                setSettings(updated);
-                                flash('Return settings saved');
-                            } catch (err) {
-                                flash(
-                                    err instanceof Error
-                                        ? err.message
-                                        : 'Could not save settings',
-                                );
-                            }
-                        }}
-                        onFlash={flash}
-                    />
-                )}
 
-                {tab === 'settings' && !settings && (
-                    <div className="bg-white border border-slate-200 rounded py-16 flex flex-col items-center gap-2">
-                        <Loader2 className="w-5 h-5 text-slate-400 animate-spin" />
-                        <p className="text-[13px] text-slate-500">Loading settings…</p>
-                    </div>
-                )}
             </main>
 
             {openDetail && (
@@ -1451,353 +1406,6 @@ function HistoryTab({ history }: { history: AdminReturnHistoryPoint[] }) {
                 )}
             </section>
         </div>
-    );
-}
-
-function SettingsTab({
-    reasons,
-    settings,
-    onReloadReasons,
-    onSaveSettings,
-    onFlash,
-}: {
-    reasons: AdminReturnReason[];
-    settings: AdminReturnSettings;
-    onReloadReasons: () => Promise<void>;
-    onSaveSettings: (patch: Partial<AdminReturnSettings>) => Promise<void>;
-    onFlash: (msg: string) => void;
-}) {
-    const [draftSettings, setDraftSettings] = useState(settings);
-    const [newReason, setNewReason] = useState('');
-    const [newDescription, setNewDescription] = useState('');
-    const [saving, setSaving] = useState(false);
-
-    useEffect(() => {
-        setDraftSettings(settings);
-    }, [settings]);
-
-    async function toggleActive(reason: AdminReturnReason) {
-        try {
-            await adminApi.returns.reasons.update(reason.id, {
-                active: !reason.active,
-            });
-            await onReloadReasons();
-        } catch (err) {
-            onFlash(err instanceof Error ? err.message : 'Could not update reason');
-        }
-    }
-
-    async function togglePhoto(reason: AdminReturnReason) {
-        try {
-            await adminApi.returns.reasons.update(reason.id, {
-                requiresPhoto: !reason.requiresPhoto,
-            });
-            await onReloadReasons();
-        } catch (err) {
-            onFlash(err instanceof Error ? err.message : 'Could not update reason');
-        }
-    }
-
-    async function removeReason(reason: AdminReturnReason) {
-        if (!confirm(`Remove reason "${reason.label}"?`)) return;
-        try {
-            await adminApi.returns.reasons.remove(reason.id);
-            await onReloadReasons();
-            onFlash('Reason removed');
-        } catch (err) {
-            onFlash(err instanceof Error ? err.message : 'Could not remove reason');
-        }
-    }
-
-    async function addReason() {
-        if (!newReason.trim()) return;
-        try {
-            await adminApi.returns.reasons.create({
-                label: newReason.trim(),
-                description: newDescription.trim() || undefined,
-            });
-            setNewReason('');
-            setNewDescription('');
-            await onReloadReasons();
-            onFlash('Reason added');
-        } catch (err) {
-            onFlash(err instanceof Error ? err.message : 'Could not add reason');
-        }
-    }
-
-    async function saveSettings() {
-        setSaving(true);
-        try {
-            await onSaveSettings({
-                returnWindowDays: draftSettings.returnWindowDays,
-                autoApproveUnder: draftSettings.autoApproveUnder,
-                restockingFeePct: draftSettings.restockingFeePct,
-                notifyEmail: draftSettings.notifyEmail,
-                notifySms: draftSettings.notifySms,
-                notifyPush: draftSettings.notifyPush,
-            });
-        } finally {
-            setSaving(false);
-        }
-    }
-
-    return (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
-            <section className="lg:col-span-2 bg-white border border-slate-200 rounded-sm">
-                <header className="px-3 py-2 border-b border-slate-200 flex items-center justify-between">
-                    <div>
-                        <h2 className="text-[15px] font-semibold text-slate-900">
-                            Return reasons
-                        </h2>
-                        <p className="text-[13px] text-slate-500 mt-0.5">
-                            Options customers can pick when submitting a return.
-                        </p>
-                    </div>
-                </header>
-
-                <ul className="divide-y divide-slate-100">
-                    {reasons.map((r) => (
-                        <li key={r.id} className="p-2 flex items-start gap-2">
-                            <span
-                                className={`w-9 h-9 rounded flex items-center justify-center shrink-0 ${r.active
-                                        ? 'bg-blue-50 text-blue-950'
-                                        : 'bg-slate-100 text-slate-400'
-                                    }`}
-                            >
-                                <Info className="w-4 h-4" />
-                            </span>
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-[13px] font-medium text-slate-900">
-                                        {r.label}
-                                    </span>
-                                    <span
-                                        className={`text-[13px] font-medium px-1.5 py-0.5 rounded border ${r.active
-                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                                                : 'bg-slate-100 text-slate-500 border-slate-200'
-                                            }`}
-                                    >
-                                        {r.active ? 'Active' : 'Hidden'}
-                                    </span>
-                                    {r.requiresPhoto && (
-                                        <span className="text-[13px] font-medium px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-100">
-                                            Requires photo
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-[13px] text-slate-500 mt-0.5">
-                                    {r.description}
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                    onClick={() => void togglePhoto(r)}
-                                    title="Toggle photo requirement"
-                                    className="p-1.5 rounded text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition"
-                                >
-                                    <Eye className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                    onClick={() => void toggleActive(r)}
-                                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${r.active ? 'bg-blue-950' : 'bg-slate-300'
-                                        }`}
-                                    aria-label={r.active ? 'Deactivate' : 'Activate'}
-                                >
-                                    <span
-                                        className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${r.active ? 'translate-x-4' : 'translate-x-0'
-                                            }`}
-                                    />
-                                </button>
-                                <button
-                                    onClick={() => void removeReason(r)}
-                                    className="p-1.5 rounded ext-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                                    aria-label="Remove"
-                                >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        </li>
-                    ))}
-                    {reasons.length === 0 && (
-                        <li className="p-6 text-center text-[13px] text-slate-400">
-                            No reasons yet. Add one below.
-                        </li>
-                    )}
-                </ul>
-
-                <div className="p-2 border-t border-slate-100 space-y-2">
-                    <div className="text-[13px] font-medium text-slate-700">
-                        Add a reason
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input
-                            value={newReason}
-                            onChange={(e) => setNewReason(e.target.value)}
-                            placeholder="Reason label, e.g. 'Late delivery'"
-                            className={inputCls}
-                        />
-                        <input
-                            value={newDescription}
-                            onChange={(e) => setNewDescription(e.target.value)}
-                            placeholder="Short description (optional)"
-                            className={inputCls}
-                        />
-                    </div>
-                    <button
-                        onClick={() => void addReason()}
-                        disabled={!newReason.trim()}
-                        className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] disabled:opacity-50"
-                    >
-                        <Plus className="w-3.5 h-3.5" />
-                        Add reason
-                    </button>
-                </div>
-            </section>
-
-            <section className="space-y-3">
-                <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
-                    <header>
-                        <h2 className="text-[15px] font-semibold text-slate-900">
-                            Return policy
-                        </h2>
-                        <p className="text-[13px] text-slate-500 mt-0.5">
-                            Automatically applied to new requests.
-                        </p>
-                    </header>
-                    <Field label="Return window (days)">
-                        <input
-                            type="number"
-                            value={draftSettings.returnWindowDays}
-                            onChange={(e) =>
-                                setDraftSettings((s) => ({
-                                    ...s,
-                                    returnWindowDays: Number(e.target.value),
-                                }))
-                            }
-                            className={inputCls}
-                        />
-                    </Field>
-                    <Field label="Auto-approve under amount (KES)">
-                        <input
-                            type="number"
-                            value={Number(draftSettings.autoApproveUnder)}
-                            onChange={(e) =>
-                                setDraftSettings((s) => ({
-                                    ...s,
-                                    autoApproveUnder: e.target.value,
-                                }))
-                            }
-                            className={inputCls}
-                        />
-                    </Field>
-                    <Field label="Restocking fee (%)">
-                        <input
-                            type="number"
-                            value={Number(draftSettings.restockingFeePct)}
-                            onChange={(e) =>
-                                setDraftSettings((s) => ({
-                                    ...s,
-                                    restockingFeePct: e.target.value,
-                                }))
-                            }
-                            className={inputCls}
-                        />
-                    </Field>
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-sm p-2 space-y-2">
-                    <header>
-                        <h2 className="text-[15px] font-semibold text-slate-900">
-                            Customer notifications
-                        </h2>
-                        <p className="text-[13px] text-slate-500 mt-0.5">
-                            Choose how customers hear from you at each stage.
-                        </p>
-                    </header>
-                    <div className="space-y-1">
-                        <NotifyToggle
-                            icon={Mail}
-                            label="Email"
-                            checked={draftSettings.notifyEmail}
-                            onChange={(v) =>
-                                setDraftSettings((s) => ({ ...s, notifyEmail: v }))
-                            }
-                        />
-                        <NotifyToggle
-                            icon={Smartphone}
-                            label="SMS"
-                            checked={draftSettings.notifySms}
-                            onChange={(v) =>
-                                setDraftSettings((s) => ({ ...s, notifySms: v }))
-                            }
-                        />
-                        <NotifyToggle
-                            icon={MessageSquare}
-                            label="Push notification"
-                            checked={draftSettings.notifyPush}
-                            onChange={(v) =>
-                                setDraftSettings((s) => ({ ...s, notifyPush: v }))
-                            }
-                        />
-                    </div>
-                </div>
-
-                <button
-                    onClick={() => void saveSettings()}
-                    disabled={saving}
-                    className="w-full inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-2 rounded text-[13px] disabled:opacity-50"
-                >
-                    {saving ? (
-                        <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            Saving…
-                        </>
-                    ) : (
-                        <>
-                            <Save className="w-3.5 h-3.5" />
-                            Save settings
-                        </>
-                    )}
-                </button>
-            </section>
-        </div>
-    );
-}
-
-function NotifyToggle({
-    icon: Icon,
-    label,
-    checked,
-    onChange,
-}: {
-    icon: typeof Mail;
-    label: string;
-    checked: boolean;
-    onChange: (v: boolean) => void;
-}) {
-    return (
-        <label className="flex items-center justify-between gap-2 py-1.5 cursor-pointer">
-            <span className="inline-flex items-center gap-2 text-[13px] text-slate-700">
-                <Icon className="w-3.5 h-3.5 text-slate-400" />
-                {label}
-            </span>
-            <button
-                type="button"
-                role="switch"
-                aria-checked={checked}
-                onClick={(e) => {
-                    e.preventDefault();
-                    onChange(!checked);
-                }}
-                className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-blue-950' : 'bg-slate-300'
-                    }`}
-            >
-                <span
-                    className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : 'translate-x-0'
-                        }`}
-                />
-            </button>
-        </label>
     );
 }
 

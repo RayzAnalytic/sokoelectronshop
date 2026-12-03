@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   Truck,
   Plus,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
+import { useSettings } from '@/components/admin/_settings-context';
 import type {
   AdminKenyaRegions,
   AdminShippingZone,
@@ -40,6 +42,7 @@ type ShippingTab =
 type ShipmentStatus = AdminShipmentStatus;
 
 export default function ShippingPage() {
+  const { settings: runtimeSettings } = useSettings();
   const [activeTab, setActiveTab] = useState<ShippingTab>('Zones & Rates');
   const [regions, setRegions] = useState<AdminKenyaRegions>({});
   const [zones, setZones] = useState<AdminShippingZone[]>([]);
@@ -505,8 +508,18 @@ export default function ShippingPage() {
             <h1 className="text-[15px] font-semibold text-slate-900">Shipping</h1>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Delivery zones, rates, pickup points and tracking
+              {runtimeSettings && (
+                <> · Free over {runtimeSettings.currency} {Number(runtimeSettings.free_shipping_threshold_kes || 0).toLocaleString('en-KE')} · Default {runtimeSettings.currency} {Number(runtimeSettings.default_delivery_fee_kes || 0).toLocaleString('en-KE')}</>
+              )}
             </p>
           </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+          <Link
+            href="/admin/settings?tab=shipping"
+            className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition"
+          >
+            Shipping settings
+          </Link>
           <button
             onClick={openAddZone}
             disabled={loading || busy}
@@ -515,6 +528,7 @@ export default function ShippingPage() {
             <Plus className="w-3.5 h-3.5" />
             <span>Add zone</span>
           </button>
+          </div>
         </div>
       </header>
 

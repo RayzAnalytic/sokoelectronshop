@@ -23,6 +23,7 @@ import {
     FiRefreshCw,
 } from 'react-icons/fi';
 import { FaStore } from 'react-icons/fa';
+import { useOptionalSettings } from '@/components/admin/_settings-context';
 import type { IconType } from 'react-icons';
 
 type PosNavItem = {
@@ -44,7 +45,7 @@ type CashierInfo = {
 
 const POS_NAV: PosNavItem[] = [ 
     { key: 'sales', label: 'Sales', shortLabel: 'Sales', href: '/admin/pos', icon: FiShoppingCart }, 
-    { key: 'management', label: 'Management & Settings', shortLabel: 'Management', href: '/admin/pos/management', icon: FiSettings },
+    { key: 'management', label: 'Management & Settings', shortLabel: 'Settings', href: '/admin/settings?tab=pos', icon: FiSettings },
 ];
 
 const DEFAULT_CASHIER: CashierInfo = {
@@ -99,6 +100,8 @@ function isItemActive(pathname: string | null, item: PosNavItem): boolean {
 
 export default function PosLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
+    const settingsCtx = useOptionalSettings();
+    const storeName = settingsCtx?.settings?.business_name?.trim() || 'RazeStore';
     const router = useRouter();
 
     const [mounted, setMounted] = useState(false);
@@ -169,7 +172,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                             <FaStore className="w-4 h-4" />
                         </span>
                         <span className="hidden sm:flex flex-col leading-tight">
-                            <span className="text-[13px] font-semibold text-slate-900">RazeStore</span>
+                            <span className="text-[13px] font-semibold text-slate-900">{storeName}</span>
                             <span className="text-[12px] text-slate-500">Point of Sale</span>
                         </span>
                     </Link>
@@ -317,7 +320,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                                     <div className="absolute right-0 mt-1 w-64 bg-white border border-slate-200 rounded shadow-xl z-[70] overflow-hidden py-1 text-[13px]">
                                         <div className="px-3 py-2 border-b border-slate-100">
                                             <p className="text-[13px] font-semibold text-slate-900 truncate">{cashier.name}</p>
-                                            <p className="text-[12px] text-slate-500 truncate">{cashier.email || 'Signed in'}</p>
+                                            <p className="text-[12px] text-slate-500 truncate">{cashier.role || 'Signed in'}</p>
                                             <div className="mt-1 flex items-center gap-1.5">
                                                 <span className={`w-2 h-2 rounded-full ${cashier.shiftActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                                                 <span className="text-[12px] text-slate-600">
@@ -326,7 +329,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                                             </div>
                                         </div>
                                         <Link
-                                            href="/admin/pos/management"
+                                            href="/admin/settings?tab=pos"
                                             onClick={closeAllMenus}
                                             className="w-full text-left px-3 py-2 hover:bg-slate-50 flex items-center gap-2 text-slate-700"
                                         >
@@ -418,7 +421,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                             </span>
                             <div className="min-w-0">
                                 <p className="text-[12px] font-medium text-slate-900 truncate">{cashier.name}</p>
-                                <p className="text-[11px] text-slate-500 truncate">{cashier.email || cashier.role}</p>
+                                <p className="text-[11px] text-slate-500 truncate">{cashier.role}</p>
                             </div>
                         </div>
                         <Link

@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   Package, AlertTriangle, XCircle, Search, ChevronDown,
   Check, X, Loader2, TrendingUp, Boxes, RefreshCw,
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
+import { useSettings } from '@/components/admin/_settings-context';
 import { ApiError } from '@/lib/api';
 import type {
   AdminInventoryItem,
@@ -50,6 +52,7 @@ const MOVEMENT_LABELS: Record<AdminStockMovementReason, string> = {
 };
 
 export default function InventoryPage() {
+  const { settings: runtimeSettings } = useSettings();
   const [items, setItems] = useState<AdminInventoryItem[]>([]);
   const [movements, setMovements] = useState<AdminStockMovement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -210,8 +213,18 @@ export default function InventoryPage() {
             </h1>
             <p className="text-[13px] text-slate-500 mt-0.5 truncate">
               Track stock levels and adjust when needed
+              {runtimeSettings && (
+                <> · Threshold: {runtimeSettings.low_stock_threshold} · {runtimeSettings.track_inventory ? 'Tracking on' : 'Tracking off'}</>
+              )}
             </p>
           </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+          <Link
+            href="/admin/settings?tab=store"
+            className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition shrink-0"
+          >
+            Inventory settings
+          </Link>
           <button
             onClick={() => void loadData()}
             disabled={isLoading}
@@ -222,6 +235,7 @@ export default function InventoryPage() {
             />
             <span>Refresh</span>
           </button>
+          </div>
         </div>
 
         <div className="max-w-[1700px] mx-auto px-0.5 flex gap-0.5 overflow-x-auto">

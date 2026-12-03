@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Smartphone,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
+import { useSettings } from '@/components/admin/_settings-context';
 import type {
   AdminPaymentConfig,
   AdminPaymentSummary,
@@ -32,6 +34,7 @@ function fmtKES(value: string | number | null | undefined): string {
 
 export default function PaymentsOverviewPage() {
   const router = useRouter();
+  const { settings: runtimeSettings } = useSettings();
 
   const [config, setConfig] = useState<AdminPaymentConfig | null>(null);
   const [summary, setSummary] = useState<AdminPaymentSummary | null>(null);
@@ -108,8 +111,18 @@ export default function PaymentsOverviewPage() {
             <h1 className="text-[15px] font-semibold text-slate-900">Payments</h1>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Track M-Pesa payments from your customers
+              {runtimeSettings && (
+                <> · {runtimeSettings.mpesa_enabled ? 'M-Pesa active' : 'M-Pesa disabled'} · Limits {runtimeSettings.currency} {Number(runtimeSettings.min_amount_kes || 0).toLocaleString('en-KE')}–{Number(runtimeSettings.max_amount_kes || 0).toLocaleString('en-KE')}</>
+              )}
             </p>
           </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+          <Link
+            href="/admin/settings?tab=payments"
+            className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition"
+          >
+            Payment settings
+          </Link>
           <button
             onClick={() => void loadAll()}
             disabled={loading}
@@ -122,6 +135,7 @@ export default function PaymentsOverviewPage() {
             )}
             <span>Refresh</span>
           </button>
+          </div>
         </div>
       </header>
 

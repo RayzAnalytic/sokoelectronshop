@@ -31,6 +31,7 @@ import {
 import type { IconType } from 'react-icons';
 import { QRCodeSVG } from '@/components/admin/QRScannerModal';
 import { adminApi } from '@/lib/admin-api';
+import { useOptionalSettings, getShopInfo, type ShopInfo } from '@/components/admin/_settings-context';
 
 const SHOP = {
     name: 'RazeStore',
@@ -155,11 +156,19 @@ function toWaNumber(raw?: string | null): string {
     return raw.replace(/[^\d]/g, '').replace(/^0/, '254');
 }
 
-function PrintStyles({ mode }: { mode: PrintMode }) {
+function PrintStyles({
+    mode,
+    widthMm = THERMAL_LABEL_WIDTH_MM,
+    heightMm = THERMAL_LABEL_HEIGHT_MM,
+}: {
+    mode: PrintMode;
+    widthMm?: number;
+    heightMm?: number;
+}) {
     const pageSize =
         mode === 'receipt'
-            ? `${THERMAL_LABEL_WIDTH_MM}mm auto`
-            : `${THERMAL_LABEL_WIDTH_MM}mm ${THERMAL_LABEL_HEIGHT_MM}mm`;
+            ? `${widthMm}mm auto`
+            : `${widthMm}mm ${heightMm}mm`;
 
     return (
         <style jsx global>{`
@@ -190,8 +199,8 @@ function PrintStyles({ mode }: { mode: PrintMode }) {
                     background: #ffffff;
                 }
                 .thermal-sticker {
-                    width: ${THERMAL_LABEL_WIDTH_MM}mm;
-                    height: ${THERMAL_LABEL_HEIGHT_MM}mm;
+                    width: ${widthMm}mm;
+                    height: ${heightMm}mm;
                     padding: 3mm 4mm;
                     box-sizing: border-box;
                     page-break-after: always;
@@ -206,7 +215,7 @@ function PrintStyles({ mode }: { mode: PrintMode }) {
                     overflow: hidden;
                 }
                 .thermal-receipt {
-                    width: ${THERMAL_LABEL_WIDTH_MM}mm;
+                    width: ${widthMm}mm;
                     padding: 3mm 4mm;
                     box-sizing: border-box;
                     display: flex;
@@ -306,16 +315,18 @@ function PrintStyles({ mode }: { mode: PrintMode }) {
 function PosThermalSticker({
     receipt,
     qrValue,
+    shop = SHOP,
 }: {
     receipt: ReceiptData;
     qrValue: string;
+    shop?: ShopInfo;
 }) {
     const totalUnits = receipt.items.reduce((s, it) => s + it.quantity, 0);
 
     return (
         <div className="thermal-sticker">
             <div className="thermal-header">
-                <div className="thermal-header-title">{SHOP.displayName}</div>
+                <div className="thermal-header-title">{shop.displayName}</div>
                 <div className="thermal-header-sub">Official Warranty Sticker</div>
             </div>
             <div className="thermal-divider" />
@@ -367,9 +378,9 @@ function PosThermalSticker({
             </div>
             <div className="thermal-divider" />
             <div className="thermal-footer">
-                <div><strong>WARRANTY:</strong> {SHOP.warranty}</div>
-                <div><strong>SECURITY:</strong> {SHOP.security}</div>
-                <div><strong>SUPPORT:</strong> {SHOP.email}</div>
+                <div><strong>WARRANTY:</strong> {shop.warranty}</div>
+                <div><strong>SECURITY:</strong> {shop.security}</div>
+                <div><strong>SUPPORT:</strong> {shop.email}</div>
             </div>
         </div>
     );
@@ -378,17 +389,21 @@ function PosThermalSticker({
 function PosThermalReceipt({
     receipt,
     qrValue,
+    shop = SHOP,
+    footerNote,
 }: {
     receipt: ReceiptData;
     qrValue: string;
+    shop?: ShopInfo;
+    footerNote?: string;
 }) {
     return (
         <div className="thermal-receipt">
             <div className="thermal-header">
-                <div className="thermal-header-title">{SHOP.displayName}</div>
-                <div className="thermal-header-sub">{SHOP.address}</div>
+                <div className="thermal-header-title">{shop.displayName}</div>
+                <div className="thermal-header-sub">{shop.address}</div>
                 <div className="thermal-header-sub">
-                    {SHOP.phone} · PIN: {SHOP.vatPin}
+                    {shop.phone} · PIN: {shop.vatPin}
                 </div>
             </div>
             <div className="thermal-divider" />
@@ -478,9 +493,9 @@ function PosThermalReceipt({
             </div>
             <div className="thermal-divider" />
             <div className="thermal-footer" style={{ textAlign: 'center' }}>
-                <div>{SHOP.warranty}</div>
-                <div>Thank you for shopping with {SHOP.name}!</div>
-                <div>{SHOP.website} · {SHOP.email}</div>
+                {footerNote ? <div>{footerNote}</div> : <div>{shop.warranty}</div>}
+                <div>Thank you for shopping with {shop.name}!</div>
+                <div>{shop.website} · {shop.email}</div>
             </div>
         </div>
     );
@@ -555,6 +570,48 @@ function Banner({ kind, message, onRetry }: { kind: 'error' | 'success' | 'info'
 }
 
 function PosSalesContent() {
+    const settingsCtx = useOptionalSettings();
+    const [posConfig, setPosConfig] = useState<{
+        labelWidth?: number;
+        labelHeight?: number;
+        receiptFooter?: string;
+        shopName?: string;
+        shopAddress?: string;
+        shopPhone?: string;
+        shopEmail?: string;
+    } | null>(null);
+
+    useEffect(() => {
+        adminApi.pos.management
+            .get()
+            .then((res: any) => {
+                if (!res) return;
+                setPosConfig({
+                    labelWidth: res.device?.labelWidth || THERMAL_LABEL_WIDTH_MM,
+                    labelHeight: res.device?.labelHeight || THERMAL_LABEL_HEIGHT_MM,
+                    receiptFooter: res.receipt?.footer || '',
+                    shopName: res.receipt?.shopName || '',
+                    shopAddress: res.receipt?.shopAddress || '',
+                    shopPhone: res.receipt?.shopPhone || '',
+                    shopEmail: res.receipt?.shopEmail || '',
+                });
+            })
+            .catch(() => {});
+    }, []);
+
+    const shop = useMemo<ShopInfo>(() => {
+        const base = getShopInfo(settingsCtx?.settings);
+        if (!posConfig) return base;
+        const name = posConfig.shopName?.trim() || base.name;
+        return {
+            ...base,
+            name,
+            displayName: name.toUpperCase(),
+            address: posConfig.shopAddress?.trim() || base.address,
+            phone: posConfig.shopPhone?.trim() || base.phone,
+            email: posConfig.shopEmail?.trim() || base.email,
+        };
+    }, [settingsCtx?.settings, posConfig]);
     const barcodeRef = useRef<HTMLInputElement | null>(null);
     const searchTimeout = useRef<number | null>(null);
     const pollTimer = useRef<number | null>(null);
@@ -1204,7 +1261,7 @@ function PosSalesContent() {
                 qty: i.quantity,
             })),
             total: receipt.total,
-            verify: receiptUrl || `https://${SHOP.website}/verify/${receipt.receiptNumber}`,
+            verify: receiptUrl || `https://${shop.website}/verify/${receipt.receiptNumber}`,
         });
     }, [receipt, receiptUrl]);
 
@@ -1248,7 +1305,7 @@ function PosSalesContent() {
         if (!receipt || !receipt.customerPhone) return;
         const phone = toWaNumber(receipt.customerPhone);
         const lines = [
-            `*${SHOP.name}* — POS Receipt`,
+            `*${shop.name}* — POS Receipt`,
             `Receipt: #${receipt.receiptNumber}`,
             `Date: ${ts(receipt.createdAt)}`,
             '',
@@ -1264,7 +1321,7 @@ function PosSalesContent() {
             receipt.mpesaReference ? `M-Pesa Ref: ${receipt.mpesaReference}` : '',
             '',
             `View receipt: ${receiptUrl}`,
-            `Support: ${SHOP.phone}`,
+            `Support: ${shop.phone}`,
         ].filter(Boolean).join('\n');
         const url = phone
             ? `https://wa.me/${phone}?text=${encodeURIComponent(lines)}`
@@ -1274,7 +1331,7 @@ function PosSalesContent() {
 
     return (
         <>
-            <PrintStyles mode={printMode} />
+            <PrintStyles mode={printMode} widthMm={posConfig?.labelWidth} heightMm={posConfig?.labelHeight} />
 
             {printMode && receipt && (
                 <div className="thermal-page">
@@ -1668,8 +1725,8 @@ function PosSalesContent() {
 
                             <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                                 <div className="text-center">
-                                    <p className="text-[13px] font-semibold text-slate-900">{SHOP.displayName}</p>
-                                    <p className="text-[11px] text-slate-500">{SHOP.address} · {SHOP.phone}</p>
+                                    <p className="text-[13px] font-semibold text-slate-900">{shop.displayName}</p>
+                                    <p className="text-[11px] text-slate-500">{shop.address} · {shop.phone}</p>
                                     <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                                         Receipt #{receipt.receiptNumber}
                                     </p>

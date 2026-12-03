@@ -118,7 +118,7 @@ const REPORT_TAB_ROUTES: Record<ReportTab, string> = {
   products: '/admin/products',
   inventory: '/admin/inventory',
   payments: '/admin/transactions',
-  taxes: '/admin/settings?tab=taxes',
+  taxes: '/admin/settings?tab=tax',
   shipping: '/admin/shipping',
   discounts: '/admin/discounts',
   social: '/admin/social',
