@@ -100,8 +100,7 @@ const STATE_META: Record<
 const QUICK_LINKS = [ 
     { label: 'Inbox', href: '/admin/whatsapp' },
     { label: 'Messages', href: '/admin/whatsapp/messages' },
-    { label: 'Commerce', href: '/admin/whatsapp/commerce' },
-    { label: 'Analytics', href: '/admin/whatsapp/analytics' },
+    { label: 'Commerce', href: '/admin/whatsapp/commerce' }, 
 ];
 
 function formatRelative(iso: string | null): string {

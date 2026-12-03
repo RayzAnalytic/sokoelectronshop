@@ -87,8 +87,7 @@ const NAV_ITEMS: NavItem[] = [
     { href: '/admin/social/content-studio', label: 'Content Studio', shortLabel: 'Content', icon: PenSquare },
     { href: '/admin/social/publishing-calendar', label: 'Publishing Calendar', shortLabel: 'Calendar', icon: CalendarDays },
     { href: '/admin/social/inbox-community', label: 'Inbox & Community', shortLabel: 'Inbox', icon: Inbox },
-    { href: '/admin/social/campaigns', label: 'Campaigns', shortLabel: 'Campaigns', icon: Megaphone },
-    { href: '/admin/social/analytics', label: 'Analytics & Reports', shortLabel: 'Analytics', icon: BarChart3 },
+    { href: '/admin/social/campaigns', label: 'Campaigns', shortLabel: 'Campaigns', icon: Megaphone }, 
 ];
 
 const PLATFORM_META: Record<
