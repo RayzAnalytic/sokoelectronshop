@@ -533,7 +533,7 @@ export default function FinanceAnalyticsSettings() {
   }, [commissionRows]);
 
   const payoutStats = useMemo(() => {
-    const map: Record<'Pending' | 'Approved' | 'Processing' | 'Paid' | 'Failed' | 'Reversed', number> = { Pending: 0, Approved: 0, Processing: 0, Paid: 0, Failed: 0, Reversed: 0 };
+    const map: Record<'Draft' | 'Pending' | 'Approved' | 'Processing' | 'Paid' | 'Failed' | 'Reversed', number> = { Draft: 0, Pending: 0, Approved: 0, Processing: 0, Paid: 0, Failed: 0, Reversed: 0 };
     let total = 0;
     payouts.forEach((p) => {
       if (map[p.status] !== undefined) map[p.status] += 1;

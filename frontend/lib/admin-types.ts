@@ -2656,7 +2656,7 @@ export interface AdminDirectReturnRequestWrite {
     status?: 'Requested' | 'Approved' | 'Rejected' | 'Received' | 'Refunded';
     reason?: 'damaged' | 'wrong_item' | 'not_as_described' | 'late_delivery' | 'changed_mind' | 'other';
     reasonDetail?: string;
-    refundAmount?: string;
+    refundAmount?: string | number;
     restock?: boolean;
 }
 

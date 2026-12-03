@@ -410,8 +410,6 @@ import type {
 
     AdminReturnRequest,
     AdminReturnRequestWrite,
-    AdminDirectReturnRequest,
-    AdminDirectReturnRequestWrite,
     AdminReturnFilters,
     AdminReturnCreateWrite,
     AdminReturnPatchWrite,

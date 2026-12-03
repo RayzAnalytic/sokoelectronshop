@@ -53,7 +53,6 @@ import type {
   AdminLoginEvent,
   AdminTwoFASetup,
   AdminIntegrationStatus,
-  AdminEtimsStatus,
   AdminEtimsSubmission,
   AdminSettingsAuditLog,
 } from '@/lib/admin-types';
@@ -69,6 +68,12 @@ type SettingsTab =
   | 'tax';
 
 type ToastKind = 'success' | 'error' | 'info';
+
+interface EtimsConfigStatus {
+  kra_pin: string;
+  control_unit_id: string;
+  device_serial: string;
+}
 
 interface ToastState {
   kind: ToastKind;
@@ -417,7 +422,7 @@ export default function StoreSettingsPage() {
     prices_include_tax: true,
     etims_enabled: true,
   });
-  const [etimsStatus, setEtimsStatus] = useState<AdminEtimsStatus | null>(null);
+  const [etimsStatus, setEtimsStatus] = useState<EtimsConfigStatus | null>(null);
   const [etimsSubmissions, setEtimsSubmissions] = useState<AdminEtimsSubmission[]>([]);
 
   const snapshotRef = useRef<Record<SettingsTab, () => Promise<void> | void> | null>(null);
@@ -515,7 +520,7 @@ export default function StoreSettingsPage() {
         adminApi.settings.security.get(),
         adminApi.settings.integrations.list(),
         adminApi.settings.tax.get(),
-        adminApi.settings.tax.etimsStatus().catch(() => null),
+        adminApi.settings.tax.etimsStatus().then((r) => r as unknown as EtimsConfigStatus).catch(() => null),
       ]);
 
       hydrateGeneral(generalRes);
