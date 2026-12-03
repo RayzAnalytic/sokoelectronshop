@@ -21,6 +21,7 @@ Every successful PATCH:
 
 import logging
 
+from django.conf import settings as dj_settings
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.sessions.models import Session
 from django.utils import timezone
@@ -261,7 +262,7 @@ class StoreStatusPublicView(APIView):
                 "status": rt.store_status,
                 "paused_message": rt.store_paused_message,
                 "business_name": rt.business_name,
-                "tagline": "",
+                "tagline": rt.tagline,
                 "currency": rt.currency,
                 "timezone": rt.timezone,
                 "contact_email": rt.business_email,
@@ -279,14 +280,30 @@ class MpesaStatusView(APIView):
     permission_classes = [IsAdminUser]
 
     def get(self, request):
-        return Response(s.MpesaStatusSerializer(MpesaConfig.load()).data)
+        cfg = MpesaConfig.load()
+        data = dict(s.MpesaStatusSerializer(cfg).data)
+        if not data.get("shortcode"):
+            data["shortcode"] = getattr(dj_settings, "MPESA_SHORTCODE", "") or ""
+        if not cfg.shortcode and getattr(dj_settings, "MPESA_ENV", ""):
+            data["environment"] = getattr(dj_settings, "MPESA_ENV", data.get("environment"))
+        return Response(data)
 
 
 class WhatsAppStatusView(APIView):
     permission_classes = [IsAdminUser]
 
     def get(self, request):
-        return Response(s.WhatsAppStatusSerializer(WhatsAppConfig.load()).data)
+        cfg = WhatsAppConfig.load()
+        data = dict(s.WhatsAppStatusSerializer(cfg).data)
+        if not data.get("phone_number_id"):
+            data["phone_number_id"] = getattr(dj_settings, "WHATSAPP_PHONE_NUMBER_ID", "") or ""
+        if not data.get("waba_id"):
+            data["waba_id"] = getattr(dj_settings, "WHATSAPP_WABA_ID", "") or ""
+        if not data.get("template_map"):
+            tpls = getattr(dj_settings, "WHATSAPP_TEMPLATES", None)
+            if isinstance(tpls, dict):
+                data["template_map"] = {k.lower(): v for k, v in tpls.items() if v}
+        return Response(data)
 
 
 class EtimsStatusView(APIView):
@@ -301,9 +318,10 @@ class EtimsStatusView(APIView):
 # ══════════════════════════════════════════════════════════════
 
 class ShippingProviderViewSet(viewsets.ModelViewSet):
-    queryset = ShippingProvider.objects.all()
+    queryset = ShippingProvider.objects.all().order_by("name")
     serializer_class = s.ShippingProviderSerializer
     permission_classes = [IsAdminUser]
+    pagination_class = None
     lookup_field = "key"
 
 
@@ -311,6 +329,7 @@ class DeliveryZoneViewSet(viewsets.ModelViewSet):
     queryset = DeliveryZone.objects.all()
     serializer_class = s.DeliveryZoneSerializer
     permission_classes = [IsAdminUser]
+    pagination_class = None
 
     def perform_create(self, serializer):
         last = DeliveryZone.objects.order_by("-display_order").first()
@@ -381,6 +400,7 @@ class IntegrationStatusViewSet(
 
     serializer_class = s.IntegrationStatusSerializer
     permission_classes = [IsAdminUser]
+    pagination_class = None
     lookup_field = "key"
     filterset_fields = ["category", "connected"]
 

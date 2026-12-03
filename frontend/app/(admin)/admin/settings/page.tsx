@@ -31,6 +31,8 @@ import {
   RotateCcw,
   Mail,
   Banknote,
+  FileText,
+  KeyRound,
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
@@ -41,18 +43,21 @@ import type {
   AdminWeightUnit,
   AdminStoreStatusValue,
   AdminMpesaStatus,
+  AdminMpesaTransaction,
   AdminShippingProvider,
   AdminShippingProviderKey,
   AdminDeliveryZone,
   AdminWhatsAppStatus,
+  AdminNotificationLog,
   AdminActiveSession,
   AdminLoginEvent,
+  AdminTwoFASetup,
   AdminIntegrationStatus,
+  AdminEtimsStatus,
+  AdminEtimsSubmission,
+  AdminSettingsAuditLog,
 } from '@/lib/admin-types';
 
-// ============================================================
-// TYPES
-// ============================================================
 type SettingsTab =
   | 'general'
   | 'store'
@@ -176,18 +181,11 @@ const EMPTY_ZONE: ZoneDraft = {
 
 const MIN_PASSWORD_LENGTH = 8;
 
-
 type IconProps = { className?: string; 'aria-hidden'?: boolean };
 
 function WhatsAppIcon({ className, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      className={className}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...rest}>
       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
     </svg>
   );
@@ -195,13 +193,7 @@ function WhatsAppIcon({ className, ...rest }: IconProps) {
 
 function TikTokIcon({ className, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      className={className}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...rest}>
       <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
     </svg>
   );
@@ -209,13 +201,7 @@ function TikTokIcon({ className, ...rest }: IconProps) {
 
 function InstagramIcon({ className, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      className={className}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...rest}>
       <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" />
     </svg>
   );
@@ -223,13 +209,7 @@ function InstagramIcon({ className, ...rest }: IconProps) {
 
 function FacebookIcon({ className, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      className={className}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...rest}>
       <path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 011.141.195v3.325a8.623 8.623 0 00-.653-.036 26.805 26.805 0 00-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 00-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" />
     </svg>
   );
@@ -237,13 +217,7 @@ function FacebookIcon({ className, ...rest }: IconProps) {
 
 function YouTubeIcon({ className, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      className={className}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...rest}>
       <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
     </svg>
   );
@@ -251,13 +225,7 @@ function YouTubeIcon({ className, ...rest }: IconProps) {
 
 function TelegramIcon({ className, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      className={className}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...rest}>
       <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
     </svg>
   );
@@ -265,17 +233,12 @@ function TelegramIcon({ className, ...rest }: IconProps) {
 
 function DiscordIcon({ className, ...rest }: IconProps) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      className={className}
-      {...rest}
-    >
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...rest}>
       <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" />
     </svg>
   );
 }
+
 const SOCIAL_ICON_MAP: Record<string, React.ComponentType<IconProps>> = {
   whatsapp: WhatsAppIcon,
   'whats-app': WhatsAppIcon,
@@ -296,32 +259,20 @@ function normaliseIntegrationKey(raw: string): string {
     .replace(/\s+/g, '-');
 }
 
-function resolveSocialIcon(
-  item: AdminIntegrationStatus,
-): React.ComponentType<IconProps> | null {
+function resolveSocialIcon(item: AdminIntegrationStatus): React.ComponentType<IconProps> | null {
   if (!item) return null;
-
   const key = normaliseIntegrationKey(item.key || '');
   if (key && SOCIAL_ICON_MAP[key]) return SOCIAL_ICON_MAP[key];
-
   const name = normaliseIntegrationKey(item.name || '');
   if (name && SOCIAL_ICON_MAP[name]) return SOCIAL_ICON_MAP[name];
-
   const haystack = `${key} ${name}`;
   for (const [k, icon] of Object.entries(SOCIAL_ICON_MAP)) {
     if (haystack.includes(k)) return icon;
   }
-
   return null;
 }
-const EXCLUDED_INTEGRATION_KEYS = new Set<string>([
-  'twitter',
-  'x',
-  'twitter_x',
-  'twitterx',
-  'twilio',
-]);
 
+const EXCLUDED_INTEGRATION_KEYS = new Set<string>(['twitter', 'x', 'twitter_x', 'twitterx', 'twilio']);
 const EXCLUDED_INTEGRATION_NAME_PATTERNS: RegExp[] = [
   /^twitter$/i,
   /^x$/i,
@@ -338,21 +289,23 @@ function isExcludedIntegration(item: AdminIntegrationStatus): boolean {
   const name = (item.name || '').trim();
   return EXCLUDED_INTEGRATION_NAME_PATTERNS.some((re) => re.test(name));
 }
+
 const TABS: {
   id: SettingsTab;
   label: string;
   saveLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'general', label: 'General', saveLabel: 'Save general', icon: Building },
-  { id: 'store', label: 'Store', saveLabel: 'Save store', icon: Store },
-  { id: 'payments', label: 'Payments', saveLabel: 'Save payments', icon: CreditCard },
-  { id: 'shipping', label: 'Shipping', saveLabel: 'Save shipping', icon: Truck },
-  { id: 'notifications', label: 'Notifications', saveLabel: 'Save notifications', icon: Bell },
-  { id: 'security', label: 'Security', saveLabel: 'Save security', icon: ShieldCheck },
-  { id: 'integrations', label: 'Integrations', saveLabel: 'Read-only', icon: Plug },
-  { id: 'tax', label: 'Tax', saveLabel: 'Save tax', icon: Receipt },
-];
+    { id: 'general', label: 'General', saveLabel: 'Save general', icon: Building },
+    { id: 'store', label: 'Store', saveLabel: 'Save store', icon: Store },
+    { id: 'payments', label: 'Payments', saveLabel: 'Save payments', icon: CreditCard },
+    { id: 'shipping', label: 'Shipping', saveLabel: 'Save shipping', icon: Truck },
+    { id: 'notifications', label: 'Notifications', saveLabel: 'Save notifications', icon: Bell },
+    { id: 'security', label: 'Security', saveLabel: 'Save security', icon: ShieldCheck },
+    { id: 'integrations', label: 'Integrations', saveLabel: 'Read-only', icon: Plug },
+    { id: 'tax', label: 'Tax', saveLabel: 'Save tax', icon: Receipt },
+  ];
+
 export default function StoreSettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -363,6 +316,7 @@ export default function StoreSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [refreshingIntegrations, setRefreshingIntegrations] = useState(false);
+  const [checkingIntegrationKey, setCheckingIntegrationKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [general, setGeneral] = useState<GeneralDraft>({
@@ -376,6 +330,7 @@ export default function StoreSettingsPage() {
     date_format: 'DD/MM/YYYY',
     weight_unit: 'kg',
   });
+  const [auditLogs, setAuditLogs] = useState<AdminSettingsAuditLog[]>([]);
 
   const [store, setStore] = useState<StoreDraft>({
     status: 'open',
@@ -410,6 +365,7 @@ export default function StoreSettingsPage() {
     auto_refund: true,
   });
   const [mpesaStatus, setMpesaStatus] = useState<AdminMpesaStatus | null>(null);
+  const [mpesaTxns, setMpesaTxns] = useState<AdminMpesaTransaction[]>([]);
 
   const [shipping, setShipping] = useState<ShippingDraft>({
     shipping_enabled: true,
@@ -436,6 +392,7 @@ export default function StoreSettingsPage() {
     admin_alert_email: '',
   });
   const [whatsappStatus, setWhatsappStatus] = useState<AdminWhatsAppStatus | null>(null);
+  const [notifLogs, setNotifLogs] = useState<AdminNotificationLog[]>([]);
 
   const [security, setSecurity] = useState<SecurityDraft>({
     session_timeout_minutes: '60',
@@ -448,6 +405,9 @@ export default function StoreSettingsPage() {
   const [sessions, setSessions] = useState<AdminActiveSession[]>([]);
   const [loginHistory, setLoginHistory] = useState<AdminLoginEvent[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [twoFaSetup, setTwoFaSetup] = useState<AdminTwoFASetup | null>(null);
+  const [twoFaCode, setTwoFaCode] = useState('');
+  const [twoFaLoading, setTwoFaLoading] = useState(false);
 
   const [integrations, setIntegrations] = useState<AdminIntegrationStatus[]>([]);
 
@@ -457,10 +417,11 @@ export default function StoreSettingsPage() {
     prices_include_tax: true,
     etims_enabled: true,
   });
+  const [etimsStatus, setEtimsStatus] = useState<AdminEtimsStatus | null>(null);
+  const [etimsSubmissions, setEtimsSubmissions] = useState<AdminEtimsSubmission[]>([]);
 
-  const snapshotRef = useRef<Record<SettingsTab, () => void> | null>(null);
+  const snapshotRef = useRef<Record<SettingsTab, () => Promise<void> | void> | null>(null);
 
-  // ── EFFECTS ──
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 3200);
@@ -499,19 +460,22 @@ export default function StoreSettingsPage() {
   const notify = (message: string, kind: ToastKind = 'success') =>
     setToast({ message, kind });
 
-  const hydrateGeneral = useCallback((g: Awaited<ReturnType<typeof adminApi.settings.general.get>>) => {
-    setGeneral({
-      business_name: g.business_name,
-      tagline: g.tagline,
-      contact_email: g.contact_email,
-      contact_phone: g.contact_phone,
-      address: g.address,
-      currency: g.currency,
-      timezone: g.timezone,
-      date_format: g.date_format,
-      weight_unit: g.weight_unit,
-    });
-  }, []);
+  const hydrateGeneral = useCallback(
+    (g: Awaited<ReturnType<typeof adminApi.settings.general.get>>) => {
+      setGeneral({
+        business_name: g.business_name,
+        tagline: g.tagline,
+        contact_email: g.contact_email,
+        contact_phone: g.contact_phone,
+        address: g.address,
+        currency: g.currency,
+        timezone: g.timezone,
+        date_format: g.date_format,
+        weight_unit: g.weight_unit,
+      });
+    },
+    [],
+  );
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -534,6 +498,7 @@ export default function StoreSettingsPage() {
         securityRes,
         integrationsRes,
         taxRes,
+        etimsStatusRes,
       ] = await Promise.all([
         adminApi.settings.general.get(),
         adminApi.settings.store.get(),
@@ -550,6 +515,7 @@ export default function StoreSettingsPage() {
         adminApi.settings.security.get(),
         adminApi.settings.integrations.list(),
         adminApi.settings.tax.get(),
+        adminApi.settings.tax.etimsStatus().catch(() => null),
       ]);
 
       hydrateGeneral(generalRes);
@@ -612,6 +578,7 @@ export default function StoreSettingsPage() {
         prices_include_tax: taxRes.prices_include_tax,
         etims_enabled: taxRes.etims_enabled,
       });
+      setEtimsStatus(etimsStatusRes);
 
       setHasUnsavedChanges(false);
     } catch (err) {
@@ -625,73 +592,119 @@ export default function StoreSettingsPage() {
     void loadAll();
   }, [loadAll]);
 
+  const refreshIntegrations = async () => {
+    setRefreshingIntegrations(true);
+    try {
+      const r = await adminApi.settings.integrations.refresh();
+      setIntegrations(r.filter((i) => !isExcludedIntegration(i)));
+      notify('Integration status refreshed', 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to refresh status', 'error');
+    } finally {
+      setRefreshingIntegrations(false);
+    }
+  };
+
   useEffect(() => {
     snapshotRef.current = {
-      general: () => void adminApi.settings.general.get().then(hydrateGeneral),
-      store: () => void adminApi.settings.store.get().then((r) => setStore({ ...r })),
-      payments: () =>
-        void adminApi.settings.payments.get().then((r) =>
-          setPayments({
-            mpesa_enabled: r.mpesa_enabled,
-            min_amount_kes: r.min_amount_kes,
-            max_amount_kes: r.max_amount_kes,
-            transaction_fee_kes: r.transaction_fee_kes,
-            auto_capture: r.auto_capture,
-            auto_refund: r.auto_refund,
-          }),
-        ),
-      shipping: () =>
-        void adminApi.settings.shipping.get().then((r) =>
-          setShipping({
-            shipping_enabled: r.shipping_enabled,
-            free_shipping_threshold_kes: r.free_shipping_threshold_kes,
-            default_delivery_fee_kes: r.default_delivery_fee_kes,
-            local_pickup_enabled: r.local_pickup_enabled,
-          }),
-        ),
-      notifications: () =>
-        void adminApi.settings.notifications.get().then((r) =>
-          setNotifications({ ...r }),
-        ),
-      security: () =>
-        void adminApi.settings.security.get().then((r) =>
-          setSecurity({
-            session_timeout_minutes: String(r.session_timeout_minutes),
-            require_2fa: r.require_2fa,
-          }),
-        ),
+      general: async () => {
+        const g = await adminApi.settings.general.get();
+        hydrateGeneral(g);
+      },
+      store: async () => {
+        const [s, c, i, rv] = await Promise.all([
+          adminApi.settings.store.get(),
+          adminApi.settings.checkout.get(),
+          adminApi.settings.inventory.get(),
+          adminApi.settings.reviews.get(),
+        ]);
+        setStore({ ...s });
+        setCheckout({ ...c });
+        setInventory({
+          track_inventory: i.track_inventory,
+          low_stock_threshold: String(i.low_stock_threshold),
+          allow_backorders: i.allow_backorders,
+          hide_out_of_stock: i.hide_out_of_stock,
+        });
+        setReviews({ ...rv });
+      },
+      payments: async () => {
+        const r = await adminApi.settings.payments.get();
+        setPayments({
+          mpesa_enabled: r.mpesa_enabled,
+          min_amount_kes: r.min_amount_kes,
+          max_amount_kes: r.max_amount_kes,
+          transaction_fee_kes: r.transaction_fee_kes,
+          auto_capture: r.auto_capture,
+          auto_refund: r.auto_refund,
+        });
+      },
+      shipping: async () => {
+        const r = await adminApi.settings.shipping.get();
+        setShipping({
+          shipping_enabled: r.shipping_enabled,
+          free_shipping_threshold_kes: r.free_shipping_threshold_kes,
+          default_delivery_fee_kes: r.default_delivery_fee_kes,
+          local_pickup_enabled: r.local_pickup_enabled,
+        });
+      },
+      notifications: async () => {
+        const r = await adminApi.settings.notifications.get();
+        setNotifications({ ...r });
+      },
+      security: async () => {
+        const r = await adminApi.settings.security.get();
+        setSecurity({
+          session_timeout_minutes: String(r.session_timeout_minutes),
+          require_2fa: r.require_2fa,
+        });
+      },
       integrations: () => void refreshIntegrations(),
-      tax: () =>
-        void adminApi.settings.tax.get().then((r) =>
-          setTax({
-            vat_enabled: r.vat_enabled,
-            vat_rate: r.vat_rate,
-            prices_include_tax: r.prices_include_tax,
-            etims_enabled: r.etims_enabled,
-          }),
-        ),
+      tax: async () => {
+        const r = await adminApi.settings.tax.get();
+        setTax({
+          vat_enabled: r.vat_enabled,
+          vat_rate: r.vat_rate,
+          prices_include_tax: r.prices_include_tax,
+          etims_enabled: r.etims_enabled,
+        });
+      },
     };
   }, [hydrateGeneral]);
 
-  const loadSecurityExtras = useCallback(async () => {
-    setSessionsLoading(true);
+  // Lazy-load secondary logs/tables per tab
+  const loadTabExtras = useCallback(async (tab: SettingsTab) => {
     try {
-      const [sessRes, histRes] = await Promise.all([
-        adminApi.settings.security.sessions.list(),
-        adminApi.settings.security.loginHistory(),
-      ]);
-      setSessions(sessRes);
-      setLoginHistory(histRes);
+      if (tab === 'general') {
+        const logs = await adminApi.settings.auditLog().catch(() => []);
+        setAuditLogs(logs.slice(0, 15));
+      } else if (tab === 'payments') {
+        const txns = await adminApi.settings.payments.transactions().catch(() => []);
+        setMpesaTxns(txns.slice(0, 15));
+      } else if (tab === 'notifications') {
+        const logs = await adminApi.settings.notifications.log().catch(() => []);
+        setNotifLogs(logs.slice(0, 15));
+      } else if (tab === 'tax') {
+        const subs = await adminApi.settings.tax.etimsSubmissions().catch(() => []);
+        setEtimsSubmissions(subs.slice(0, 15));
+      } else if (tab === 'security') {
+        setSessionsLoading(true);
+        const [sessRes, histRes] = await Promise.all([
+          adminApi.settings.security.sessions.list().catch(() => []),
+          adminApi.settings.security.loginHistory().catch(() => []),
+        ]);
+        setSessions(sessRes);
+        setLoginHistory(histRes);
+        setSessionsLoading(false);
+      }
     } catch {
-      /* non-fatal */
-    } finally {
       setSessionsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'security') void loadSecurityExtras();
-  }, [activeTab, loadSecurityExtras]);
+    void loadTabExtras(activeTab);
+  }, [activeTab, loadTabExtras]);
 
   const markDirty = () => setHasUnsavedChanges(true);
 
@@ -747,6 +760,7 @@ export default function StoreSettingsPage() {
         case 'general': {
           const r = await adminApi.settings.general.update(general);
           hydrateGeneral(r);
+          void loadTabExtras('general');
           break;
         }
         case 'store': {
@@ -853,7 +867,15 @@ export default function StoreSettingsPage() {
     }
   };
 
-  const confirmTabSwitch = () => {
+  const confirmTabSwitch = async () => {
+    const restore = snapshotRef.current?.[activeTab];
+    if (restore) {
+      try {
+        await restore();
+      } catch {
+        /* non-fatal */
+      }
+    }
     if (pendingTab) {
       setActiveTab(pendingTab);
       setHasUnsavedChanges(false);
@@ -864,21 +886,23 @@ export default function StoreSettingsPage() {
 
   const copyToClipboard = (text: string, label: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => {});
+      navigator.clipboard.writeText(text).catch(() => { });
     }
     notify(`${label} copied`, 'info');
   };
 
-  const refreshIntegrations = async () => {
-    setRefreshingIntegrations(true);
+  const checkSingleIntegration = async (key: string) => {
+    setCheckingIntegrationKey(key);
     try {
-      const r = await adminApi.settings.integrations.refresh();
-      setIntegrations(r.filter((i) => !isExcludedIntegration(i)));
-      notify('Integration status refreshed', 'info');
+      const updated = await adminApi.settings.integrations.detail(key);
+      if (updated) {
+        setIntegrations((prev) => prev.map((i) => (i.key === key ? updated : i)));
+        notify(`${updated.name}: ${updated.connected ? 'Connected' : 'Not connected'}`, 'info');
+      }
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to refresh status', 'error');
+      notify(err instanceof Error ? err.message : 'Integration check failed', 'error');
     } finally {
-      setRefreshingIntegrations(false);
+      setCheckingIntegrationKey(null);
     }
   };
 
@@ -918,13 +942,13 @@ export default function StoreSettingsPage() {
           prev.map((z) =>
             z.id === r.id
               ? {
-                  id: r.id,
-                  name: r.name,
-                  region: r.region,
-                  fee_kes: r.fee_kes,
-                  eta_text: r.eta_text,
-                  enabled: r.enabled,
-                }
+                id: r.id,
+                name: r.name,
+                region: r.region,
+                fee_kes: r.fee_kes,
+                eta_text: r.eta_text,
+                enabled: r.enabled,
+              }
               : z,
           ),
         );
@@ -997,6 +1021,7 @@ export default function StoreSettingsPage() {
         enabled: !provider.enabled,
       });
       setProviders((prev) => prev.map((p) => (p.key === key ? r : p)));
+      notify(`${r.name} ${r.enabled ? 'enabled' : 'disabled'}`, 'info');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to update provider', 'error');
     }
@@ -1028,6 +1053,36 @@ export default function StoreSettingsPage() {
     }
   };
 
+  const handleSetup2FA = async () => {
+    setTwoFaLoading(true);
+    try {
+      const res = await adminApi.settings.security.setup2FA();
+      setTwoFaSetup(res);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not initialize 2FA', 'error');
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
+
+  const handleVerify2FA = async () => {
+    if (twoFaCode.trim().length !== 6) {
+      notify('Enter the 6-digit authenticator code', 'error');
+      return;
+    }
+    setTwoFaLoading(true);
+    try {
+      await adminApi.settings.security.verify2FA({ code: twoFaCode.trim() });
+      setTwoFaSetup((prev) => (prev ? { ...prev, confirmed: true } : prev));
+      setTwoFaCode('');
+      notify('Two-factor authentication verified and enabled');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Invalid verification code', 'error');
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
+
   const revokeSession = async (sessionKey: string) => {
     try {
       await adminApi.settings.security.sessions.revoke(sessionKey);
@@ -1043,7 +1098,6 @@ export default function StoreSettingsPage() {
   const socialAppIntegrations = integrations.filter((i) => i.category === 'Social app');
   const socialIntegrations = integrations.filter((i) => i.category === 'Social');
   const analyticsIntegrations = integrations.filter((i) => i.category === 'Analytics');
-
 
   if (loading) {
     return (
@@ -1061,7 +1115,6 @@ export default function StoreSettingsPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16 relative">
-      {/* TOAST */}
       {toast && (
         <div
           className={`fixed bottom-2 right-2 z-[120] text-white px-3 py-2 rounded shadow flex items-center gap-2 text-[13px] ${toast.kind === 'success'
@@ -1081,7 +1134,6 @@ export default function StoreSettingsPage() {
         </div>
       )}
 
-      {/* HEADER */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-[1700px] mx-auto px-2 py-2 flex items-center justify-between gap-2">
           <div>
@@ -1143,7 +1195,6 @@ export default function StoreSettingsPage() {
 
       <main className="max-w-[1700px] mx-auto px-0.5 py-2">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          {/* SIDEBAR */}
           <aside className="lg:col-span-3">
             <nav className="bg-white border border-slate-200 rounded p-1.5 space-y-0.5 lg:sticky lg:top-20">
               {TABS.map((tab) => {
@@ -1153,9 +1204,8 @@ export default function StoreSettingsPage() {
                   <button
                     key={tab.id}
                     onClick={() => handleTabClick(tab.id)}
-                    className={`w-full flex items-center gap-2 px-2.5 py-2 rounded text-[13px] font-medium transition ${
-                      isActive ? 'bg-blue-950 text-white' : 'text-slate-700 hover:bg-slate-100'
-                    }`}
+                    className={`w-full flex items-center gap-2 px-2.5 py-2 rounded text-[13px] font-medium transition ${isActive ? 'bg-blue-950 text-white' : 'text-slate-700 hover:bg-slate-100'
+                      }`}
                   >
                     <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                     <span className="truncate">{tab.label}</span>
@@ -1165,105 +1215,152 @@ export default function StoreSettingsPage() {
             </nav>
           </aside>
 
-          {/* CONTENT */}
-          <div className="lg:col-span-9 space-y-2"> 
+          <div className="lg:col-span-9 space-y-2">
             {activeTab === 'general' && (
-              <Card
-                title="General information"
-                subtitle="Business name, contact details, and regional formatting"
-              >
-                <SubSection title="Business identity">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
-                    <Field
-                      label="Business name"
-                      value={general.business_name}
-                      onChange={(v) => changeGeneral('business_name', v)}
-                      disabled={saving}
-                    />
-                    <Field
-                      label="Tagline"
-                      value={general.tagline}
-                      onChange={(v) => changeGeneral('tagline', v)}
-                      disabled={saving}
-                    />
-                  </div>
-                </SubSection>
-
-                <SubSection title="Contact">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
-                    <Field
-                      label="Email"
-                      value={general.contact_email}
-                      onChange={(v) => changeGeneral('contact_email', v)}
-                      type="email"
-                      disabled={saving}
-                    />
-                    <Field
-                      label="Phone"
-                      value={general.contact_phone}
-                      onChange={(v) => changeGeneral('contact_phone', v)}
-                      disabled={saving}
-                    />
-                    <div className="sm:col-span-2">
+              <>
+                <Card
+                  title="General information"
+                  subtitle="Business name, contact details, and regional formatting"
+                >
+                  <SubSection title="Business identity">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
                       <Field
-                        label="Address"
-                        value={general.address}
-                        onChange={(v) => changeGeneral('address', v)}
+                        label="Business name"
+                        value={general.business_name}
+                        onChange={(v) => changeGeneral('business_name', v)}
+                        disabled={saving}
+                      />
+                      <Field
+                        label="Tagline"
+                        value={general.tagline}
+                        onChange={(v) => changeGeneral('tagline', v)}
                         disabled={saving}
                       />
                     </div>
-                  </div>
-                </SubSection>
+                  </SubSection>
 
-                <SubSection title="Regional">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
-                    <SelectField
-                      label="Currency"
-                      value={general.currency}
-                      onChange={(v) => changeGeneral('currency', v as AdminCurrency)}
-                      options={[
-                        { v: 'KES', l: 'KES (Kenyan Shilling)' },
-                        { v: 'USD', l: 'USD ($ US Dollar)' },
-                        { v: 'EUR', l: 'EUR (€ Euro)' },
-                      ]}
-                      disabled={saving}
-                    />
-                    <SelectField
-                      label="Timezone"
-                      value={general.timezone}
-                      onChange={(v) => changeGeneral('timezone', v as AdminTimezone)}
-                      options={[
-                        { v: 'Africa/Nairobi', l: 'Africa/Nairobi (GMT+3)' },
-                        { v: 'UTC', l: 'UTC (GMT+0)' },
-                      ]}
-                      disabled={saving}
-                    />
-                    <SelectField
-                      label="Date format"
-                      value={general.date_format}
-                      onChange={(v) => changeGeneral('date_format', v as AdminDateFormat)}
-                      options={[
-                        { v: 'DD/MM/YYYY', l: 'DD/MM/YYYY' },
-                        { v: 'MM/DD/YYYY', l: 'MM/DD/YYYY' },
-                        { v: 'YYYY-MM-DD', l: 'YYYY-MM-DD' },
-                      ]}
-                      disabled={saving}
-                    />
-                    <SelectField
-                      label="Weight unit"
-                      value={general.weight_unit}
-                      onChange={(v) => changeGeneral('weight_unit', v as AdminWeightUnit)}
-                      options={[
-                        { v: 'kg', l: 'Kilogram (kg)' },
-                        { v: 'g', l: 'Gram (g)' },
-                        { v: 'lb', l: 'Pound (lb)' },
-                      ]}
-                      disabled={saving}
-                    />
-                  </div>
-                </SubSection>
-              </Card>
-            )} 
+                  <SubSection title="Contact">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
+                      <Field
+                        label="Email"
+                        value={general.contact_email}
+                        onChange={(v) => changeGeneral('contact_email', v)}
+                        type="email"
+                        disabled={saving}
+                      />
+                      <Field
+                        label="Phone"
+                        value={general.contact_phone}
+                        onChange={(v) => changeGeneral('contact_phone', v)}
+                        disabled={saving}
+                      />
+                      <div className="sm:col-span-2">
+                        <Field
+                          label="Address"
+                          value={general.address}
+                          onChange={(v) => changeGeneral('address', v)}
+                          disabled={saving}
+                        />
+                      </div>
+                    </div>
+                  </SubSection>
+
+                  <SubSection title="Regional">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
+                      <SelectField
+                        label="Currency"
+                        value={general.currency}
+                        onChange={(v) => changeGeneral('currency', v as AdminCurrency)}
+                        options={[
+                          { v: 'KES', l: 'KES (Kenyan Shilling)' },
+                          { v: 'USD', l: 'USD ($ US Dollar)' },
+                          { v: 'EUR', l: 'EUR (€ Euro)' },
+                        ]}
+                        disabled={saving}
+                      />
+                      <SelectField
+                        label="Timezone"
+                        value={general.timezone}
+                        onChange={(v) => changeGeneral('timezone', v as AdminTimezone)}
+                        options={[
+                          { v: 'Africa/Nairobi', l: 'Africa/Nairobi (GMT+3)' },
+                          { v: 'UTC', l: 'UTC (GMT+0)' },
+                        ]}
+                        disabled={saving}
+                      />
+                      <SelectField
+                        label="Date format"
+                        value={general.date_format}
+                        onChange={(v) => changeGeneral('date_format', v as AdminDateFormat)}
+                        options={[
+                          { v: 'DD/MM/YYYY', l: 'DD/MM/YYYY' },
+                          { v: 'MM/DD/YYYY', l: 'MM/DD/YYYY' },
+                          { v: 'YYYY-MM-DD', l: 'YYYY-MM-DD' },
+                        ]}
+                        disabled={saving}
+                      />
+                      <SelectField
+                        label="Weight unit"
+                        value={general.weight_unit}
+                        onChange={(v) => changeGeneral('weight_unit', v as AdminWeightUnit)}
+                        options={[
+                          { v: 'kg', l: 'Kilogram (kg)' },
+                          { v: 'g', l: 'Gram (g)' },
+                          { v: 'lb', l: 'Pound (lb)' },
+                        ]}
+                        disabled={saving}
+                      />
+                    </div>
+                  </SubSection>
+                </Card>
+
+                <Card
+                  title="Settings change history"
+                  subtitle="Recent modifications audited across store settings"
+                >
+                  {auditLogs.length === 0 ? (
+                    <p className="text-[13px] text-slate-400 italic py-2">
+                      No setting changes logged yet.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto border border-slate-200 rounded">
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                            <th className="py-2 px-2 font-medium">Section</th>
+                            <th className="py-2 px-2 font-medium">Field</th>
+                            <th className="py-2 px-2 font-medium">Change</th>
+                            <th className="py-2 px-2 font-medium">By</th>
+                            <th className="py-2 px-2 font-medium text-right">When</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {auditLogs.map((a) => (
+                            <tr key={a.id} className="hover:bg-slate-50">
+                              <td className="py-2 px-2 text-slate-700 font-medium">{a.section}</td>
+                              <td className="py-2 px-2 font-mono text-[12px] text-slate-600">
+                                {a.field_name}
+                              </td>
+                              <td className="py-2 px-2 text-[12px] text-slate-600 truncate max-w-[240px]">
+                                <span className="text-slate-400">{a.before || '—'}</span> →{' '}
+                                <span className="text-slate-900 font-medium">{a.after || '—'}</span>
+                              </td>
+                              <td className="py-2 px-2 text-[12px] text-slate-500">
+                                {a.changed_by_email || 'System'}
+                              </td>
+                              <td className="py-2 px-2 text-right text-[12px] font-mono text-slate-400">
+                                {new Date(a.changed_at).toLocaleString('en-KE')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
+              </>
+            )}
+
             {activeTab === 'store' && (
               <>
                 <Card title="Store status" subtitle="Control public visibility and availability">
@@ -1274,11 +1371,10 @@ export default function StoreSettingsPage() {
                           key={st}
                           onClick={() => changeStore('status', st)}
                           disabled={saving}
-                          className={`p-2 rounded border text-left capitalize transition disabled:opacity-60 ${
-                            store.status === st
+                          className={`p-2 rounded border text-left capitalize transition disabled:opacity-60 ${store.status === st
                               ? 'border-blue-950 bg-blue-50/40 text-blue-950'
                               : 'bg-white border-slate-200 hover:bg-slate-50'
-                          }`}
+                            }`}
                         >
                           <span className="text-[13px] font-medium">{st}</span>
                         </button>
@@ -1397,15 +1493,14 @@ export default function StoreSettingsPage() {
                   />
                 </Card>
               </>
-            )} 
+            )}
+
             {activeTab === 'payments' && (
               <>
                 <Card
                   title="Payment gateway"
                   subtitle="M-Pesa Daraja is the only checkout method on this store"
                 >
-                 
-
                   <ToggleRow
                     label="M-Pesa (Safaricom Daraja)"
                     description="STK Push prompt sent to the customer's phone at checkout"
@@ -1503,9 +1598,68 @@ export default function StoreSettingsPage() {
                     disabled={saving}
                   />
                 </Card>
+
+                <Card
+                  title="Recent M-Pesa gateway ledger"
+                  subtitle="Callbacks logged in settings MpesaTransaction ledger"
+                >
+                  {mpesaTxns.length === 0 ? (
+                    <p className="text-[13px] text-slate-400 italic py-2">
+                      No M-Pesa gateway callback entries recorded yet.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto border border-slate-200 rounded">
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                            <th className="py-2 px-2 font-medium">Order</th>
+                            <th className="py-2 px-2 font-medium">Phone</th>
+                            <th className="py-2 px-2 font-medium text-right">Amount</th>
+                            <th className="py-2 px-2 font-medium">Receipt</th>
+                            <th className="py-2 px-2 font-medium">Status</th>
+                            <th className="py-2 px-2 font-medium text-right">Date</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {mpesaTxns.map((tx) => (
+                            <tr key={tx.id} className="hover:bg-slate-50">
+                              <td className="py-2 px-2 font-mono text-[12px]">
+                                {tx.order_id || '—'}
+                              </td>
+                              <td className="py-2 px-2 font-mono text-[12px] text-slate-600">
+                                {tx.phone}
+                              </td>
+                              <td className="py-2 px-2 text-right font-mono font-semibold">
+                                KES {tx.amount}
+                              </td>
+                              <td className="py-2 px-2 font-mono text-[12px] text-slate-600">
+                                {tx.mpesa_receipt || '—'}
+                              </td>
+                              <td className="py-2 px-2">
+                                <span
+                                  className={`inline-block px-2 py-0.5 rounded text-[12px] font-medium border capitalize ${tx.status === 'success'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                      : tx.status === 'failed' || tx.status === 'timeout'
+                                        ? 'bg-red-50 text-red-600 border-red-100'
+                                        : 'bg-amber-50 text-amber-700 border-amber-100'
+                                    }`}
+                                >
+                                  {tx.status}
+                                </span>
+                              </td>
+                              <td className="py-2 px-2 text-right font-mono text-[12px] text-slate-400">
+                                {new Date(tx.created_at).toLocaleString('en-KE')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
               </>
             )}
- 
+
             {activeTab === 'shipping' && (
               <>
                 <Card title="Shipping basics" subtitle="Enable delivery and set global defaults">
@@ -1545,17 +1699,23 @@ export default function StoreSettingsPage() {
                   title="Delivery providers"
                   subtitle="Courier partners integrated with your store"
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
-                    {providers.map((p) => (
-                      <ToggleRow
-                        key={p.key}
-                        label={p.name}
-                        checked={p.enabled}
-                        onChange={() => void toggleProvider(p.key)}
-                        disabled={saving}
-                      />
-                    ))}
-                  </div>
+                  {providers.length === 0 ? (
+                    <p className="text-[13px] text-slate-400 italic">
+                      No delivery providers configured.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
+                      {providers.map((p) => (
+                        <ToggleRow
+                          key={p.key}
+                          label={p.name}
+                          checked={p.enabled}
+                          onChange={() => void toggleProvider(p.key)}
+                          disabled={saving}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </Card>
 
                 <Card title="Delivery zones" subtitle="Region-by-region rates and ETAs">
@@ -1585,10 +1745,7 @@ export default function StoreSettingsPage() {
                       <tbody className="divide-y divide-slate-100">
                         {zones.length === 0 && (
                           <tr>
-                            <td
-                              colSpan={6}
-                              className="py-3 px-2 text-center text-slate-400 italic"
-                            >
+                            <td colSpan={6} className="py-3 px-2 text-center text-slate-400 italic">
                               No delivery zones yet.
                             </td>
                           </tr>
@@ -1608,11 +1765,10 @@ export default function StoreSettingsPage() {
                               <button
                                 onClick={() => void toggleZone(z.id)}
                                 disabled={z.id === null || saving}
-                                className={`inline-block px-2 py-0.5 rounded text-[13px] font-medium border disabled:opacity-60 ${
-                                  z.enabled
+                                className={`inline-block px-2 py-0.5 rounded text-[13px] font-medium border disabled:opacity-60 ${z.enabled
                                     ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
                                     : 'bg-slate-100 text-slate-500 border-slate-200'
-                                }`}
+                                  }`}
                               >
                                 {z.enabled ? 'Active' : 'Disabled'}
                               </button>
@@ -1644,7 +1800,8 @@ export default function StoreSettingsPage() {
                   </div>
                 </Card>
               </>
-            )} 
+            )}
+
             {activeTab === 'notifications' && (
               <>
                 <Card
@@ -1669,8 +1826,8 @@ export default function StoreSettingsPage() {
                   <div className="bg-blue-50 border border-blue-200 rounded p-2 flex items-start gap-2">
                     <Mail className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
                     <p className="text-blue-800 text-[13px]">
-                      This store sends notifications by email (SendGrid) and WhatsApp only.
-                      SMS is not supported on this platform.
+                      This store sends notifications by email (SendGrid) and WhatsApp only. SMS is
+                      not supported on this platform.
                     </p>
                   </div>
                 </Card>
@@ -1716,7 +1873,7 @@ export default function StoreSettingsPage() {
                   </div>
                 </Card>
 
-                <Card title="Admin recipient" subtitle="Where internal alerts are sent">
+                <Card title="Admin recipient & WhatsApp status" subtitle="Where internal alerts are sent">
                   <Field
                     label="Admin alert email"
                     value={notifications.admin_alert_email}
@@ -1724,6 +1881,22 @@ export default function StoreSettingsPage() {
                     type="email"
                     disabled={saving}
                   />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px]">
+                    <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                      <p className="font-medium text-slate-700">Phone Number ID</p>
+                      <p className="text-slate-500 font-mono mt-0.5">
+                        {whatsappStatus?.phone_number_id || '—'}
+                      </p>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                      <p className="font-medium text-slate-700">WABA ID</p>
+                      <p className="text-slate-500 font-mono mt-0.5">
+                        {whatsappStatus?.waba_id || '—'}
+                      </p>
+                    </div>
+                  </div>
+
                   <div className="bg-blue-50 border border-blue-200 rounded p-2 flex items-start gap-2 mt-1">
                     <Lock className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
                     <p className="text-blue-800 text-[13px]">
@@ -1734,7 +1907,7 @@ export default function StoreSettingsPage() {
                   </div>
                   {whatsappStatus?.template_map &&
                     Object.keys(whatsappStatus.template_map).length > 0 && (
-                      <div className="bg-slate-50 border border-slate-200 rounded p-1 mt-1">
+                      <div className="bg-slate-50 border border-slate-200 rounded p-2 mt-1">
                         <p className="text-[12px] font-medium text-slate-700 mb-1">
                           Approved templates
                         </p>
@@ -1752,8 +1925,61 @@ export default function StoreSettingsPage() {
                       </div>
                     )}
                 </Card>
+
+                <Card
+                  title="Recent notification logs"
+                  subtitle="Latest email and WhatsApp notifications dispatched"
+                >
+                  {notifLogs.length === 0 ? (
+                    <p className="text-[13px] text-slate-400 italic py-2">
+                      No notifications dispatched yet.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto border border-slate-200 rounded">
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                            <th className="py-2 px-2 font-medium">Event</th>
+                            <th className="py-2 px-2 font-medium">Channel</th>
+                            <th className="py-2 px-2 font-medium">Recipient</th>
+                            <th className="py-2 px-2 font-medium">Status</th>
+                            <th className="py-2 px-2 font-medium text-right">Time</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {notifLogs.map((log) => (
+                            <tr key={log.id} className="hover:bg-slate-50">
+                              <td className="py-2 px-2 font-mono text-[12px] text-slate-700">
+                                {log.event}
+                              </td>
+                              <td className="py-2 px-2 capitalize text-slate-600">{log.channel}</td>
+                              <td className="py-2 px-2 font-mono text-[12px] text-slate-600 truncate max-w-[180px]">
+                                {log.recipient}
+                              </td>
+                              <td className="py-2 px-2">
+                                <span
+                                  title={log.error || undefined}
+                                  className={`inline-block px-2 py-0.5 rounded text-[12px] font-medium border ${log.success
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                      : 'bg-red-50 text-red-600 border-red-100'
+                                    }`}
+                                >
+                                  {log.success ? 'Sent' : 'Failed'}
+                                </span>
+                              </td>
+                              <td className="py-2 px-2 text-right font-mono text-[12px] text-slate-400">
+                                {new Date(log.created_at).toLocaleString('en-KE')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
               </>
-            )} 
+            )}
+
             {activeTab === 'security' && (
               <>
                 <Card title="Password" subtitle="Change your admin account password">
@@ -1811,18 +2037,80 @@ export default function StoreSettingsPage() {
                     disabled={saving}
                   />
                   {security.require_2fa && (
-                    <>
-                      <div className="p-2 rounded border border-blue-950 bg-blue-50/40 text-blue-950 text-[13px]">
+                    <div className="space-y-2">
+                      <div className="p-2 rounded border border-blue-950/30 bg-blue-50/40 text-blue-950 text-[13px] flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[13px] font-medium inline-flex items-center gap-1.5">
                           <Smartphone className="w-3.5 h-3.5" />
                           Authenticator app (TOTP)
                         </span>
+                        <button
+                          type="button"
+                          onClick={handleSetup2FA}
+                          disabled={twoFaLoading}
+                          className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-2.5 py-1.5 rounded text-[12px] disabled:opacity-60"
+                        >
+                          {twoFaLoading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <KeyRound className="w-3.5 h-3.5" />
+                          )}
+                          {twoFaSetup ? 'Reload 2FA secret' : 'Setup / View 2FA'}
+                        </button>
                       </div>
+
+                      {twoFaSetup && (
+                        <div className="bg-slate-50 border border-slate-200 rounded p-2 space-y-2 text-[13px]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-slate-700">TOTP Status</span>
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded text-[12px] font-medium border ${twoFaSetup.confirmed
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                  : 'bg-amber-50 text-amber-700 border-amber-100'
+                                }`}
+                            >
+                              {twoFaSetup.confirmed ? 'Confirmed & Active' : 'Pending verification'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-slate-600">Secret key:</span>
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(twoFaSetup.secret, '2FA secret')}
+                              className="inline-flex items-center gap-1 font-mono text-[12px] text-slate-800 bg-white border border-slate-200 px-2 py-1 rounded hover:bg-slate-100"
+                            >
+                              <span>{twoFaSetup.secret}</span>
+                              <Copy className="w-3 h-3" />
+                            </button>
+                          </div>
+                          {!twoFaSetup.confirmed && (
+                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                placeholder="6-digit code"
+                                value={twoFaCode}
+                                onChange={(e) => setTwoFaCode(e.target.value)}
+                                className="bg-white border border-slate-200 rounded px-2.5 py-1.5 text-[13px] font-mono w-36"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleVerify2FA}
+                                disabled={twoFaLoading || twoFaCode.trim().length !== 6}
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-60"
+                              >
+                                Verify &amp; Enable
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       <p className="text-[13px] text-slate-500">
                         Second factor is confirmed with a TOTP app. SMS codes are not supported on
                         this platform.
                       </p>
-                    </>
+                    </div>
                   )}
                 </Card>
 
@@ -1924,10 +2212,11 @@ export default function StoreSettingsPage() {
                   )}
                 </Card>
               </>
-            )} 
+            )}
+
             {activeTab === 'integrations' && (
               <>
-                <div className="bg-blue-50 border border-blue-200 rounded p-1 flex items-start justify-between gap-2">
+                <div className="bg-blue-50 border border-blue-200 rounded p-2 flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 flex-1 min-w-0">
                     <Info className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
                     <div className="text-[13px] flex-1 min-w-0">
@@ -1956,14 +2245,24 @@ export default function StoreSettingsPage() {
                   title="Payment gateway"
                   subtitle="M-Pesa Daraja is the only payment method wired into this store"
                 >
-                  <IntegrationGrid items={paymentIntegrations} />
+                  <IntegrationGrid
+                    items={paymentIntegrations}
+                    checkingKey={checkingIntegrationKey}
+                    onCheck={(k) => void checkSingleIntegration(k)}
+                    onCopy={copyToClipboard}
+                  />
                 </Card>
 
                 <Card
                   title="Messaging"
                   subtitle="SendGrid handles email; WhatsApp Cloud API handles messaging. SMS is not supported."
                 >
-                  <IntegrationGrid items={messagingIntegrations} />
+                  <IntegrationGrid
+                    items={messagingIntegrations}
+                    checkingKey={checkingIntegrationKey}
+                    onCheck={(k) => void checkSingleIntegration(k)}
+                    onCopy={copyToClipboard}
+                  />
                 </Card>
 
                 <Card
@@ -1981,81 +2280,173 @@ export default function StoreSettingsPage() {
                       </p>
                     </div>
                   </div>
-                  <IntegrationGrid items={socialAppIntegrations} onCopy={copyToClipboard} />
+                  <IntegrationGrid
+                    items={socialAppIntegrations}
+                    checkingKey={checkingIntegrationKey}
+                    onCheck={(k) => void checkSingleIntegration(k)}
+                    onCopy={copyToClipboard}
+                  />
                 </Card>
 
                 <Card
                   title="Social media management"
                   subtitle="The social channels you promote on — they drive traffic back to the TikTok social app"
                 >
-                  <IntegrationGrid items={socialIntegrations} onCopy={copyToClipboard} />
+                  <IntegrationGrid
+                    items={socialIntegrations}
+                    checkingKey={checkingIntegrationKey}
+                    onCheck={(k) => void checkSingleIntegration(k)}
+                    onCopy={copyToClipboard}
+                  />
                 </Card>
 
                 <Card title="Analytics" subtitle="Traffic and conversion tracking">
-                  <IntegrationGrid items={analyticsIntegrations} />
+                  <IntegrationGrid
+                    items={analyticsIntegrations}
+                    checkingKey={checkingIntegrationKey}
+                    onCheck={(k) => void checkSingleIntegration(k)}
+                    onCopy={copyToClipboard}
+                  />
                 </Card>
               </>
-            )} 
+            )}
+
             {activeTab === 'tax' && (
-              <Card title="Tax preferences" subtitle="VAT calculation and statutory invoicing">
-                <SubSection title="VAT">
-                  <ToggleRow
-                    label="Enable VAT calculation"
-                    description="Automatically add value-added tax to checkout orders"
-                    checked={tax.vat_enabled}
-                    onChange={(v) => changeTax('vat_enabled', v)}
-                    disabled={saving}
-                  />
-                  {tax.vat_enabled && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
-                      <Field
-                        label="Default VAT rate (%)"
-                        value={tax.vat_rate}
-                        onChange={(v) => changeTax('vat_rate', v)}
-                        type="number"
-                        disabled={saving}
-                      />
-                      <div className="flex items-end pb-2">
-                        <label className="inline-flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={tax.prices_include_tax}
-                            onChange={(e) => changeTax('prices_include_tax', e.target.checked)}
-                            disabled={saving}
-                            className="h-4 w-4 rounded border-slate-300 text-blue-950 focus:ring-blue-950"
-                          />
-                          <span className="font-medium text-slate-700">
-                            Catalog prices include VAT
-                          </span>
-                        </label>
+              <>
+                <Card title="Tax preferences" subtitle="VAT calculation and statutory invoicing">
+                  <SubSection title="VAT">
+                    <ToggleRow
+                      label="Enable VAT calculation"
+                      description="Automatically add value-added tax to checkout orders"
+                      checked={tax.vat_enabled}
+                      onChange={(v) => changeTax('vat_enabled', v)}
+                      disabled={saving}
+                    />
+                    {tax.vat_enabled && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
+                        <Field
+                          label="Default VAT rate (%)"
+                          value={tax.vat_rate}
+                          onChange={(v) => changeTax('vat_rate', v)}
+                          type="number"
+                          disabled={saving}
+                        />
+                        <div className="flex items-end pb-2">
+                          <label className="inline-flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={tax.prices_include_tax}
+                              onChange={(e) => changeTax('prices_include_tax', e.target.checked)}
+                              disabled={saving}
+                              className="h-4 w-4 rounded border-slate-300 text-blue-950 focus:ring-blue-950"
+                            />
+                            <span className="font-medium text-slate-700">
+                              Catalog prices include VAT
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
+                  </SubSection>
+
+                  <SubSection title="KRA eTIMS fiscal invoices">
+                    <ToggleRow
+                      label="Enable eTIMS on paid orders"
+                      description="Auto-submit tax invoices to KRA eTIMS when M-Pesa payments succeed"
+                      checked={tax.etims_enabled}
+                      onChange={(v) => changeTax('etims_enabled', v)}
+                      disabled={saving}
+                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[13px]">
+                      <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                        <p className="font-medium text-slate-700">KRA PIN</p>
+                        <p className="text-slate-500 font-mono mt-0.5">
+                          {etimsStatus?.kra_pin || '—'}
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                        <p className="font-medium text-slate-700">Control Unit ID</p>
+                        <p className="text-slate-500 font-mono mt-0.5">
+                          {etimsStatus?.control_unit_id || '—'}
+                        </p>
+                      </div>
+                      <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                        <p className="font-medium text-slate-700">Device Serial</p>
+                        <p className="text-slate-500 font-mono mt-0.5">
+                          {etimsStatus?.device_serial || '—'}
+                        </p>
                       </div>
                     </div>
-                  )}
-                </SubSection>
 
-                <SubSection title="KRA eTIMS fiscal invoices">
-                  <ToggleRow
-                    label="Enable eTIMS on paid orders"
-                    description="Auto-submit tax invoices to KRA eTIMS when M-Pesa payments succeed"
-                    checked={tax.etims_enabled}
-                    onChange={(v) => changeTax('etims_enabled', v)}
-                    disabled={saving}
-                  />
-                  <div className="bg-blue-50 border border-blue-200 rounded p-1 flex items-start gap-1">
-                    <Lock className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
-                    <p className="text-blue-800 text-[13px]">
-                      KRA PIN, control unit ID, and eTIMS API credentials are managed by your
-                      platform administrator. Contact support to update them.
+                    <div className="bg-blue-50 border border-blue-200 rounded p-2 flex items-start gap-2">
+                      <Lock className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
+                      <p className="text-blue-800 text-[13px]">
+                        KRA PIN, control unit ID, and eTIMS API credentials are managed by your
+                        platform administrator. Contact support to update them.
+                      </p>
+                    </div>
+                  </SubSection>
+                </Card>
+
+                <Card
+                  title="Recent eTIMS submissions"
+                  subtitle="Fiscal invoice submission queue and responses"
+                >
+                  {etimsSubmissions.length === 0 ? (
+                    <p className="text-[13px] text-slate-400 italic py-2">
+                      No eTIMS submissions queued yet.
                     </p>
-                  </div>
-                </SubSection>
-              </Card>
+                  ) : (
+                    <div className="overflow-x-auto border border-slate-200 rounded">
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                            <th className="py-2 px-2 font-medium">Order</th>
+                            <th className="py-2 px-2 font-medium">Invoice #</th>
+                            <th className="py-2 px-2 font-medium">Status</th>
+                            <th className="py-2 px-2 font-medium text-right">Submitted</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {etimsSubmissions.map((sub) => (
+                            <tr key={sub.id} className="hover:bg-slate-50">
+                              <td className="py-2 px-2 font-mono text-[12px] text-slate-800">
+                                {sub.order_id}
+                              </td>
+                              <td className="py-2 px-2 font-mono text-[12px] text-slate-600">
+                                {sub.invoice_number || '—'}
+                              </td>
+                              <td className="py-2 px-2">
+                                <span
+                                  className={`inline-block px-2 py-0.5 rounded text-[12px] font-medium border capitalize ${sub.status === 'success'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                      : sub.status === 'failed'
+                                        ? 'bg-red-50 text-red-600 border-red-100'
+                                        : 'bg-amber-50 text-amber-700 border-amber-100'
+                                    }`}
+                                >
+                                  {sub.status}
+                                </span>
+                              </td>
+                              <td className="py-2 px-2 text-right font-mono text-[12px] text-slate-400">
+                                {sub.submitted_at
+                                  ? new Date(sub.submitted_at).toLocaleString('en-KE')
+                                  : new Date(sub.created_at).toLocaleString('en-KE')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
+              </>
             )}
           </div>
         </div>
       </main>
 
-      {/* UNSAVED CHANGES */}
       {showUnsavedPrompt && (
         <Modal
           onClose={() => {
@@ -2084,7 +2475,7 @@ export default function StoreSettingsPage() {
                 Keep editing
               </button>
               <button
-                onClick={confirmTabSwitch}
+                onClick={() => void confirmTabSwitch()}
                 className="flex-1 bg-red-600 hover:bg-red-500 text-white font-medium py-2 rounded text-[13px]"
               >
                 Discard &amp; switch
@@ -2094,7 +2485,6 @@ export default function StoreSettingsPage() {
         </Modal>
       )}
 
-      {/* ZONE MODAL */}
       {isZoneModalOpen && (
         <Modal onClose={() => setIsZoneModalOpen(false)}>
           <div className="space-y-2">
@@ -2163,7 +2553,6 @@ export default function StoreSettingsPage() {
         </Modal>
       )}
 
-      {/* ZONE DELETE CONFIRM */}
       {pendingZoneDelete && (
         <Modal onClose={() => setPendingZoneDelete(null)}>
           <div className="text-center space-y-2">
@@ -2198,7 +2587,8 @@ export default function StoreSettingsPage() {
       )}
     </div>
   );
-} 
+}
+
 function Card({
   title,
   subtitle,
@@ -2352,9 +2742,8 @@ function ToggleRow({
 }) {
   return (
     <label
-      className={`flex items-center justify-between gap-2 border rounded p-2 bg-slate-50 border-slate-200 ${
-        disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
-      }`}
+      className={`flex items-center justify-between gap-2 border rounded p-2 bg-slate-50 border-slate-200 ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+        }`}
     >
       <div className="min-w-0">
         <p className="text-[13px] font-medium text-slate-900">{label}</p>
@@ -2373,9 +2762,13 @@ function ToggleRow({
 
 function IntegrationGrid({
   items,
+  checkingKey,
+  onCheck,
   onCopy,
 }: {
   items: AdminIntegrationStatus[];
+  checkingKey?: string | null;
+  onCheck?: (key: string) => void;
   onCopy?: (text: string, label: string) => void;
 }) {
   if (items.length === 0) {
@@ -2385,8 +2778,9 @@ function IntegrationGrid({
   }
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-      {items.map((item) => { 
+      {items.map((item) => {
         const SocialIcon = resolveSocialIcon(item);
+        const isChecking = checkingKey === item.key;
         return (
           <div key={item.key} className="bg-white border border-slate-200 rounded p-2 space-y-2">
             <div className="flex items-start justify-between gap-2">
@@ -2395,9 +2789,7 @@ function IntegrationGrid({
                   {SocialIcon ? (
                     <SocialIcon className="w-4 h-4" aria-hidden />
                   ) : (
-                    <span className="text-[13px] font-medium">
-                      {item.name.charAt(0)}
-                    </span>
+                    <span className="text-[13px] font-medium">{item.name.charAt(0)}</span>
                   )}
                 </span>
                 <div className="min-w-0">
@@ -2416,22 +2808,45 @@ function IntegrationGrid({
                 </div>
               </div>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-medium border shrink-0 ${
-                  item.connected
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-medium border shrink-0 ${item.connected
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
                     : 'bg-slate-100 text-slate-500 border-slate-200'
-                }`}
+                  }`}
               >
                 {item.connected && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                 {item.connected ? 'Connected' : 'Not connected'}
               </span>
             </div>
             <p className="text-[13px] text-slate-500">{item.description}</p>
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <span className="text-[13px] font-mono text-slate-400 uppercase">
+            {item.last_error && !item.connected && (
+              <p className="text-[12px] text-rose-600 bg-rose-50 border border-rose-100 rounded px-2 py-1 truncate">
+                {item.last_error}
+              </p>
+            )}
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span className="text-[12px] font-mono text-slate-400 uppercase">
                 {item.category}
+                {item.last_checked_at
+                  ? ` · ${new Date(item.last_checked_at).toLocaleTimeString('en-KE')}`
+                  : ''}
               </span>
-              <span className="text-[13px] text-slate-400">Managed by admin</span>
+              {onCheck ? (
+                <button
+                  type="button"
+                  onClick={() => onCheck(item.key)}
+                  disabled={isChecking}
+                  className="inline-flex items-center gap-1 text-[12px] text-blue-950 hover:underline disabled:opacity-50"
+                >
+                  {isChecking ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3 h-3" />
+                  )}
+                  Check
+                </button>
+              ) : (
+                <span className="text-[13px] text-slate-400">Managed by admin</span>
+              )}
             </div>
           </div>
         );

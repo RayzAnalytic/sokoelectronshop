@@ -124,6 +124,7 @@ class RuntimeSettings:
     vat_rate: str
     prices_include_tax: bool
     etims_enabled: bool
+    tagline: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -201,6 +202,7 @@ def get_runtime_settings(*, force: bool = False) -> RuntimeSettings:
         vat_rate=str(tax.vat_rate),
         prices_include_tax=tax.prices_include_tax,
         etims_enabled=tax.etims_enabled,
+        tagline=general.tagline,
     )
 
     cache.set(RUNTIME_CACHE_KEY, runtime.to_dict(), SETTINGS_CACHE_TTL)
@@ -585,35 +587,69 @@ def queue_etims(order_id: str) -> None:
 
 
 def refresh_integration_status() -> None:
-    from .models import IntegrationStatus, WhatsAppConfig
+    from .models import IntegrationStatus, MpesaConfig, WhatsAppConfig
 
     def _check_mpesa() -> tuple:
+        cfg = MpesaConfig.load()
+        key = cfg.consumer_key or getattr(settings, "MPESA_CONSUMER_KEY", "")
+        sec = cfg.consumer_secret or getattr(settings, "MPESA_CONSUMER_SECRET", "")
+        if not key or not sec:
+            return False, "M-Pesa Daraja credentials not configured", ""
         try:
             DarajaClient().access_token(force_refresh=True)
-            return True, ""
+            sc = cfg.shortcode or getattr(settings, "MPESA_SHORTCODE", "")
+            return True, "", sc
         except Exception as e:
-            return False, str(e)[:500]
+            return False, str(e)[:500], cfg.shortcode or ""
 
     def _check_whatsapp() -> tuple:
         cfg = WhatsAppConfig.load()
-        if not cfg.access_token or not cfg.phone_number_id:
-            return False, "Missing access token or phone number ID"
-
-        url = f"https://graph.facebook.com/v20.0/{cfg.phone_number_id}"
+        token = cfg.access_token or getattr(settings, "WHATSAPP_ACCESS_TOKEN", "")
+        phone_id = cfg.phone_number_id or getattr(settings, "WHATSAPP_PHONE_NUMBER_ID", "")
+        badge = getattr(settings, "WHATSAPP_DISPLAY_PHONE", "") or phone_id
         try:
-            r = requests.get(
-                url,
-                headers={"Authorization": f"Bearer {cfg.access_token}"},
-                timeout=15,
-            )
+            from dashboard.whatsapp.models import WhatsAppAccount
+            acc = WhatsAppAccount.objects.first()
+            if acc:
+                if acc.connection_state == "connected":
+                    return True, "", acc.display_phone or acc.phone_number_id or badge
+                if not token and not acc.access_token:
+                    return False, f"WhatsApp state: {acc.connection_state}", acc.display_phone or badge
+                token = token or acc.access_token
+                phone_id = phone_id or acc.phone_number_id
+        except Exception:
+            pass
+        if not token or not phone_id:
+            return False, "Missing access token or phone number ID", ""
+        url = f"https://graph.facebook.com/v20.0/{phone_id}"
+        try:
+            r = requests.get(url, headers={"Authorization": f"Bearer {token}"}, timeout=15)
             r.raise_for_status()
-            return True, ""
+            return True, "", badge
         except Exception as e:
-            return False, str(e)[:500]
+            return False, str(e)[:500], badge
+
+    def _check_social(platform_name: str) -> tuple:
+        try:
+            from dashboard.social.models import SocialAccount
+            acc = SocialAccount.objects.filter(platform=platform_name).order_by("-connected_at", "-id").first()
+            if not acc:
+                return False, f"No {platform_name} account connected", ""
+            badge = acc.username or acc.display_name or ""
+            if acc.status == "connected":
+                return True, "", badge
+            return False, acc.error or f"Status: {acc.status}", badge
+        except Exception as e:
+            return False, str(e)[:300], ""
 
     checks = {
         "mpesa": _check_mpesa,
         "whatsapp": _check_whatsapp,
+        "instagram": lambda: _check_social("instagram"),
+        "facebook": lambda: _check_social("facebook"),
+        "youtube": lambda: _check_social("youtube"),
+        "tiktok-social": lambda: _check_social("tiktok"),
+        "tiktok-shop": lambda: _check_social("tiktok"),
     }
 
     now = timezone.now()
@@ -623,12 +659,16 @@ def refresh_integration_status() -> None:
             if not row:
                 continue
             try:
-                connected, err = fn()
+                connected, err, badge = fn()
             except Exception as e:
-                connected, err = False, str(e)[:500]
+                connected, err, badge = False, str(e)[:500], ""
             row.connected = connected
             row.last_error = err
             row.last_checked_at = now
-            row.save(update_fields=["connected", "last_error", "last_checked_at"])
+            fields = ["connected", "last_error", "last_checked_at"]
+            if badge:
+                row.badge = badge[:128]
+                fields.append("badge")
+            row.save(update_fields=fields)
         except Exception:
             logger.exception("refresh_integration_status: failed for key=%s", key)
