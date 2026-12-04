@@ -562,16 +562,13 @@ _brevo_from = (
     else (BREVO_SENDER_EMAIL or "noreply@localhost")
 )
 
-EMAIL_BACKEND = env(
-    "EMAIL_BACKEND",
-    default="anymail.backends.brevo.EmailBackend",
-)
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=_brevo_from)
-if BREVO_SENDER_EMAIL and (
-    not DEFAULT_FROM_EMAIL
-    or DEFAULT_FROM_EMAIL in ("noreply@localhost", "onboarding@resend.dev")
-):
-    DEFAULT_FROM_EMAIL = _brevo_from
+_raw_email_backend = env("EMAIL_BACKEND", default="anymail.backends.brevo.EmailBackend")
+if BREVO_API_KEY and ("sendgrid" in _raw_email_backend or "resend" in _raw_email_backend or not _raw_email_backend):
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+else:
+    EMAIL_BACKEND = _raw_email_backend
+
+DEFAULT_FROM_EMAIL = _brevo_from if BREVO_SENDER_EMAIL else env("DEFAULT_FROM_EMAIL", default=_brevo_from)
 
 ANYMAIL = {
     "BREVO_API_KEY": BREVO_API_KEY,
