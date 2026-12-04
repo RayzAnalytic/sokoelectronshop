@@ -67,6 +67,9 @@ env = environ.Env(
     # SENDGRID_SANDBOX_MODE=(bool, False),
     # ──────────────────────────────────────────────────────────────────
     RESEND_API_KEY=(str, ""),
+    BREVO_API_KEY=(str, ""),
+    BREVO_SENDER_EMAIL=(str, ""),
+    BREVO_SENDER_NAME=(str, ""),
 
     SHOP_NAME=(str, "Racetech Hub"),
 
@@ -548,18 +551,30 @@ GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
 # )
 # ──────────────────────────────────────────────────────────────────────
 
-# ─── Resend (active) ──────────────────────────────────────────────────
-EMAIL_BACKEND = env(
-    "EMAIL_BACKEND",
-    default="anymail.backends.resend.EmailBackend",
-)
-DEFAULT_FROM_EMAIL = env(
-    "DEFAULT_FROM_EMAIL",
-    default="onboarding@resend.dev",  # Testing only — swap for verified domain
+# ─── Brevo (active) ───────────────────────────────────────────────────
+BREVO_API_KEY = env("BREVO_API_KEY")
+BREVO_SENDER_EMAIL = env("BREVO_SENDER_EMAIL").strip()
+BREVO_SENDER_NAME = env("BREVO_SENDER_NAME").strip()
+
+_brevo_from = (
+    f"{BREVO_SENDER_NAME} <{BREVO_SENDER_EMAIL}>"
+    if BREVO_SENDER_EMAIL and BREVO_SENDER_NAME
+    else (BREVO_SENDER_EMAIL or "noreply@localhost")
 )
 
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default="anymail.backends.brevo.EmailBackend",
+)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=_brevo_from)
+if BREVO_SENDER_EMAIL and (
+    not DEFAULT_FROM_EMAIL
+    or DEFAULT_FROM_EMAIL in ("noreply@localhost", "onboarding@resend.dev")
+):
+    DEFAULT_FROM_EMAIL = _brevo_from
+
 ANYMAIL = {
-    "RESEND_API_KEY": env("RESEND_API_KEY"),
+    "BREVO_API_KEY": BREVO_API_KEY,
 }
 
 # Keep ratelimit silences; the SendGrid-specific check is gone.

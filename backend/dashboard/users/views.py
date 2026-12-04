@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth import (
     authenticate,
     login as django_login,
@@ -10,14 +12,15 @@ from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from authentication.models import Role as AuthRole
 
-from .constants import ROLE_ADMIN, ROLE_DASHBOARD_MAP, STAFF_ROLES
+from .constants import ALL_PAGE_KEYS, ROLE_ADMIN
 from .models import (
     InviteStatus,
     ModulePermission,
@@ -26,7 +29,12 @@ from .models import (
     StaffProfile,
     UserStatus,
 )
-from .permissions import IsAdminOrManager, IsAdministrator, IsStaff
+from .permissions import (
+    IsAdminOrManager,
+    IsAdministrator,
+    IsStaff,
+    _ensure_owner_profile,
+)
 from .serializers import (
     AcceptInviteSerializer,
     PermissionMatrixSerializer,
@@ -38,7 +46,14 @@ from .serializers import (
 )
 from .tasks import send_invite_email, send_password_reset_email
 
+logger = logging.getLogger(__name__)
 User = get_user_model()
+
+
+def _sync_missing_admin_profiles():
+    owners = User.objects.filter(Q(is_superuser=True) | Q(role=AuthRole.OWNER))
+    for u in owners:
+        _ensure_owner_profile(u)
 
 
 class StaffLoginView(APIView):
@@ -69,7 +84,7 @@ class StaffLoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        profile = StaffProfile.for_user(user)
+        profile = _ensure_owner_profile(user)
         if profile is None:
             return Response(
                 {"detail": "This account is not a staff account."},
@@ -87,7 +102,10 @@ class StaffLoginView(APIView):
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
 
+        refresh = RefreshToken.for_user(user)
         return Response({
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
             "user": UserSerializer(profile).data,
             "role": profile.role,
             "redirect_to": profile.dashboard_url,
@@ -107,6 +125,7 @@ class UserListView(generics.ListAPIView):
     permission_classes = [IsStaff, IsAdminOrManager]
 
     def get_queryset(self):
+        _sync_missing_admin_profiles()
         qs = (
             StaffProfile.objects
             .select_related("user")
@@ -189,7 +208,14 @@ def reset_password(request, pk):
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    send_password_reset_email.delay(str(profile.user_id))
+    try:
+        send_password_reset_email(str(profile.user_id))
+    except Exception:
+        logger.exception("Failed sending password reset email to %s", profile.user.email)
+        return Response(
+            {"detail": "Could not send password reset email via Brevo. Check sender configuration."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
     return Response({"detail": f"Reset link sent to {profile.user.email}."})
 
 
@@ -197,16 +223,20 @@ class MyPermissionsView(APIView):
     permission_classes = [IsStaff]
 
     def get(self, request):
-        profile = StaffProfile.for_user(request.user)
+        profile = _ensure_owner_profile(request.user)
         if profile is None:
             return Response(
                 {"detail": "Not a staff account."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        pages = profile.allowed_pages()
         return Response({
             "modules": profile.allowed_modules(),
+            "permissions": pages,
+            "pages": pages,
             "role": profile.role,
+            "is_administrator": bool(profile.is_administrator or request.user.is_superuser),
             "dashboard_url": profile.dashboard_url,
         })
 
@@ -273,9 +303,15 @@ class InviteListCreateView(generics.ListCreateAPIView):
         serializer.is_valid(raise_exception=True)
         invite = serializer.save()
 
-        transaction.on_commit(
-            lambda: send_invite_email.delay(str(invite.id))
-        )
+        try:
+            send_invite_email(str(invite.id))
+        except Exception:
+            logger.exception("Failed sending staff invite email to %s", invite.email)
+            invite.delete()
+            return Response(
+                {"detail": "Failed to send invitation email via Brevo. Check BREVO_API_KEY and BREVO_SENDER_EMAIL."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
         return Response(
             {
@@ -284,6 +320,7 @@ class InviteListCreateView(generics.ListCreateAPIView):
                 "name": invite.name,
                 "role": invite.role,
                 "department": invite.department,
+                "permissions": invite.permissions,
                 "status": invite.status,
                 "expires_at": invite.expires_at,
             },
@@ -321,6 +358,7 @@ class InviteDetailView(generics.RetrieveAPIView):
             "email": invite.email,
             "role": invite.role,
             "department": invite.department,
+            "permissions": invite.permissions,
         })
 
 
@@ -363,6 +401,7 @@ class InviteAcceptView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
 
         password = serializer.validated_data["password"]
+        phone = (serializer.validated_data.get("phone") or "").strip()
 
         name_parts = (invite.name or "").split(maxsplit=1)
         first_name = name_parts[0] if name_parts else ""
@@ -381,17 +420,27 @@ class InviteAcceptView(generics.GenericAPIView):
                 first_name=first_name,
                 last_name=last_name,
                 role=auth_role,
+                phone=phone,
+                is_email_verified=True,
+                email_verified_at=timezone.now(),
             )
             user.is_active = True
             user.is_staff = True
             user.save(update_fields=["is_active", "is_staff"])
 
-            StaffProfile.objects.create(
+            assigned_perms = (
+                list(ALL_PAGE_KEYS)
+                if invite.role == ROLE_ADMIN
+                else list(invite.permissions or ["overview"])
+            )
+
+            profile = StaffProfile.objects.create(
                 user=user,
                 name=invite.name,
                 role=invite.role,
                 department=invite.department,
                 status=UserStatus.ACTIVE,
+                permissions=assigned_perms,
             )
 
             invite.mark_accepted(user)
@@ -403,13 +452,14 @@ class InviteAcceptView(generics.GenericAPIView):
         )
         request.session["device_mode"] = "admin"
 
-        profile = user.staff_profile
+        refresh = RefreshToken.for_user(user)
         return Response(
             {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
                 "user": UserSerializer(profile).data,
                 "role": profile.role,
                 "redirect_to": profile.dashboard_url,
             },
             status=status.HTTP_201_CREATED,
         )
-        

@@ -41,11 +41,41 @@ import { adminApi } from "@/lib/admin-api";
 import { api } from "@/lib/api";
 
 type NavItem = {
+  key: string;
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badgeKey?: keyof NavBadges;
   section: string;
+};
+
+export const PAGE_KEY_BY_HREF: Record<string, string> = {
+  "/admin": "overview",
+  "/admin/analytics": "analytics",
+  "/admin/reports": "reports",
+  "/admin/products": "products",
+  "/admin/categories": "categories",
+  "/admin/brands": "brands",
+  "/admin/inventory": "inventory",
+  "/admin/suppliers": "suppliers",
+  "/admin/discounts": "discounts",
+  "/admin/reviews": "reviews",
+  "/admin/orders": "orders",
+  "/admin/pos": "pos",
+  "/admin/transactions": "transactions",
+  "/admin/payments": "payments",
+  "/admin/shipping": "shipping",
+  "/admin/returnsrefunds": "returns-refunds",
+  "/admin/customers": "customers",
+  "/admin/users": "users",
+  "/admin/newsletter": "newsletter",
+  "/admin/campaigns": "campaigns",
+  "/admin/social": "social",
+  "/admin/tiktok": "tiktok",
+  "/admin/whatsapp": "whatsapp",
+  "/admin/banner": "banner",
+  "/admin/posters": "posters",
+  "/admin/settings": "settings",
 };
 
 export interface NavBadges {
@@ -65,37 +95,37 @@ export interface CurrentUser {
 }
 
 export const navItems: NavItem[] = [
-  { label: "Overview", href: "/admin", icon: LayoutDashboard, section: "Main" },
-  { label: "Analytics", href: "/admin/analytics", icon: BarChart3, section: "Main" },
-  { label: "Reports", href: "/admin/reports", icon: FileText, section: "Main" },
+  { key: "overview", label: "Overview", href: "/admin", icon: LayoutDashboard, section: "Main" },
+  { key: "analytics", label: "Analytics", href: "/admin/analytics", icon: BarChart3, section: "Main" },
+  { key: "reports", label: "Reports", href: "/admin/reports", icon: FileText, section: "Main" },
 
-  { label: "Products", href: "/admin/products", icon: Package, badgeKey: "products", section: "Catalog" },
-  { label: "Categories", href: "/admin/categories", icon: FolderTree, section: "Catalog" },
-  { label: "Brands", href: "/admin/brands", icon: Tag, section: "Catalog" },
-  { label: "Inventory", href: "/admin/inventory", icon: Warehouse, badgeKey: "inventory_low", section: "Catalog" },
-  { label: "Suppliers", href: "/admin/suppliers", icon: Building2, section: "Catalog" },
-  { label: "Discounts", href: "/admin/discounts", icon: Percent, section: "Catalog" },
-  { label: "Reviews", href: "/admin/reviews", icon: Star, badgeKey: "reviews_pending", section: "Catalog" },
+  { key: "products", label: "Products", href: "/admin/products", icon: Package, badgeKey: "products", section: "Catalog" },
+  { key: "categories", label: "Categories", href: "/admin/categories", icon: FolderTree, section: "Catalog" },
+  { key: "brands", label: "Brands", href: "/admin/brands", icon: Tag, section: "Catalog" },
+  { key: "inventory", label: "Inventory", href: "/admin/inventory", icon: Warehouse, badgeKey: "inventory_low", section: "Catalog" },
+  { key: "suppliers", label: "Suppliers", href: "/admin/suppliers", icon: Building2, section: "Catalog" },
+  { key: "discounts", label: "Discounts", href: "/admin/discounts", icon: Percent, section: "Catalog" },
+  { key: "reviews", label: "Reviews", href: "/admin/reviews", icon: Star, badgeKey: "reviews_pending", section: "Catalog" },
 
-  { label: "Orders", href: "/admin/orders", icon: ShoppingBag, badgeKey: "orders_pending", section: "Sales" },
-  { label: "POS", href: "/admin/pos", icon: Store, section: "Sales" },
-  { label: "Transactions", href: "/admin/transactions", icon: Receipt, section: "Sales" },
-  { label: "Payments", href: "/admin/payments", icon: HiCreditCard, section: "Sales" },
-  { label: "Shipping", href: "/admin/shipping", icon: Truck, section: "Sales" },
-  { label: "Returns & Refunds", href: "/admin/returnsrefunds", icon: HiReceiptRefund, section: "Sales" },
+  { key: "orders", label: "Orders", href: "/admin/orders", icon: ShoppingBag, badgeKey: "orders_pending", section: "Sales" },
+  { key: "pos", label: "POS", href: "/admin/pos", icon: Store, section: "Sales" },
+  { key: "transactions", label: "Transactions", href: "/admin/transactions", icon: Receipt, section: "Sales" },
+  { key: "payments", label: "Payments", href: "/admin/payments", icon: HiCreditCard, section: "Sales" },
+  { key: "shipping", label: "Shipping", href: "/admin/shipping", icon: Truck, section: "Sales" },
+  { key: "returns-refunds", label: "Returns & Refunds", href: "/admin/returnsrefunds", icon: HiReceiptRefund, section: "Sales" },
 
-  { label: "Customers", href: "/admin/customers", icon: Users, section: "Customers" },
-  { label: "Users", href: "/admin/users", icon: UserCog, section: "Customers" },
-  { label: "Newsletter", href: "/admin/newsletter", icon: Bell, section: "Customers" },
+  { key: "customers", label: "Customers", href: "/admin/customers", icon: Users, section: "Customers" },
+  { key: "users", label: "Users", href: "/admin/users", icon: UserCog, section: "Customers" },
+  { key: "newsletter", label: "Newsletter", href: "/admin/newsletter", icon: Bell, section: "Customers" },
 
-  { label: "Campaigns", href: "/admin/campaigns", icon: Megaphone, section: "Marketing" },
-  { label: "Social", href: "/admin/social", icon: Share2, section: "Marketing" },
-  { label: "TikTok Business", href: "/admin/tiktok", icon: ShoppingBag, section: "Marketing" },
-  { label: "WhatsApp", href: "/admin/whatsapp", icon: FaWhatsapp, badgeKey: "whatsapp_unread", section: "Marketing" },
-  { label: "Banner", href: "/admin/banner", icon: HiArrowUpRight, section: "Marketing" },
-  { label: "Posters", href: "/admin/posters", icon: GalleryHorizontal, section: "Marketing" },
+  { key: "campaigns", label: "Campaigns", href: "/admin/campaigns", icon: Megaphone, section: "Marketing" },
+  { key: "social", label: "Social", href: "/admin/social", icon: Share2, section: "Marketing" },
+  { key: "tiktok", label: "TikTok Business", href: "/admin/tiktok", icon: ShoppingBag, section: "Marketing" },
+  { key: "whatsapp", label: "WhatsApp", href: "/admin/whatsapp", icon: FaWhatsapp, badgeKey: "whatsapp_unread", section: "Marketing" },
+  { key: "banner", label: "Banner", href: "/admin/banner", icon: HiArrowUpRight, section: "Marketing" },
+  { key: "posters", label: "Posters", href: "/admin/posters", icon: GalleryHorizontal, section: "Marketing" },
 
-  { label: "Settings", href: "/admin/settings", icon: Settings, section: "System" },
+  { key: "settings", label: "Settings", href: "/admin/settings", icon: Settings, section: "System" },
 ];
 
 const SECTION_ORDER = [
@@ -227,6 +257,25 @@ export default function AdminSidebar() {
 
   const badges = useNavBadges();
   const user = useCurrentUser();
+  const [allowedKeys, setAllowedKeys] = React.useState<string[] | null>(null);
+
+  React.useEffect(() => {
+    const ac = new AbortController();
+    adminApi.users
+      .myPermissions(ac.signal)
+      .then((res) => {
+        if (ac.signal.aborted) return;
+        if (res.is_administrator || res.role === "Administrator") {
+          setAllowedKeys(null);
+          return;
+        }
+        const keys = res.permissions ?? res.pages;
+        if (Array.isArray(keys)) setAllowedKeys(keys);
+      })
+      .catch(() => {
+      });
+    return () => ac.abort();
+  }, []);
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -240,12 +289,15 @@ export default function AdminSidebar() {
   }, [mobileOpen]);
 
   const grouped = React.useMemo(() => {
-    return navItems.reduce((acc, item) => {
+    const visible = allowedKeys
+      ? navItems.filter((item) => allowedKeys.includes(item.key))
+      : navItems;
+    return visible.reduce((acc, item) => {
       if (!acc[item.section]) acc[item.section] = [];
       acc[item.section].push(item);
       return acc;
     }, {} as Record<string, NavItem[]>);
-  }, []);
+  }, [allowedKeys]);
 
   const isItemActive = (href: string) => {
     if (href === "/admin") return activePath === "/admin";

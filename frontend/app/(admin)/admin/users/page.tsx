@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Users as UsersIcon,
   Shield,
@@ -21,6 +21,9 @@ import {
   Check,
   Minus,
   Loader2,
+  Lock,
+  AlertTriangle,
+  RotateCcw,
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
@@ -41,6 +44,10 @@ type UserStatus = AdminStaffUserStatus;
 type StaffRole = AdminPermissionRole;
 type PermissionRow = AdminPermissionRow;
 
+type ExtendedStaffUser = AdminStaffUser & { permissions?: string[] };
+type InviteWithPermissions = AdminStaffUserInviteWrite & { permissions: string[] };
+type WriteWithPermissions = AdminStaffUserWrite & { permissions: string[] };
+
 const STAFF_ROLES: AdminStaffUserRole[] = [
   'Administrator',
   'Manager',
@@ -51,6 +58,147 @@ const STAFF_ROLES: AdminStaffUserRole[] = [
 ];
 
 const ALL_ROLES_INCLUDING_CUSTOMER: StaffRole[] = [...STAFF_ROLES, 'Customer'];
+
+interface NavPage {
+  key: string;
+  label: string;
+  locked?: boolean;
+  warning?: boolean;
+}
+
+interface NavSection {
+  section: string;
+  pages: NavPage[];
+}
+
+interface PagePreset {
+  name: string;
+  keys: string[];
+}
+
+const NAV_SECTIONS: NavSection[] = [
+  {
+    section: 'Main',
+    pages: [
+      { key: 'overview', label: 'Overview' },
+      { key: 'analytics', label: 'Analytics' },
+      { key: 'reports', label: 'Reports' },
+    ],
+  },
+  {
+    section: 'Catalog',
+    pages: [
+      { key: 'products', label: 'Products' },
+      { key: 'categories', label: 'Categories' },
+      { key: 'brands', label: 'Brands' },
+      { key: 'inventory', label: 'Inventory' },
+      { key: 'suppliers', label: 'Suppliers' },
+      { key: 'discounts', label: 'Discounts', warning: true },
+      { key: 'reviews', label: 'Reviews' },
+    ],
+  },
+  {
+    section: 'Sales',
+    pages: [
+      { key: 'orders', label: 'Orders' },
+      { key: 'pos', label: 'POS' },
+      { key: 'transactions', label: 'Transactions', warning: true },
+      { key: 'payments', label: 'Payments', warning: true },
+      { key: 'shipping', label: 'Shipping' },
+      { key: 'returns-refunds', label: 'Returns & Refunds', warning: true },
+    ],
+  },
+  {
+    section: 'Customers',
+    pages: [
+      { key: 'customers', label: 'Customers' },
+      { key: 'users', label: 'Users', locked: true },
+      { key: 'newsletter', label: 'Newsletter' },
+    ],
+  },
+  {
+    section: 'Marketing',
+    pages: [
+      { key: 'campaigns', label: 'Campaigns' },
+      { key: 'social', label: 'Social' },
+      { key: 'tiktok', label: 'TikTok Business' },
+      { key: 'whatsapp', label: 'WhatsApp' },
+      { key: 'banner', label: 'Banner' },
+      { key: 'posters', label: 'Posters' },
+    ],
+  },
+  {
+    section: 'System',
+    pages: [{ key: 'settings', label: 'Settings', locked: true }],
+  },
+];
+
+const ALL_PAGES: NavPage[] = NAV_SECTIONS.flatMap((s) => s.pages);
+const ALL_PAGE_KEYS = ALL_PAGES.map((p) => p.key);
+const LOCKED_PAGE_KEYS = new Set(ALL_PAGES.filter((p) => p.locked).map((p) => p.key));
+const WARNING_PAGE_KEYS = new Set(ALL_PAGES.filter((p) => p.warning).map((p) => p.key));
+
+const PAGE_PRESETS: PagePreset[] = [
+  {
+    name: 'Store Manager',
+    keys: [
+      'overview',
+      'analytics',
+      'reports',
+      'products',
+      'categories',
+      'brands',
+      'inventory',
+      'suppliers',
+      'discounts',
+      'reviews',
+      'orders',
+      'pos',
+      'shipping',
+      'returns-refunds',
+    ],
+  },
+  {
+    name: 'Catalog Manager',
+    keys: [
+      'overview',
+      'products',
+      'categories',
+      'brands',
+      'inventory',
+      'suppliers',
+      'discounts',
+      'reviews',
+    ],
+  },
+  {
+    name: 'Order Manager',
+    keys: ['overview', 'orders', 'pos', 'transactions', 'payments', 'shipping', 'returns-refunds'],
+  },
+  {
+    name: 'Finance',
+    keys: ['overview', 'analytics', 'reports', 'transactions', 'payments', 'returns-refunds', 'orders'],
+  },
+  {
+    name: 'Customer Support',
+    keys: ['overview', 'orders', 'customers', 'reviews', 'newsletter', 'whatsapp', 'returns-refunds'],
+  },
+  {
+    name: 'Marketing',
+    keys: [
+      'overview',
+      'analytics',
+      'campaigns',
+      'social',
+      'tiktok',
+      'whatsapp',
+      'banner',
+      'posters',
+      'discounts',
+      'reviews',
+    ],
+  },
+];
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Crown,
@@ -73,7 +221,8 @@ interface UserRow {
   status: UserStatus;
   lastLogin: string;
   department: string;
-  raw: AdminStaffUser;
+  permissions: string[];
+  raw: ExtendedStaffUser;
 }
 
 interface RoleCard {
@@ -107,17 +256,12 @@ function humaniseLastLogin(iso: string | null): string {
 function initialsOf(name: string, fallback = ''): string {
   const source = (name || fallback).trim();
   if (!source) return '??';
-
   const parts = source.split(/\s+/).filter(Boolean);
-
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function toUserRow(u: AdminStaffUser): UserRow {
+function toUserRow(u: ExtendedStaffUser): UserRow {
   return {
     id: u.id,
     name: u.name,
@@ -126,6 +270,7 @@ function toUserRow(u: AdminStaffUser): UserRow {
     status: u.status,
     lastLogin: humaniseLastLogin(u.last_login_at),
     department: u.department,
+    permissions: Array.isArray(u.permissions) ? u.permissions : [],
     raw: u,
   };
 }
@@ -141,6 +286,162 @@ function toRoleCard(r: AdminStaffRole, userCount: number): RoleCard {
     scope: r.scope,
     isCustomer: r.is_customer,
   };
+}
+
+function pagesOfLabel(count: number): string {
+  if (count === 0) return 'No page access';
+  if (count === ALL_PAGE_KEYS.length) return 'All pages';
+  return `${count} page${count === 1 ? '' : 's'}`;
+}
+
+function PageSelector({
+  value,
+  onChange,
+  preset,
+  onPresetChange,
+}: {
+  value: string[];
+  onChange: (keys: string[]) => void;
+  preset: string;
+  onPresetChange: (name: string) => void;
+}) {
+  const toggle = (key: string) => {
+    if (LOCKED_PAGE_KEYS.has(key)) return;
+    onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
+  };
+
+  const applyPreset = (name: string) => {
+    onPresetChange(name);
+    if (name === 'Custom') return;
+    const found = PAGE_PRESETS.find((p) => p.name === name);
+    if (!found) return;
+    onChange(found.keys.filter((k) => !LOCKED_PAGE_KEYS.has(k)));
+  };
+
+  const selectAll = () => {
+    onPresetChange('Custom');
+    onChange(ALL_PAGE_KEYS.filter((k) => !LOCKED_PAGE_KEYS.has(k)));
+  };
+
+  const clearAll = () => {
+    onPresetChange('Custom');
+    onChange([]);
+  };
+
+  const selectedCount = value.filter((k) => !LOCKED_PAGE_KEYS.has(k)).length;
+
+  return (
+    <div className="rounded border border-slate-200 bg-slate-50/50">
+      <div className="px-2 py-2 border-b border-slate-200 bg-white rounded-t flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          <Key className="w-3.5 h-3.5 text-blue-950 shrink-0" />
+          <p className="text-[13px] font-semibold text-slate-800 truncate">Page access</p>
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto -mx-1 px-1">
+          <select
+            value={preset}
+            onChange={(e) => applyPreset(e.target.value)}
+            className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
+          >
+            <option value="Custom">Custom selection</option>
+            {PAGE_PRESETS.map((p) => (
+              <option key={p.name} value={p.name}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={selectAll}
+            className="px-2 py-1.5 rounded bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-[13px] font-medium whitespace-nowrap"
+          >
+            Select all
+          </button>
+          <button
+            type="button"
+            onClick={clearAll}
+            className="px-2 py-1.5 rounded bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-[13px] font-medium whitespace-nowrap inline-flex items-center gap-1"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div className="p-2 space-y-2 max-h-[340px] overflow-y-auto">
+        {NAV_SECTIONS.map((section) => {
+          const sectionEnabled = section.pages.filter(
+            (p) => !LOCKED_PAGE_KEYS.has(p.key) && value.includes(p.key),
+          ).length;
+          const sectionSelectable = section.pages.filter((p) => !LOCKED_PAGE_KEYS.has(p.key)).length;
+          return (
+            <div key={section.section} className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[13px] font-semibold text-slate-600 uppercase tracking-wide">
+                  {section.section}
+                </p>
+                <span className="text-[13px] text-slate-400">
+                  {sectionEnabled}/{sectionSelectable}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {section.pages.map((page) => {
+                  const isLocked = LOCKED_PAGE_KEYS.has(page.key);
+                  const isWarning = WARNING_PAGE_KEYS.has(page.key);
+                  const isChecked = isLocked ? true : value.includes(page.key);
+                  return (
+                    <button
+                      key={page.key}
+                      type="button"
+                      onClick={() => toggle(page.key)}
+                      disabled={isLocked}
+                      title={
+                        isLocked
+                          ? 'Superadmin only — cannot be granted'
+                          : isWarning
+                            ? 'Sensitive — grants access to money or high-risk data'
+                            : undefined
+                      }
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[13px] transition whitespace-nowrap ${isLocked
+                          ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
+                          : isChecked
+                            ? 'bg-blue-950 text-white border-blue-950 hover:bg-blue-900 active:bg-blue-950'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 active:bg-slate-100'
+                        }`}
+                    >
+                      {isLocked ? (
+                        <Lock className="w-3 h-3 shrink-0" />
+                      ) : isChecked ? (
+                        <Check className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <span className="w-3 h-3 rounded-sm border border-slate-300 inline-block shrink-0" />
+                      )}
+                      <span className="truncate">{page.label}</span>
+                      {isWarning && !isLocked && (
+                        <AlertTriangle
+                          className={`w-3 h-3 shrink-0 ${isChecked ? 'text-amber-300' : 'text-amber-500'}`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="px-2 py-1.5 border-t border-slate-200 bg-white rounded-b flex items-center justify-between gap-2 text-[13px]">
+        <span className="text-slate-500">
+          {selectedCount} of {ALL_PAGE_KEYS.length - LOCKED_PAGE_KEYS.size} pages selected
+        </span>
+        <span className="text-slate-400 inline-flex items-center gap-1">
+          <Lock className="w-3 h-3" />
+          {LOCKED_PAGE_KEYS.size} locked to superadmin
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export default function UsersAndRolesPage() {
@@ -172,6 +473,11 @@ export default function UsersAndRolesPage() {
   const [inviteMessage, setInviteMessage] = useState(
     'Hey! Join our merchant dashboard to manage store operations and M-Pesa payments.',
   );
+  const [invitePermissions, setInvitePermissions] = useState<string[]>(['overview']);
+  const [invitePreset, setInvitePreset] = useState<string>('Custom');
+
+  const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  const [editPreset, setEditPreset] = useState<string>('Custom');
 
   const [saving, setSaving] = useState(false);
 
@@ -195,7 +501,6 @@ export default function UsersAndRolesPage() {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKey);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [anyModalOpen]);
 
   const closeAll = () => {
@@ -214,7 +519,7 @@ export default function UsersAndRolesPage() {
     (async () => {
       try {
         const [u, r, p] = await Promise.all([
-          adminApi.users.list({}).then((raw) => raw.map(toUserRow)),
+          adminApi.users.list({}).then((raw) => raw.map((x) => toUserRow(x as ExtendedStaffUser))),
           adminApi.users.roles.list().then((raw) => raw.map((rc) => toRoleCard(rc, 0))),
           adminApi.users.permissions.get(),
         ]);
@@ -230,7 +535,6 @@ export default function UsersAndRolesPage() {
         setRoles(r.map((rc) => ({ ...rc, userCount: counts[rc.name] ?? 0 })));
 
         setPermissions(p);
-
         setInitialLoaded(true);
       } catch (err) {
         if (!cancelled) {
@@ -258,8 +562,9 @@ export default function UsersAndRolesPage() {
 
         const raw = await adminApi.users.list(filters, ac.signal);
         if (ac.signal.aborted) return;
-        setUsers(raw.map(toUserRow));
+        setUsers(raw.map((x) => toUserRow(x as ExtendedStaffUser)));
       } catch {
+        /* noop */
       }
     }, 250);
 
@@ -287,10 +592,7 @@ export default function UsersAndRolesPage() {
   );
 
   const assignableRoles = useMemo(
-    () =>
-      STAFF_ROLES.filter(
-        (r) => r !== 'Administrator' || !administratorExists,
-      ),
+    () => STAFF_ROLES.filter((r) => r !== 'Administrator' || !administratorExists),
     [administratorExists],
   );
 
@@ -299,30 +601,46 @@ export default function UsersAndRolesPage() {
     if (roleFilter) filters.role = roleFilter;
     if (searchQuery.trim()) filters.q = searchQuery.trim();
     const raw = await adminApi.users.list(filters);
-    return raw.map(toUserRow);
+    return raw.map((x) => toUserRow(x as ExtendedStaffUser));
   }, [roleFilter, searchQuery]);
+
+  const resetInviteForm = () => {
+    setInviteName('');
+    setInviteEmail('');
+    setInviteRole('Sales Staff');
+    setInviteDepartment('Sales');
+    setInviteMessage(
+      'Hey! Join our merchant dashboard to manage store operations and M-Pesa payments.',
+    );
+    setInvitePermissions(['overview']);
+    setInvitePreset('Custom');
+  };
 
   const sendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (invitePermissions.length === 0) {
+      toast('Select at least one page for this staff member');
+      return;
+    }
     setSaving(true);
     try {
-      const payload: AdminStaffUserInviteWrite = {
+      const payload: InviteWithPermissions = {
         name: inviteName,
         email: inviteEmail,
         role: inviteRole,
         department: inviteDepartment,
         message: inviteMessage,
+        permissions: invitePermissions,
       };
 
       await adminApi.users.invites.create(payload);
 
       setInviteOpen(false);
-      setInviteEmail('');
-      setInviteName('');
       toast(`Invitation sent to ${inviteEmail}`);
 
       const refreshed = await refreshUsers();
       setUsers(refreshed);
+      resetInviteForm();
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to send invite');
     } finally {
@@ -332,25 +650,30 @@ export default function UsersAndRolesPage() {
 
   const openEdit = (user: UserRow) => {
     setSelectedUser(user);
+    setEditPermissions(user.permissions);
+    setEditPreset('Custom');
     setEditOpen(true);
   };
 
   const saveUserEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUser) return;
+    if (editPermissions.length === 0) {
+      toast('Select at least one page for this staff member');
+      return;
+    }
     setSaving(true);
     try {
-      const payload: AdminStaffUserWrite = {
+      const payload: WriteWithPermissions = {
         name: selectedUser.name,
         role: selectedUser.role,
         status: selectedUser.status,
         department: selectedUser.department,
+        permissions: editPermissions,
       };
       const updated = await adminApi.users.update(selectedUser.id, payload);
-      const updatedRow = toUserRow(updated);
-      setUsers((prev) =>
-        prev.map((u) => (u.id === updatedRow.id ? updatedRow : u)),
-      );
+      const updatedRow = toUserRow(updated as ExtendedStaffUser);
+      setUsers((prev) => prev.map((u) => (u.id === updatedRow.id ? updatedRow : u)));
       setEditOpen(false);
       toast(`Updated ${updatedRow.name}`);
     } catch (err) {
@@ -363,9 +686,7 @@ export default function UsersAndRolesPage() {
   const toggleSuspend = async (user: UserRow) => {
     try {
       const { status } = await adminApi.users.toggleSuspend(user.id);
-      setUsers((prev) =>
-        prev.map((u) => (u.id === user.id ? { ...u, status } : u)),
-      );
+      setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, status } : u)));
       toast(`${user.name} marked ${status.toLowerCase()}`);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to toggle status');
@@ -395,9 +716,7 @@ export default function UsersAndRolesPage() {
     }
     setPermissions((prev) =>
       prev.map((row, i) =>
-        i === moduleIdx
-          ? { ...row, roles: { ...row.roles, [role]: !row.roles[role] } }
-          : row,
+        i === moduleIdx ? { ...row, roles: { ...row.roles, [role]: !row.roles[role] } } : row,
       ),
     );
   };
@@ -455,11 +774,9 @@ export default function UsersAndRolesPage() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-[1700px] mx-auto px-3 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-[15px] font-semibold text-slate-900 truncate">
-              Users & Roles
-            </h1>
+            <h1 className="text-[15px] font-semibold text-slate-900 truncate">Users & Roles</h1>
             <p className="text-[13px] text-slate-500 mt-0.5 break-words">
-              Staff accounts and store-operation permissions
+              Staff accounts and page-level access control
             </p>
           </div>
           <button
@@ -475,7 +792,12 @@ export default function UsersAndRolesPage() {
           {[
             { id: 'users' as const, label: 'Staff users', icon: UsersIcon, count: users.length },
             { id: 'roles' as const, label: 'Roles', icon: Shield, count: roles.length },
-            { id: 'permissions' as const, label: 'Permission matrix', icon: Key, count: permissions.length },
+            {
+              id: 'permissions' as const,
+              label: 'Permission matrix',
+              icon: Key,
+              count: permissions.length,
+            },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -484,11 +806,13 @@ export default function UsersAndRolesPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2.5 sm:py-2 rounded text-[13px] font-medium border-b-2 transition whitespace-nowrap ${isActive
-                  ? 'border-blue-950 text-blue-950'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 active:bg-slate-100'
+                    ? 'border-blue-950 text-blue-950'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50 active:bg-slate-100'
                   }`}
               >
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-blue-950' : 'text-slate-400'}`} />
+                <Icon
+                  className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-blue-950' : 'text-slate-400'}`}
+                />
                 {tab.label}
                 <span
                   className={`px-1.5 py-0.5 rounded text-[13px] ${isActive ? 'bg-blue-950 text-white' : 'bg-slate-100 text-slate-600'
@@ -503,7 +827,6 @@ export default function UsersAndRolesPage() {
       </header>
 
       <main className="max-w-[1700px] mx-auto px-0.5 py-2 space-y-2">
-
         {loadError && (
           <div className="bg-red-50 border border-red-200 rounded p-3 sm:p-2 text-[13px] text-red-700 break-words">
             {loadError}
@@ -534,8 +857,8 @@ export default function UsersAndRolesPage() {
                 <button
                   onClick={() => setRoleFilter(null)}
                   className={`px-2.5 py-1.5 rounded text-[13px] font-medium transition whitespace-nowrap shrink-0 ${roleFilter === null
-                    ? 'bg-blue-950 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:bg-slate-300'
+                      ? 'bg-blue-950 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:bg-slate-300'
                     }`}
                 >
                   All roles
@@ -545,8 +868,8 @@ export default function UsersAndRolesPage() {
                     key={r}
                     onClick={() => setRoleFilter(r)}
                     className={`px-2.5 py-1.5 rounded text-[13px] font-medium transition whitespace-nowrap shrink-0 ${roleFilter === r
-                      ? 'bg-blue-950 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:bg-slate-300'
+                        ? 'bg-blue-950 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:bg-slate-300'
                       }`}
                   >
                     {r}
@@ -558,17 +881,16 @@ export default function UsersAndRolesPage() {
             <div className="bg-white border border-slate-200 rounded overflow-hidden">
               <div className="px-3 sm:px-2 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
                 <p className="text-[13px] font-medium text-slate-700 truncate">Staff accounts</p>
-                <p className="text-[13px] text-slate-500 shrink-0">
-                  {totalUsersInFilter} staff
-                </p>
+                <p className="text-[13px] text-slate-500 shrink-0">{totalUsersInFilter} staff</p>
               </div>
               <div className="overflow-x-auto -mx-0">
-                <table className="w-full text-left border-collapse text-[13px] min-w-[720px]">
+                <table className="w-full text-left border-collapse text-[13px] min-w-[820px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                       <th className="py-2 px-2 font-medium">User</th>
                       <th className="py-2 px-2 font-medium">Department</th>
                       <th className="py-2 px-2 font-medium">Role</th>
+                      <th className="py-2 px-2 font-medium">Page access</th>
                       <th className="py-2 px-2 font-medium">Status</th>
                       <th className="py-2 px-2 font-medium">Last login</th>
                       <th className="py-2 px-2 w-56"></th>
@@ -577,7 +899,7 @@ export default function UsersAndRolesPage() {
                   <tbody className="divide-y divide-slate-100">
                     {users.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-12 text-center text-slate-400 text-[13px]">
+                        <td colSpan={7} className="py-12 text-center text-slate-400 text-[13px]">
                           No staff users match your filters.
                         </td>
                       </tr>
@@ -590,12 +912,18 @@ export default function UsersAndRolesPage() {
                                 {initialsOf(usr.name, usr.email)}
                               </div>
                               <div className="min-w-0">
-                                <p className="font-medium text-slate-900 truncate max-w-[180px]">{usr.name}</p>
-                                <p className="text-[13px] text-slate-400 truncate max-w-[180px]">{usr.email}</p>
+                                <p className="font-medium text-slate-900 truncate max-w-[180px]">
+                                  {usr.name}
+                                </p>
+                                <p className="text-[13px] text-slate-400 truncate max-w-[180px]">
+                                  {usr.email}
+                                </p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-2 px-2 text-slate-600 whitespace-nowrap">{usr.department}</td>
+                          <td className="py-2 px-2 text-slate-600 whitespace-nowrap">
+                            {usr.department}
+                          </td>
                           <td className="py-2 px-2">
                             <span
                               className={`inline-block px-2 py-0.5 rounded font-medium border whitespace-nowrap ${roleBadgeColor(
@@ -606,6 +934,12 @@ export default function UsersAndRolesPage() {
                             </span>
                           </td>
                           <td className="py-2 px-2">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 bg-white text-slate-700 whitespace-nowrap">
+                              <Key className="w-3 h-3 text-slate-400" />
+                              {pagesOfLabel(usr.permissions.length)}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2">
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium border whitespace-nowrap ${statusBadge(
                                 usr.status,
@@ -613,16 +947,18 @@ export default function UsersAndRolesPage() {
                             >
                               <span
                                 className={`w-1.5 h-1.5 rounded-full ${usr.status === 'Active'
-                                  ? 'bg-emerald-500'
-                                  : usr.status === 'Invited'
-                                    ? 'bg-blue-500'
-                                    : 'bg-red-500'
+                                    ? 'bg-emerald-500'
+                                    : usr.status === 'Invited'
+                                      ? 'bg-blue-500'
+                                      : 'bg-red-500'
                                   }`}
                               />
                               {usr.status}
                             </span>
                           </td>
-                          <td className="py-2 px-2 text-slate-500 whitespace-nowrap">{usr.lastLogin}</td>
+                          <td className="py-2 px-2 text-slate-500 whitespace-nowrap">
+                            {usr.lastLogin}
+                          </td>
                           <td className="py-2 px-2">
                             <div className="flex items-center justify-end gap-1">
                               <button
@@ -634,8 +970,8 @@ export default function UsersAndRolesPage() {
                               <button
                                 onClick={() => toggleSuspend(usr)}
                                 className={`px-2.5 py-2 rounded font-medium text-[13px] border transition whitespace-nowrap ${usr.status === 'Suspended'
-                                  ? 'bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50 active:bg-emerald-100'
-                                  : 'bg-white border-amber-200 text-amber-700 hover:bg-amber-50 active:bg-amber-100'
+                                    ? 'bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50 active:bg-emerald-100'
+                                    : 'bg-white border-amber-200 text-amber-700 hover:bg-amber-50 active:bg-amber-100'
                                   }`}
                               >
                                 {usr.status === 'Suspended' ? 'Activate' : 'Suspend'}
@@ -751,10 +1087,7 @@ export default function UsersAndRolesPage() {
                         Module
                       </th>
                       {ALL_ROLES_INCLUDING_CUSTOMER.map((r) => (
-                        <th
-                          key={r}
-                          className="py-2 px-2 font-medium text-center whitespace-nowrap"
-                        >
+                        <th key={r} className="py-2 px-2 font-medium text-center whitespace-nowrap">
                           <span className="inline-flex items-center gap-1">
                             {r === 'Administrator' && <Crown className="w-3 h-3 text-red-600" />}
                             {r === 'Customer' && <UserCircle className="w-3 h-3 text-slate-500" />}
@@ -776,9 +1109,7 @@ export default function UsersAndRolesPage() {
                           </td>
                         </tr>
                         {rows.map((row) => {
-                          const moduleIdx = permissions.findIndex(
-                            (p) => p.module === row.module,
-                          );
+                          const moduleIdx = permissions.findIndex((p) => p.module === row.module);
                           return (
                             <tr key={row.module} className="hover:bg-slate-50">
                               <td className="py-2 px-2 font-medium text-slate-800 sticky left-0 bg-white z-10">
@@ -793,8 +1124,8 @@ export default function UsersAndRolesPage() {
                                       onClick={() => togglePermission(moduleIdx, role)}
                                       disabled={isAdmin}
                                       className={`w-8 h-8 sm:w-7 sm:h-7 rounded inline-flex items-center justify-center border transition ${enabled
-                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 active:bg-emerald-200'
-                                        : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100 active:bg-slate-200'
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 active:bg-emerald-200'
+                                          : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100 active:bg-slate-200'
                                         } ${isAdmin ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'}`}
                                       title={
                                         isAdmin
@@ -851,27 +1182,38 @@ export default function UsersAndRolesPage() {
         <Modal
           onClose={closeAll}
           title="Invite staff member"
-          subtitle="Send an email invitation to access the dashboard"
+          subtitle="Assign page access, then send the invite email"
+          maxWidth="max-w-2xl"
         >
           <form onSubmit={sendInvite} className="space-y-2 text-[13px]">
-            <Field
-              label="Full name"
-              value={inviteName}
-              onChange={setInviteName}
-              placeholder="e.g. David Kamau"
-              required
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <Field
+                label="Full name"
+                value={inviteName}
+                onChange={setInviteName}
+                placeholder="e.g. David Kamau"
+                required
+              />
+              <Field
+                label="Work email"
+                type="email"
+                value={inviteEmail}
+                onChange={setInviteEmail}
+                placeholder="david@sokoflow.co.ke"
+                required
+              />
+            </div>
+
+            <PageSelector
+              value={invitePermissions}
+              onChange={setInvitePermissions}
+              preset={invitePreset}
+              onPresetChange={setInvitePreset}
             />
-            <Field
-              label="Work email"
-              type="email"
-              value={inviteEmail}
-              onChange={setInviteEmail}
-              placeholder="david@sokoflow.co.ke"
-              required
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="min-w-0">
-                <label className="block font-medium text-slate-700 mb-1">Assigned role</label>
+                <label className="block font-medium text-slate-700 mb-1">Assigned role (label)</label>
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as AdminStaffUserRole)}
@@ -891,10 +1233,11 @@ export default function UsersAndRolesPage() {
                 placeholder="e.g. Sales"
               />
             </div>
+
             <div>
               <label className="block font-medium text-slate-700 mb-1">Personal message</label>
               <textarea
-                rows={3}
+                rows={2}
                 value={inviteMessage}
                 onChange={(e) => setInviteMessage(e.target.value)}
                 className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] resize-none focus:outline-none focus:ring-1 focus:ring-blue-950"
@@ -903,8 +1246,9 @@ export default function UsersAndRolesPage() {
 
             <div className="bg-blue-50 border border-blue-200 rounded p-2">
               <p className="text-blue-800 text-[13px] break-words">
-                Staff will be able to access only the modules granted to their role
-                in the permission matrix.
+                The staff member will receive an email link to set their password. Once registered,
+                they will land directly on their first assigned page and only see the pages you
+                selected.
               </p>
             </div>
 
@@ -933,27 +1277,38 @@ export default function UsersAndRolesPage() {
         <Modal
           onClose={closeAll}
           title="Edit staff account"
-          subtitle="Modify role, department, or status"
+          subtitle="Update profile, status, or page access"
+          maxWidth="max-w-2xl"
         >
           <form onSubmit={saveUserEdit} className="space-y-2 text-[13px]">
-            <Field
-              label="Full name"
-              value={selectedUser.name}
-              onChange={(v) => setSelectedUser({ ...selectedUser, name: v })}
-              required
-            />
-            <div>
-              <label className="block font-medium text-slate-700 mb-1">Email address</label>
-              <input
-                type="email"
-                disabled
-                value={selectedUser.email}
-                className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2.5 sm:py-2 text-[13px] text-slate-500 cursor-not-allowed break-all"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <Field
+                label="Full name"
+                value={selectedUser.name}
+                onChange={(v) => setSelectedUser({ ...selectedUser, name: v })}
+                required
               />
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">Email address</label>
+                <input
+                  type="email"
+                  disabled
+                  value={selectedUser.email}
+                  className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-2.5 sm:py-2 text-[13px] text-slate-500 cursor-not-allowed break-all"
+                />
+              </div>
             </div>
+
+            <PageSelector
+              value={editPermissions}
+              onChange={setEditPermissions}
+              preset={editPreset}
+              onPresetChange={setEditPreset}
+            />
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="min-w-0">
-                <label className="block font-medium text-slate-700 mb-1">Assigned role</label>
+                <label className="block font-medium text-slate-700 mb-1">Assigned role (label)</label>
                 <select
                   value={selectedUser.role}
                   onChange={(e) =>
@@ -982,6 +1337,7 @@ export default function UsersAndRolesPage() {
                 onChange={(v) => setSelectedUser({ ...selectedUser, department: v })}
               />
             </div>
+
             <div>
               <label className="block font-medium text-slate-700 mb-1">Account status</label>
               <select
@@ -999,6 +1355,7 @@ export default function UsersAndRolesPage() {
                 <option value="Suspended">Suspended</option>
               </select>
             </div>
+
             <button
               type="button"
               onClick={resetPassword}
@@ -1036,12 +1393,9 @@ export default function UsersAndRolesPage() {
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-[15px] font-semibold text-slate-900">
-                Remove staff account?
-              </h3>
+              <h3 className="text-[15px] font-semibold text-slate-900">Remove staff account?</h3>
               <p className="text-slate-500 mt-1 break-words">
-                Remove{' '}
-                <span className="font-medium text-slate-800">{userToDelete.name}</span>?
+                Remove <span className="font-medium text-slate-800">{userToDelete.name}</span>?
                 Active orders and logs will be reassigned to the primary administrator.
               </p>
             </div>
@@ -1093,13 +1447,9 @@ function Modal({
         {title && (
           <div className="flex items-start justify-between gap-2 px-3 sm:px-2 py-3 sm:py-2 border-b border-slate-200 shrink-0">
             <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold text-slate-900 truncate">
-                {title}
-              </h3>
+              <h3 className="text-[15px] font-semibold text-slate-900 truncate">{title}</h3>
               {subtitle && (
-                <p className="text-[13px] text-slate-500 mt-0.5 break-words">
-                  {subtitle}
-                </p>
+                <p className="text-[13px] text-slate-500 mt-0.5 break-words">{subtitle}</p>
               )}
             </div>
             <button

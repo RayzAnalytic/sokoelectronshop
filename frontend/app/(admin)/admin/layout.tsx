@@ -1,11 +1,17 @@
 'use client';
 
-import React, { useCallback, useState } from "react";
-import AdminSidebar from "@/components/admin/AdminSidebar";
+import React, { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import AdminSidebar, { PAGE_KEY_BY_HREF } from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
 import { AdminShellProvider } from "@/components/admin/AdminShellContext";
 import { SettingsSnapshotProvider } from "@/components/admin/_settings-context";
 import AIAutomationCopilot from "@/components/admin/aiautomation";
+import { adminApi } from "@/lib/admin-api";
+
+const SORTED_ROUTES = Object.entries(PAGE_KEY_BY_HREF).sort(
+  (a, b) => b[0].length - a[0].length,
+);
 
 export default function AdminLayout({
   children,
@@ -14,6 +20,33 @@ export default function AdminLayout({
 }) {
   const [aiOpen, setAiOpen] = useState(false);
   const handleOpenChange = useCallback((next: boolean) => setAiOpen(next), []);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!pathname) return;
+    const ac = new AbortController();
+    adminApi.users
+      .myPermissions(ac.signal)
+      .then((res) => {
+        if (ac.signal.aborted) return;
+        if (res.is_administrator || res.role === "Administrator") return;
+        const allowed = res.permissions ?? res.pages ?? [];
+        if (!Array.isArray(allowed) || allowed.length === 0) return;
+
+        const match = SORTED_ROUTES.find(([href]) =>
+          href === "/admin"
+            ? pathname === "/admin"
+            : pathname === href || pathname.startsWith(href + "/"),
+        );
+        if (match && !allowed.includes(match[1])) {
+          router.replace(res.dashboard_url || "/admin");
+        }
+      })
+      .catch(() => {
+      });
+    return () => ac.abort();
+  }, [pathname, router]);
 
   return (
     <SettingsSnapshotProvider>

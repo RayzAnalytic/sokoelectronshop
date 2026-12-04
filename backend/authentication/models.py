@@ -203,10 +203,7 @@ class EmailVerificationCode(models.Model):
 
         cls.objects.filter(user=user, used_at__isnull=True).update(used_at=now)
 
-        if settings.AUTH_DEV_FIXED_OTP:
-            plaintext = settings.AUTH_DEV_FIXED_OTP
-        else:
-            plaintext = f"{secrets.randbelow(10 ** cls.CODE_LENGTH):0{cls.CODE_LENGTH}d}"
+        plaintext = f"{secrets.randbelow(10 ** cls.CODE_LENGTH):0{cls.CODE_LENGTH}d}"
 
         row = cls.objects.create(
             user=user,

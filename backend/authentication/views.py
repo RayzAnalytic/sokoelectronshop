@@ -477,12 +477,12 @@ class ForgotPasswordView(APIView):
                 requested_ip=self._client_ip(request),
             )
 
-            if _is_admin_role(user):
-                path = "/admin/reset-password"
-                subject = f"Reset your admin password — {settings.SHOP_NAME}"
-            else:
-                path = "/auth/reset-password"
-                subject = f"Reset your password — {settings.SHOP_NAME}"
+            path = "/auth/reset-password"
+            subject = (
+                f"Reset your admin password — {settings.SHOP_NAME}"
+                if _is_admin_role(user)
+                else f"Reset your password — {settings.SHOP_NAME}"
+            )
 
             url = f"{settings.FRONTEND_URL}{path}?token={reset.token}"
 
@@ -725,6 +725,7 @@ class StaffInviteVerifyView(APIView):
             "name": invite.name,
             "role": invite.role,
             "department": invite.department,
+            "permissions": list(getattr(invite, "permissions", None) or []),
             "invited_by": (
                 _display_name(invite.invited_by)
                 if invite.invited_by else None
@@ -805,12 +806,13 @@ class StaffInviteAcceptView(APIView):
                 email_verified_at=timezone.now(),
             )
 
-            StaffProfile.objects.create(
+            profile = StaffProfile.objects.create(
                 user=user,
                 name=invite.name,
                 role=invite.role,
                 status=UserStatus.ACTIVE,
                 department=invite.department,
+                permissions=list(getattr(invite, "permissions", None) or ["overview"]),
             )
 
             invite.mark_accepted(user)
@@ -822,7 +824,7 @@ class StaffInviteAcceptView(APIView):
         )
         request.session["device_mode"] = "admin"
 
-        redirect_to = ROLE_DASHBOARD_MAP.get(invite.role, "/admin")
+        redirect_to = profile.dashboard_url
 
         # ✅ FIX #11: Return JWT tokens for the admin dashboard SPA.
         return _auth_response(
@@ -877,6 +879,7 @@ class StaffInviteListCreateView(APIView):
         name = (request.data.get("name") or "").strip()
         department = (request.data.get("department") or "").strip()
         message = (request.data.get("message") or "").strip()
+        raw_perms = request.data.get("permissions") or ["overview"]
 
         if not email:
             return Response(
@@ -929,13 +932,14 @@ class StaffInviteListCreateView(APIView):
                 role=role,
                 department=department,
                 message=message,
+                permissions=list(raw_perms) if isinstance(raw_perms, list) else ["overview"],
                 invited_by=request.user,
                 expires_at=StaffInvite.default_expiry(),
             )
 
         from dashboard.users.tasks import send_invite_email
         transaction.on_commit(
-            lambda: send_invite_email.delay(str(invite.id))
+            lambda: send_invite_email(str(invite.id))
         )
 
         return Response(

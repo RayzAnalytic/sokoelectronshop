@@ -478,7 +478,10 @@ interface StaffInviteAcceptResponse {
 
 interface MyPermissionsResponse {
     modules: string[];
+    permissions?: string[];
+    pages?: string[];
     role: string;
+    is_administrator?: boolean;
     dashboard_url: string;
 }
 export type WhatsAppConnectionState =

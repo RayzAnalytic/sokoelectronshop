@@ -1,7 +1,29 @@
 from rest_framework.permissions import BasePermission
 
-from .constants import ROLE_ADMIN, ROLE_MANAGER
+from .constants import ALL_PAGE_KEYS, ROLE_ADMIN, ROLE_MANAGER
 from .models import ModulePermission, StaffProfile, UserStatus
+
+
+def _ensure_owner_profile(user) -> StaffProfile | None:
+    if not user or not user.is_authenticated:
+        return None
+    profile = StaffProfile.for_user(user)
+    if profile is not None:
+        return profile
+    if getattr(user, "is_superuser", False) or getattr(user, "role", None) == "OWNER":
+        full_name = f"{getattr(user, 'first_name', '')} {getattr(user, 'last_name', '')}".strip()
+        profile, _ = StaffProfile.objects.get_or_create(
+            user=user,
+            defaults={
+                "name": full_name or user.email or "Administrator",
+                "role": ROLE_ADMIN,
+                "status": UserStatus.ACTIVE,
+                "department": "Management",
+                "permissions": list(ALL_PAGE_KEYS),
+            },
+        )
+        return profile
+    return None
 
 
 def _get_staff_profile(request) -> StaffProfile | None:
@@ -13,7 +35,7 @@ def _get_staff_profile(request) -> StaffProfile | None:
         _, profile = cached
         return profile
 
-    profile = StaffProfile.for_user(request.user)
+    profile = _ensure_owner_profile(request.user)
     request._staff_profile_cache = (True, profile)
     return profile
 
@@ -58,7 +80,7 @@ class IsAdministrator(BasePermission):
         profile = _get_staff_profile(request)
         if not _is_active_staff(profile):
             return False
-        return profile.role == ROLE_ADMIN
+        return profile.role == ROLE_ADMIN or bool(getattr(request.user, "is_superuser", False))
 
 
 class IsAdminOrManager(BasePermission):
@@ -68,7 +90,10 @@ class IsAdminOrManager(BasePermission):
         profile = _get_staff_profile(request)
         if not _is_active_staff(profile):
             return False
-        return profile.role in (ROLE_ADMIN, ROLE_MANAGER)
+        return (
+            profile.role in (ROLE_ADMIN, ROLE_MANAGER)
+            or bool(getattr(request.user, "is_superuser", False))
+        )
 
 
 class HasModulePermission(BasePermission):

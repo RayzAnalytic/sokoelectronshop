@@ -1,0 +1,211 @@
+'use client';
+
+import React, { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { CheckCircle2, Loader2, ShieldAlert } from 'lucide-react';
+import { api, ApiError, type InviteVerifyResult } from '@/lib/api';
+
+const MIN_PASSWORD_LENGTH = 10;
+
+function AcceptInviteContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const token = (searchParams.get('token') || '').trim();
+
+  const [checking, setChecking] = useState(true);
+  const [invite, setInvite] = useState<InviteVerifyResult | null>(null);
+  const [invalidReason, setInvalidReason] = useState('');
+
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!token) {
+      setChecking(false);
+      setInvalidReason('Missing invitation token.');
+      return;
+    }
+
+    let cancelled = false;
+    api
+      .verifyInvite(token)
+      .then((res) => {
+        if (cancelled) return;
+        setInvite(res);
+        setChecking(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const msg =
+          err instanceof ApiError &&
+          typeof err.data === 'object' &&
+          err.data &&
+          'detail' in err.data
+            ? String((err.data as { detail: unknown }).detail)
+            : 'This invitation link is invalid or has expired.';
+        setInvalidReason(msg);
+        setChecking(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await api.acceptInvite({
+        token,
+        phone: phone.trim(),
+        password,
+        confirm_password: confirmPassword,
+      });
+      setDone(true);
+      router.replace(res.redirect_to || '/admin');
+    } catch (err) {
+      if (err instanceof ApiError && typeof err.data === 'object' && err.data && 'detail' in err.data) {
+        const d = (err.data as { detail: unknown }).detail;
+        setError(Array.isArray(d) ? d.join(' ') : String(d));
+      } else {
+        setError('Could not complete setup. Please try again.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (checking) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="bg-white border border-slate-200 rounded p-6 flex items-center gap-2 text-[13px] text-slate-600">
+          <Loader2 className="w-4 h-4 animate-spin text-blue-950" />
+          Verifying invitation…
+        </div>
+      </div>
+    );
+  }
+
+  if (invalidReason || !invite) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded p-6 text-center space-y-3">
+          <div className="w-10 h-10 rounded bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-5 h-5" />
+          </div>
+          <h1 className="text-[16px] font-semibold text-slate-900">Invitation unavailable</h1>
+          <p className="text-[13px] text-slate-500">{invalidReason}</p>
+          <Link
+            href="/auth/login"
+            className="inline-flex items-center justify-center bg-blue-950 hover:bg-blue-900 text-white font-medium px-4 py-2 rounded text-[13px]"
+          >
+            Go to sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="bg-white border border-slate-200 rounded p-6 flex items-center gap-2 text-[13px] text-emerald-700">
+          <CheckCircle2 className="w-4 h-4" />
+          Account activated — redirecting to your dashboard…
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded p-5 space-y-4 shadow-sm">
+        <div>
+          <h1 className="text-[16px] font-semibold text-slate-900">Accept staff invitation</h1>
+          <p className="text-[13px] text-slate-500 mt-1">
+            Invited as <span className="font-medium text-slate-800">{invite.role}</span> ({invite.email})
+          </p>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded px-3 py-2 text-[13px] text-red-700">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3 text-[13px]">
+          <label className="block">
+            <span className="block font-medium text-slate-700 mb-1">Phone number (optional)</span>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+254 712 345 678"
+              className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-950"
+            />
+          </label>
+
+          <label className="block">
+            <span className="block font-medium text-slate-700 mb-1">Set password</span>
+            <input
+              type="password"
+              required
+              minLength={MIN_PASSWORD_LENGTH}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 10 characters"
+              className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-950"
+            />
+          </label>
+
+          <label className="block">
+            <span className="block font-medium text-slate-700 mb-1">Confirm password</span>
+            <input
+              type="password"
+              required
+              minLength={MIN_PASSWORD_LENGTH}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter password"
+              className="w-full border border-slate-200 rounded px-3 py-2 focus:outline-none focus:ring-1 focus:ring-blue-950"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full bg-blue-950 hover:bg-blue-900 disabled:opacity-60 text-white font-medium py-2.5 rounded inline-flex items-center justify-center gap-1.5"
+          >
+            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            Activate account & sign in
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default function AcceptInvitePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <AcceptInviteContent />
+    </Suspense>
+  );
+}

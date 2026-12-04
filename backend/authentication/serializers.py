@@ -81,12 +81,6 @@ _VERIFY_EMAIL_HTML = """\
 
 
 def _send_verification_code_email(*, user, code: str, request=None) -> str | None:
-    if settings.AUTH_DEV_FIXED_OTP:
-        logger.info(
-            "[DEV] OTP for %s is %r (email skipped — AUTH_DEV_FIXED_OTP set)",
-            user.email, code,
-        )
-        return None
 
     ttl_minutes = 10
 

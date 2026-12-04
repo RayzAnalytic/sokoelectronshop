@@ -6,7 +6,10 @@ from django.db import models
 from django.utils import timezone
 
 from .constants import (
+    ALL_PAGE_KEYS,
+    LOCKED_PAGE_KEYS,
     MATRIX_ROLE_CHOICES,
+    PAGE_ROUTE_MAP,
     ROLE_CHOICES,
     ROLE_DASHBOARD_MAP,
 )
@@ -37,8 +40,9 @@ class StaffProfile(models.Model):
     status     = models.CharField(
         max_length=16, choices=UserStatus.choices, default=UserStatus.INVITED,
     )
-    department = models.CharField(max_length=64, blank=True)
-    avatar     = models.URLField(blank=True)
+    department  = models.CharField(max_length=64, blank=True)
+    avatar      = models.URLField(blank=True)
+    permissions = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = 'dashboard_staff_profiles'
@@ -54,8 +58,22 @@ class StaffProfile(models.Model):
     def is_administrator(self) -> bool:
         return self.role == 'Administrator'
 
+    def allowed_pages(self) -> list[str]:
+        if self.is_administrator or (self.user_id and getattr(self.user, 'is_superuser', False)):
+            return list(ALL_PAGE_KEYS)
+        cleaned = [
+            p for p in (self.permissions or [])
+            if p in PAGE_ROUTE_MAP and p not in LOCKED_PAGE_KEYS
+        ]
+        return list(dict.fromkeys(cleaned))
+
     @property
     def dashboard_url(self) -> str:
+        if self.is_administrator or (self.user_id and getattr(self.user, 'is_superuser', False)):
+            return '/admin'
+        for key in self.allowed_pages():
+            if key in PAGE_ROUTE_MAP:
+                return PAGE_ROUTE_MAP[key]
         return ROLE_DASHBOARD_MAP.get(self.role, '/admin')
 
     @classmethod
@@ -127,6 +145,7 @@ class StaffInvite(models.Model):
     role        = models.CharField(max_length=32, choices=ROLE_CHOICES)
     department  = models.CharField(max_length=64, blank=True)
     message     = models.TextField(blank=True)
+    permissions = models.JSONField(default=list, blank=True)
 
     status      = models.CharField(
         max_length=16,

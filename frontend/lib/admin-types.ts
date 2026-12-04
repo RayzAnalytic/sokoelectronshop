@@ -6517,6 +6517,7 @@ export interface AdminStaffUser {
     status: AdminStaffUserStatus;
     department: string;
     avatar: string;
+    permissions?: string[];
     last_login_at: string | null;
     date_joined: string;
     dashboard_url: string;
@@ -6528,6 +6529,7 @@ export interface AdminStaffUserWrite {
     status?: AdminStaffUserStatus;
     department?: string;
     avatar?: string;
+    permissions?: string[];
 }
 
 export interface AdminStaffFilters {
@@ -6557,7 +6559,10 @@ export interface AdminPermissionMatrixWrite {
 
 export interface AdminMyPermissions {
     modules: string[];
+    permissions?: string[];
+    pages?: string[];
     role: AdminStaffUserRole;
+    is_administrator?: boolean;
     dashboard_url: string;
 }
 
@@ -6567,6 +6572,7 @@ export interface AdminStaffUserInviteWrite {
     role: AdminStaffUserRole;
     department?: string;
     message?: string;
+    permissions?: string[];
 }
 
 export interface AdminStaffInvite {

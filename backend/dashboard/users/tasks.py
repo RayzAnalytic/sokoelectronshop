@@ -89,6 +89,8 @@ def send_invite_email(self, invite_id):
             to_email=invite.email,
         )
     except Exception as exc:
+        if getattr(self.request, "called_directly", True):
+            raise
         raise self.retry(exc=exc)
 
 
@@ -149,7 +151,7 @@ def send_password_reset_email(self, user_id):
     )
 
     is_staff = hasattr(user, "staff_profile")
-    path = "/admin/reset-password" if is_staff else "/auth/reset-password"
+    path = "/auth/reset-password"
     reset_url = f"{settings.FRONTEND_URL.rstrip('/')}{path}?token={reset.token}"
 
     subject = (
@@ -194,6 +196,8 @@ def send_password_reset_email(self, user_id):
             to_email=user.email,
         )
     except Exception as exc:
+        if getattr(self.request, "called_directly", True):
+            raise
         raise self.retry(exc=exc)
 
 

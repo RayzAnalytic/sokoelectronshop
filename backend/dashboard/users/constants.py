@@ -129,3 +129,35 @@ DEFAULT_GRANTS = {
         MODULES['MY_PROFILE'],
     ],
 }
+
+PAGE_ROUTE_MAP = {
+    'overview': '/admin',
+    'analytics': '/admin/analytics',
+    'reports': '/admin/reports',
+    'products': '/admin/products',
+    'categories': '/admin/categories',
+    'brands': '/admin/brands',
+    'inventory': '/admin/inventory',
+    'suppliers': '/admin/suppliers',
+    'discounts': '/admin/discounts',
+    'reviews': '/admin/reviews',
+    'orders': '/admin/orders',
+    'pos': '/admin/pos',
+    'transactions': '/admin/transactions',
+    'payments': '/admin/payments',
+    'shipping': '/admin/shipping',
+    'returns-refunds': '/admin/returnsrefunds',
+    'customers': '/admin/customers',
+    'users': '/admin/users',
+    'newsletter': '/admin/newsletter',
+    'campaigns': '/admin/campaigns',
+    'social': '/admin/social',
+    'tiktok': '/admin/tiktok',
+    'whatsapp': '/admin/whatsapp',
+    'banner': '/admin/banner',
+    'posters': '/admin/posters',
+    'settings': '/admin/settings',
+}
+
+LOCKED_PAGE_KEYS = {'users', 'settings'}
+ALL_PAGE_KEYS = list(PAGE_ROUTE_MAP.keys())
