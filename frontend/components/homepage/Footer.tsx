@@ -4,25 +4,40 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { categories } from '@/data/categories';
+import {
+    FaFacebookF,
+    FaInstagram,
+    FaTiktok,
+    FaYoutube,
+    FaWhatsapp,
+    FaPhoneAlt,
+    FaEnvelope,
+    FaMapMarkerAlt,
+    FaMobileAlt,
+    FaMoneyBillWave,
+} from 'react-icons/fa';
 
 export default function Footer() {
     const currentYear = new Date().getFullYear();
 
-    const categoriesLinks = categories.slice(0, 6).map((cat) => ({
+    const shopLinks = categories.slice(0, 6).map((cat) => ({
         name: cat.name,
         href: cat.href,
     }));
 
     const supportLinks = [
         { name: 'Help Center', href: '/support' },
+        { name: 'Contact Us', href: '/contact' },
         { name: 'Order Tracking', href: '/orders/track' },
         { name: 'Returns & Refunds', href: '/returns' },
+        { name: 'Warranty Info', href: '/warranty' },
         { name: 'Shipping Info', href: '/shipping' },
     ];
 
     const accountLinks = [
         { name: 'Sign In', href: '/login' },
         { name: 'Register', href: '/register' },
+        { name: 'My Profile', href: '/account/profile' },
         { name: 'Order History', href: '/account/orders' },
         { name: 'Wishlist', href: '/account/wishlist' },
     ];
@@ -34,24 +49,28 @@ export default function Footer() {
     ];
 
     const socialLinks = [
-        { name: 'GitHub', href: 'https://github.com' },
-        { name: 'LinkedIn', href: 'https://linkedin.com' },
-        { name: 'Twitter', href: 'https://twitter.com' },
+        { name: 'Facebook', href: 'https://facebook.com', icon: FaFacebookF },
+        { name: 'Instagram', href: 'https://instagram.com', icon: FaInstagram },
+        { name: 'TikTok', href: 'https://tiktok.com', icon: FaTiktok },
+        { name: 'YouTube', href: 'https://youtube.com', icon: FaYoutube },
+    ];
+
+    const paymentMethods = [
+        { name: 'M-Pesa', icon: FaMobileAlt },
+        { name: 'Cash on Delivery', icon: FaMoneyBillWave },
     ];
 
     return (
         <footer className="bg-blue-950 text-slate-300 text-[11px] xs:text-[12px] sm:text-[13px]">
             <div className="h-0.5 bg-white" />
 
-            <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 py-6 xs:py-7 sm:py-8 lg:py-10">
-
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 xs:gap-6 sm:gap-8 lg:gap-12">
-
+            <div className="max-w-8xl mx-auto px-3 xs:px-3 sm:px-3 lg:px-4 py-4 lg:py-5">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 xs:gap-6 lg:gap-8">
                     <div className="col-span-2 md:col-span-1 space-y-2 xs:space-y-3">
                         <Link
                             href="/"
                             className="flex flex-col items-start shrink-0"
-                            aria-label="RAZE STORE — Feel the Quality"
+                            aria-label="RAZE STORE Home"
                         >
                             <Image
                                 src="/logo.jpeg"
@@ -59,32 +78,54 @@ export default function Footer() {
                                 width={400}
                                 height={100}
                                 priority
-                                className="h-9 sm:h-10 w-auto object-contain"
+                                className="h-10 sm:h-12 w-auto object-contain"
                             />
-                            <span className="mt-1.5 text-[10px] xs:text-[11px] tracking-[0.18em] uppercase text-slate-300 font-semibold">
+                            <span className="mt-1.5 text-[10px] xs:text-[11px] uppercase text-slate-300 font-semibold">
                                 Feel the Quality
                             </span>
                         </Link>
-                        <p className="text-slate-300 max-w-xs text-[11px] xs:text-[12px] pt-1">
-                            Premium electronics and certified hardware, backed by comprehensive warranties.
+
+                        <p className="text-slate-300 max-w-xs text-[13px] xs:text-[13px]  ">
+                            Premium electronics and technology products, backed by reliable customer support and applicable product warranties. Shop online or visit our flagship store in Nyeri.
                         </p>
-                        <p className="text-[11px] xs:text-[12px] text-white pt-1 truncate">
-                            support@razestore.co.ke
-                        </p>
-                        <a
-                            href="tel:+254705479906"
-                            className="block text-[11px] xs:text-[12px] text-white hover:text-slate-300 transition-colors truncate"
-                        >
-                            0705 479 906
-                        </a>
+
+                        <div className="space-y-2 pt-1">
+                            <p className="flex items-start gap-2 text-[11px] xs:text-[12px]">
+                                <FaMapMarkerAlt className="text-slate-400 mt-0.5 shrink-0" />
+                                <span>Nyeri, Kenya</span>
+                            </p>
+                            <a
+                                href="tel:+254116103872"
+                                className="flex items-center gap-2 text-[11px] xs:text-[12px] hover:text-white transition-colors"
+                            >
+                                <FaPhoneAlt className="text-slate-400 shrink-0" />
+                                <span>0116 103 872</span>
+                            </a>
+                            <a
+                                href="mailto:support@razestore.co.ke"
+                                className="flex items-center gap-2 text-[11px] xs:text-[12px] hover:text-white transition-colors break-all"
+                            >
+                                <FaEnvelope className="text-slate-400 shrink-0" />
+                                <span>support@razestore.co.ke</span>
+                            </a>
+                            <a
+                                href="https://wa.me/254116103872"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-2 text-[11px] xs:text-[12px] hover:text-white transition-colors"
+                            >
+                                <FaWhatsapp className="text-slate-400 shrink-0" />
+                                <span>WhatsApp Support</span>
+                            </a>
+                        </div>
                     </div>
 
                     <div>
-                        <h3 className="font-semibold text-white uppercase mb-2 xs:mb-3 text-[10px] xs:text-[11px]">
+                        <h3 className="font-semibold text-white uppercase mb-3 text-[11px] xs:text-[12px] ">
                             Shop
                         </h3>
-                        <ul className="space-y-1.5 xs:space-y-2">
-                            {categoriesLinks.map((link) => (
+                        <ul className="space-y-2">
+                            {shopLinks.map((link) => (
                                 <li key={link.href}>
                                     <Link
                                         href={link.href}
@@ -98,10 +139,10 @@ export default function Footer() {
                     </div>
 
                     <div>
-                        <h3 className="font-semibold text-white uppercase mb-2 xs:mb-3 text-[10px] xs:text-[11px]">
-                            Support
+                        <h3 className="font-semibold text-white uppercase mb-3 text-[11px] xs:text-[12px] ">
+                            Customer Support
                         </h3>
-                        <ul className="space-y-1.5 xs:space-y-2">
+                        <ul className="space-y-2">
                             {supportLinks.map((link) => (
                                 <li key={link.href}>
                                     <Link
@@ -116,10 +157,10 @@ export default function Footer() {
                     </div>
 
                     <div>
-                        <h3 className="font-semibold text-white uppercase mb-2 xs:mb-3 text-[10px] xs:text-[11px]">
-                            Account
+                        <h3 className="font-semibold text-white uppercase mb-3 text-[11px] xs:text-[12px] ">
+                            My Account
                         </h3>
-                        <ul className="space-y-1.5 xs:space-y-2">
+                        <ul className="space-y-2">
                             {accountLinks.map((link) => (
                                 <li key={link.href}>
                                     <Link
@@ -132,41 +173,80 @@ export default function Footer() {
                             ))}
                         </ul>
                     </div>
-
                 </div>
 
-                <div className="mt-6 xs:mt-7 sm:mt-8 pt-4 xs:pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 xs:gap-3">
+                <div className="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="flex flex-col sm:flex-row items-center gap-6 w-full md:w-auto">
+                        <div className="flex flex-col items-center sm:items-start gap-2">
+                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                                Follow RAZE STORE
+                            </span>
+                            <div className="flex items-center gap-3">
+                                {socialLinks.map((social) => {
+                                    const Icon = social.icon;
+                                    return (
+                                        <a
+                                            key={social.name}
+                                            href={social.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={social.name}
+                                            className="w-7 h-7 xs:w-8 xs:h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition-all"
+                                        >
+                                            <Icon className="w-3.5 h-3.5" />
+                                        </a>
+                                    );
+                                })}
+                            </div>
+                        </div>
 
-                    <p className="text-slate-400 text-[10px] xs:text-[11px] sm:text-[12px] order-2 sm:order-1 text-center sm:text-left">
-                        &copy; {currentYear} RAZE STORE. All rights reserved.
-                    </p>
+                        <div className="hidden sm:block h-8 w-px bg-white/10" />
 
-                    <div className="flex flex-wrap items-center justify-center gap-x-3 xs:gap-x-4 sm:gap-x-5 gap-y-1.5 xs:gap-y-2 text-[10px] xs:text-[11px] sm:text-[12px] order-1 sm:order-2">
+                        <div className="flex flex-col items-center sm:items-start gap-2">
+                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                                We Accept
+                            </span>
+                            <div className="flex items-center gap-2">
+                                {paymentMethods.map((method) => {
+                                    const Icon = method.icon;
+                                    return (
+                                        <div
+                                            key={method.name}
+                                            className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded px-2 py-1 text-slate-300"
+                                            title={method.name}
+                                        >
+                                            <Icon className="w-3.5 h-3.5" />
+                                            <span className="text-[10px] font-medium hidden xs:inline">
+                                                {method.name === 'Cash on Delivery' ? 'COD' : method.name}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-5 w-full md:w-auto justify-center md:justify-end">
                         {legalLinks.map((link) => (
                             <Link
                                 key={link.href}
                                 href={link.href}
-                                className="text-slate-300 hover:text-white transition-colors whitespace-nowrap"
+                                className="text-slate-400 hover:text-white transition-colors text-[11px] xs:text-[12px]"
                             >
                                 {link.name}
                             </Link>
                         ))}
-                        <span className="hidden sm:inline text-slate-500">|</span>
-                        {socialLinks.map((social) => (
-                            <a
-                                key={social.name}
-                                href={social.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-slate-300 hover:text-white transition-colors whitespace-nowrap"
-                            >
-                                {social.name}
-                            </a>
-                        ))}
                     </div>
-
                 </div>
 
+                <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-white/5">
+                    <p className="text-slate-500 text-[10px] xs:text-[11px] text-center sm:text-left">
+                        &copy; {currentYear} RAZE STORE. All rights reserved.
+                    </p>
+                    <p className="text-slate-500 text-[10px] xs:text-[11px] text-center sm:text-right">
+                        Secure shopping experience.
+                    </p>
+                </div>
             </div>
         </footer>
     );
