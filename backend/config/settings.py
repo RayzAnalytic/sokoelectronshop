@@ -438,6 +438,7 @@ REST_FRAMEWORK = {
         "whatsapp_send": "60/min",
         "whatsapp_catalog_sync": "10/min",
         "subscribe": "30/hour",
+        "unsubscribe": "60/hour",
         "social_publish": "10/min",
         "social_upload": "20/min",
         "banner_hero": "120/min",
@@ -555,6 +556,8 @@ GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
 BREVO_API_KEY = env("BREVO_API_KEY")
 BREVO_SENDER_EMAIL = env("BREVO_SENDER_EMAIL").strip()
 BREVO_SENDER_NAME = env("BREVO_SENDER_NAME").strip()
+BREVO_WEBHOOK_SECRET = env("BREVO_WEBHOOK_SECRET", default="").strip()
+BREVO_LIST_ID = env("BREVO_LIST_ID", default="").strip()
 
 _brevo_from = (
     f"{BREVO_SENDER_NAME} <{BREVO_SENDER_EMAIL}>"

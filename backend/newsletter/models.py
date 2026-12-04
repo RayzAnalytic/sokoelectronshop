@@ -332,6 +332,7 @@ class CampaignRecipient(models.Model):
         db_index=True,
     )
     error_message = models.TextField(blank=True)
+    brevo_message_id = models.CharField(max_length=128, blank=True, db_index=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     opened_at = models.DateTimeField(null=True, blank=True)
     clicked_at = models.DateTimeField(null=True, blank=True)

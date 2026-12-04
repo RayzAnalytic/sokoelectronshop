@@ -30,6 +30,9 @@ import type {
     AdminGrowthPoint,
     AdminCampaignPerformance,
     AdminAnalyticsSummary,
+    AdminBrevoStatus,
+    AdminBrevoSyncResult,
+    AdminBulkImportResult,
     AdminCampaignFull,
     AdminCampaignFullWrite,
     AdminCreatorApplication,
@@ -2249,6 +2252,9 @@ export const adminApi = {
                     `/api/v1/admin/newsletter/subscribers/${encodeURIComponent(id)}/toggle-active/`,
                     { method: 'POST' },
                 ),
+
+            bulkImport: (payload: { emails: string[]; source?: string; list_id?: number | null; tags?: string[] }) =>
+                request<AdminBulkImportResult>('/api/v1/admin/newsletter/subscribers/import/', { method: 'POST', body: payload }),
         },
 
         lists: {
@@ -2373,6 +2379,9 @@ export const adminApi = {
                     { signal },
                 ),
 
+            sendTest: (id: string, email: string) =>
+                request<{ ok: boolean; email: string; message_id: string }>(`/api/v1/admin/newsletter/campaigns/${encodeURIComponent(id)}/send-test/`, { method: 'POST', body: { email } }),
+
             status: (id: string, signal?: AbortSignal) =>
                 request<AdminCampaignStatus>(
                     `/api/v1/admin/newsletter/campaigns/${encodeURIComponent(id)}/status/`,
@@ -2398,6 +2407,12 @@ export const adminApi = {
                     '/api/v1/admin/newsletter/analytics/summary/',
                     { signal },
                 ),
+        },
+
+        brevo: {
+            status: (signal?: AbortSignal) => request<AdminBrevoStatus>('/api/v1/admin/newsletter/brevo/status/', { signal }),
+            sync: () => request<AdminBrevoSyncResult>('/api/v1/admin/newsletter/brevo/sync/', { method: 'POST' }),
+            sendTest: (email: string) => request<{ ok: boolean; email: string; message_id: string }>('/api/v1/admin/newsletter/brevo/test-email/', { method: 'POST', body: { email } }),
         },
 
         uploadImage: (file: File, signal?: AbortSignal) =>

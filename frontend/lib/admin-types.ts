@@ -196,6 +196,7 @@ export interface AdminSubscriberWrite {
     tags?: string[];
     source?: string;
     is_active?: boolean;
+    list_ids?: number[];
 }
 
 export interface AdminSubscriberStats {
@@ -304,6 +305,7 @@ export interface AdminCampaignWrite {
     audience_type: AdminAudienceType;
     audience_id?: string;
     scheduled_at?: string | null;
+    send_now?: boolean;
 }
 
 export interface AdminCampaignStatus {
@@ -341,6 +343,36 @@ export interface AdminAnalyticsSummary {
     avg_open_rate: number;
     avg_click_rate: number;
     avg_unsub_rate: number;
+}
+
+export interface AdminBrevoStatus {
+    configured: boolean;
+    connected: boolean;
+    account_email: string;
+    plan: string;
+    sender_email: string;
+    sender_name: string;
+    default_from_email: string;
+    list_id: string;
+    webhook_url: string;
+    webhook_secret_set: boolean;
+    total_subscribers: number;
+    active_subscribers: number;
+    error: string;
+}
+
+export interface AdminBrevoSyncResult {
+    configured: boolean;
+    total: number;
+    synced: number;
+    failed: number;
+    errors: string[];
+}
+
+export interface AdminBulkImportResult {
+    added: number;
+    reactivated: number;
+    skipped: number;
 }
 
 export type AdminCustomerStatus = 'Active' | 'Blocked';
@@ -7304,7 +7336,6 @@ export type AdminMetaCampaignType =
     | 'new_product'
     | 'retention'
     | 'abandoned_cart'
-    | 'newsletter'
     | 'social';
 
 export type AdminMetaCampaignStatus =
@@ -7317,11 +7348,9 @@ export type AdminMetaCampaignStatus =
 
 export type AdminMetaCampaignAudienceSource =
     | 'all'
-    | 'whatsapp_segment'
-    | 'newsletter_list'
-    | 'newsletter_segment';
+    | 'whatsapp_segment';
 
-export type AdminMetaCampaignChannel = 'whatsapp' | 'email' | 'social';
+export type AdminMetaCampaignChannel = 'whatsapp' | 'social';
 
 export type AdminMetaCampaignDispatchStatus =
     | 'pending'

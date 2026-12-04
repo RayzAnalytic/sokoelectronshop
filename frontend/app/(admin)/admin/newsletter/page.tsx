@@ -11,8 +11,19 @@ import {
   Plus, CheckCircle2, X, Send, Download, Users, TrendingUp, UserPlus,
   UserX, Percent, Search, Trash2, Eye, ChevronDown, Check, Mail, List,
   FileText, Edit3, Play, Pause, AlertTriangle, Upload, Loader2, RefreshCw,
-  Image as ImageIcon,
+  Image as ImageIcon, BarChart3, Link2, Copy, ShieldCheck, FlaskConical,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
 
 import { adminApi } from '@/lib/admin-api';
 import type {
@@ -20,10 +31,11 @@ import type {
   AdminSubscriberListWrite, AdminSegment, AdminEmailTemplate,
   AdminEmailTemplateWrite, AdminTemplateCategory, AdminCampaign,
   AdminCampaignWrite, AdminCampaignRecipient, AdminAudienceType,
-  AdminAnalyticsSummary,
+  AdminAnalyticsSummary, AdminGrowthPoint, AdminCampaignPerformance,
+  AdminBrevoStatus,
 } from '@/lib/admin-types';
 
-type Tab = 'subscribers' | 'lists' | 'templates' | 'campaigns';
+type Tab = 'subscribers' | 'lists' | 'templates' | 'campaigns' | 'analytics';
 type StatusFilter = 'Subscribed' | 'Unsubscribed';
 
 const SOURCE_OPTIONS = ['Footer Popup', 'Checkout', 'WhatsApp Opt-in', 'Manual Import'];
@@ -118,6 +130,9 @@ export default function NewsletterPage() {
   const [templates, setTemplates] = useState<AdminEmailTemplate[]>([]);
   const [campaigns, setCampaigns] = useState<AdminCampaign[]>([]);
   const [summary, setSummary] = useState<AdminAnalyticsSummary | null>(null);
+  const [growth, setGrowth] = useState<AdminGrowthPoint[]>([]);
+  const [perf, setPerf] = useState<AdminCampaignPerformance[]>([]);
+  const [brevoStatus, setBrevoStatus] = useState<AdminBrevoStatus | null>(null);
 
   const [loadingSubs, setLoadingSubs] = useState(true);
   const [loadingCore, setLoadingCore] = useState(true);
@@ -144,6 +159,7 @@ export default function NewsletterPage() {
   const [subscriberModal, setSubscriberModal] = useState<
     { open: false } | { open: true; initial: AdminSubscriber | null }
   >({ open: false });
+  const [importOpen, setImportOpen] = useState(false);
   const [listModal, setListModal] = useState<
     { open: false } | { open: true; initial: AdminSubscriberList | null }
   >({ open: false });
@@ -151,8 +167,15 @@ export default function NewsletterPage() {
     { open: false } | { open: true; initial: AdminEmailTemplate | null }
   >({ open: false });
   const [templatePreview, setTemplatePreview] = useState<AdminEmailTemplate | null>(null);
-  const [campaignDraft, setCampaignDraft] = useState<Partial<AdminCampaignWrite> | null>(null);
+  const [campaignModal, setCampaignModal] = useState<{
+    editing: AdminCampaign | null;
+    draft: Partial<AdminCampaignWrite>;
+  } | null>(null);
   const [recipientsFor, setRecipientsFor] = useState<AdminCampaign | null>(null);
+
+  const [syncingBrevo, setSyncingBrevo] = useState(false);
+  const [testEmailInput, setTestEmailInput] = useState('');
+  const [sendingTest, setSendingTest] = useState(false);
 
   const loadSubscribers = useCallback(async (signal?: AbortSignal) => {
     setLoadingSubs(true);
@@ -217,9 +240,24 @@ export default function NewsletterPage() {
     }
   }, []);
 
-  const loadSummary = useCallback(async (signal?: AbortSignal) => {
-    try { setSummary(await adminApi.newsletter.analytics.summary(signal)); }
-    catch (e) { if (!isAbort(e)) setError(errMsg(e)); }
+  const loadAnalyticsAndBrevo = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const [sumRes, growthRes, perfRes, brevoRes] = await Promise.all([
+        adminApi.newsletter.analytics.summary(signal).catch(() => null),
+        adminApi.newsletter.analytics.growth(signal).catch(() => []),
+        adminApi.newsletter.analytics.campaigns(signal).catch(() => []),
+        adminApi.newsletter.brevo.status(signal).catch(() => null),
+      ]);
+      if (sumRes) setSummary(sumRes);
+      setGrowth(asArray<AdminGrowthPoint>(growthRes));
+      setPerf(asArray<AdminCampaignPerformance>(perfRes));
+      if (brevoRes) {
+        setBrevoStatus(brevoRes);
+        setTestEmailInput((prev) => prev || brevoRes.sender_email || '');
+      }
+    } catch (e) {
+      if (!isAbort(e)) setError(errMsg(e));
+    }
   }, []);
 
   useEffect(() => {
@@ -228,12 +266,12 @@ export default function NewsletterPage() {
       setLoadingCore(true);
       await Promise.all([
         loadStats(c.signal), loadLists(c.signal), loadSegments(c.signal),
-        loadTemplates(c.signal), loadCampaigns(c.signal), loadSummary(c.signal),
+        loadTemplates(c.signal), loadCampaigns(c.signal), loadAnalyticsAndBrevo(c.signal),
       ]);
       if (!c.signal.aborted) setLoadingCore(false);
     })();
     return () => c.abort();
-  }, [loadStats, loadLists, loadSegments, loadTemplates, loadCampaigns, loadSummary]);
+  }, [loadStats, loadLists, loadSegments, loadTemplates, loadCampaigns, loadAnalyticsAndBrevo]);
 
   useEffect(() => {
     const c = new AbortController();
@@ -326,11 +364,12 @@ export default function NewsletterPage() {
     { id: 'lists' as Tab, label: 'Lists', icon: List, count: lists.length },
     { id: 'templates' as Tab, label: 'Templates', icon: FileText, count: templates.length },
     { id: 'campaigns' as Tab, label: 'Campaigns', icon: Send, count: campaigns.length },
+    { id: 'analytics' as Tab, label: 'Analytics & Brevo', icon: BarChart3 },
   ];
 
   const refreshSubscriberContext = useCallback(async () => {
-    await Promise.all([loadStats(), loadLists()]);
-  }, [loadStats, loadLists]);
+    await Promise.all([loadStats(), loadLists(), loadSegments()]);
+  }, [loadStats, loadLists, loadSegments]);
 
   const handleDeleteSubscriber = async (sub: AdminSubscriber) => {
     if (!window.confirm(`Remove ${sub.email} from all lists?`)) return;
@@ -358,7 +397,7 @@ export default function NewsletterPage() {
     try {
       const updated = await adminApi.newsletter.subscribers.toggleActive(String(sub.id));
       setSubscribers((p) => p.map((s) => (s.id === updated.id ? updated : s)));
-      toast(updated.is_active ? 'Subscriber re-activated' : 'Subscriber deactivated');
+      toast(updated.is_active ? 'Subscriber re-activated & synced to Brevo' : 'Subscriber deactivated & synced to Brevo');
       refreshSubscriberContext();
     } catch (e) {
       setSubscribers(prev);
@@ -425,7 +464,7 @@ export default function NewsletterPage() {
       setCampaigns((p) => p.map((x) => (x.id === updated.id ? updated : x)));
       toast(
         action === 'send'
-          ? `Campaign "${c.name}" queued for sending`
+          ? `Campaign "${c.name}" queued for Brevo sending`
           : action === 'pause'
             ? `Campaign "${c.name}" paused`
             : `Campaign "${c.name}" resumed`,
@@ -435,15 +474,53 @@ export default function NewsletterPage() {
     }
   };
 
+  const handleSyncBrevo = async () => {
+    setSyncingBrevo(true);
+    setError(null);
+    try {
+      const res = await adminApi.newsletter.brevo.sync();
+      if (!res.configured) {
+        setError('BREVO_API_KEY is not configured in backend .env.');
+      } else {
+        toast(`Synced ${res.synced}/${res.total} subscribers to Brevo${res.failed ? ` (${res.failed} failed)` : ''}`);
+        await loadAnalyticsAndBrevo();
+      }
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setSyncingBrevo(false);
+    }
+  };
+
+  const handleSendPlainTest = async () => {
+    if (!testEmailInput.trim()) {
+      setError('Enter an email address to send a test email.');
+      return;
+    }
+    setSendingTest(true);
+    setError(null);
+    try {
+      const res = await adminApi.newsletter.brevo.sendTest(testEmailInput.trim());
+      toast(`Test email sent via Brevo to ${res.email}`);
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setSendingTest(false);
+    }
+  };
+
   const openCampaignFromTemplate = (tpl: AdminEmailTemplate) => {
     setTemplatePreview(null);
-    setCampaignDraft({
-      name: tpl.name,
-      subject: tpl.subject,
-      body: tpl.body,
-      hero_image_url: tpl.hero_image_url || undefined,
-      cta_text: tpl.cta_text || undefined,
-      cta_url: tpl.cta_url || undefined,
+    setCampaignModal({
+      editing: null,
+      draft: {
+        name: tpl.name,
+        subject: tpl.subject,
+        body: tpl.body,
+        hero_image_url: tpl.hero_image_url || undefined,
+        cta_text: tpl.cta_text || undefined,
+        cta_url: tpl.cta_url || undefined,
+      },
     });
   };
 
@@ -472,13 +549,27 @@ export default function NewsletterPage() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-[1700px] mx-auto px-3 py-3 flex items-center justify-between gap-2">
           <div>
-            <h1 className="text-[15px] font-semibold text-slate-900">Newsletter</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-[15px] font-semibold text-slate-900">Newsletter</h1>
+              {brevoStatus && (
+                <button
+                  onClick={() => setActiveTab('analytics')}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[12px] font-medium transition ${brevoStatus.connected
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100'
+                    : 'bg-amber-50 text-amber-700 border-amber-100 hover:bg-amber-100'
+                    }`}
+                >
+                  <ShieldCheck className="w-3 h-3" />
+                  {brevoStatus.connected ? 'Brevo connected' : 'Brevo check needed'}
+                </button>
+              )}
+            </div>
             <p className="text-[13px] text-slate-500 mt-0.5">
-              Manage subscribers and send email campaigns
+              Manage subscribers and send email campaigns via Brevo
             </p>
           </div>
           <button
-            onClick={() => setCampaignDraft({})}
+            onClick={() => setCampaignModal({ editing: null, draft: {} })}
             className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-2 rounded text-[13px] transition"
           >
             <Send className="w-3.5 h-3.5" />
@@ -495,8 +586,8 @@ export default function NewsletterPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded text-[13px] font-medium border-b-2 transition whitespace-nowrap ${isActive
-                    ? 'border-blue-950 text-blue-950'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                  ? 'border-blue-950 text-blue-950'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
                   }`}
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-blue-950' : 'text-slate-400'}`} />
@@ -546,7 +637,7 @@ export default function NewsletterPage() {
           <StatCard
             label="Avg. open rate"
             value={summary ? `${summary.avg_open_rate ?? 0}%` : '—'}
-            hint="Across all campaigns"
+            hint={summary ? `${summary.avg_click_rate ?? 0}% avg. click` : 'Across all campaigns'}
             hintTone="emerald"
             icon={Percent}
             iconClass="bg-purple-50 text-purple-700"
@@ -594,6 +685,13 @@ export default function NewsletterPage() {
                     Clear ({activeFilterCount})
                   </button>
                 )}
+                <button
+                  onClick={() => setImportOpen(true)}
+                  className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-2 rounded text-[13px]"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Import</span>
+                </button>
                 <button
                   onClick={handleExportSubscribers}
                   disabled={subscribers.length === 0}
@@ -659,7 +757,7 @@ export default function NewsletterPage() {
                           <td className="py-2 px-3 text-slate-700">
                             <div className="flex items-center gap-1.5">
                               <span className="truncate">{sub.name || '—'}</span>
-                              {(sub.tags ?? []).includes('vip') && (
+                              {(sub.tags ?? []).some((t) => t.toLowerCase() === 'vip') && (
                                 <span className="bg-amber-50 text-amber-800 border border-amber-100 text-[12px] font-medium px-1.5 py-0.5 rounded">
                                   VIP
                                 </span>
@@ -691,8 +789,8 @@ export default function NewsletterPage() {
                               onClick={() => handleToggleSubscriber(sub)}
                               title="Toggle active status"
                               className={`inline-block px-2 py-0.5 rounded font-medium border transition ${sub.status === 'Subscribed'
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100'
-                                  : 'bg-red-50 text-red-600 border-red-100 hover:bg-red-100'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100'
+                                : 'bg-red-50 text-red-600 border-red-100 hover:bg-red-100'
                                 }`}
                             >
                               {sub.status}
@@ -808,9 +906,12 @@ export default function NewsletterPage() {
                       </button>
                       <button
                         onClick={() =>
-                          setCampaignDraft({
-                            audience_type: 'list',
-                            audience_id: String(list.id),
+                          setCampaignModal({
+                            editing: null,
+                            draft: {
+                              audience_type: 'list',
+                              audience_id: String(list.id),
+                            },
                           })
                         }
                         className="text-[13px] font-medium text-emerald-700 hover:underline inline-flex items-center gap-0.5"
@@ -831,7 +932,7 @@ export default function NewsletterPage() {
               <div>
                 <p className="text-[13px] font-semibold text-slate-900">Email templates</p>
                 <p className="text-[13px] text-slate-500">
-                  Reusable content blocks with merge tags like {'{{name}}'}
+                  Reusable content blocks with merge tags like {'{{name}}'} (Welcome category auto-sends on signup)
                 </p>
               </div>
               <button
@@ -926,6 +1027,12 @@ export default function NewsletterPage() {
               <p className="text-[13px] font-medium text-slate-700">
                 Campaigns · {campaigns.length}
               </p>
+              <button
+                onClick={() => { void loadCampaigns(); void loadAnalyticsAndBrevo(); }}
+                className="text-[13px] font-medium text-slate-500 hover:text-slate-800 inline-flex items-center gap-1"
+              >
+                <RefreshCw className="w-3 h-3" /> Refresh
+              </button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-[13px]">
@@ -937,27 +1044,29 @@ export default function NewsletterPage() {
                     <th className="py-2 px-2 font-medium text-right">Recipients</th>
                     <th className="py-2 px-2 font-medium text-right">Open</th>
                     <th className="py-2 px-2 font-medium text-right">Click</th>
+                    <th className="py-2 px-2 font-medium text-right">Bounce</th>
                     <th className="py-2 px-2 font-medium">Schedule / Sent</th>
-                    <th className="py-2 px-2 w-44" />
+                    <th className="py-2 px-2 w-52" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {loadingCore && campaigns.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                      <td colSpan={9} className="py-12 text-center text-slate-400">
                         <Loader2 className="w-4 h-4 animate-spin inline-block mr-2" />
                         Loading campaigns…
                       </td>
                     </tr>
                   ) : campaigns.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                      <td colSpan={9} className="py-12 text-center text-slate-400">
                         No campaigns yet. Click <span className="font-medium text-slate-700">New campaign</span> to get started.
                       </td>
                     </tr>
                   ) : (
                     campaigns.map((c) => {
                       const isLive = c.status === 'sending' || c.status === 'queued';
+                      const canEdit = c.status === 'draft' || c.status === 'scheduled' || c.status === 'failed';
                       return (
                         <tr key={String(c.id)} className="hover:bg-slate-50 transition-colors">
                           <td className="py-2 px-2">
@@ -971,7 +1080,7 @@ export default function NewsletterPage() {
                           </td>
                           <td className="py-2 px-3">
                             <span
-                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded  font-medium border ${campaignStatusBadge(c.status)}`}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium border ${campaignStatusBadge(c.status)}`}
                             >
                               {isLive && <Loader2 className="w-3 h-3 animate-spin" />}
                               {titleCase(c.status)}
@@ -988,6 +1097,9 @@ export default function NewsletterPage() {
                           <td className="py-2 px-2 text-right font-mono text-slate-700">
                             {pct(c.clickRate)}
                           </td>
+                          <td className="py-2 px-2 text-right font-mono text-slate-700">
+                            {pct(c.bounceRate)}
+                          </td>
                           <td className="py-2 px-2 font-mono text-slate-400 text-[12px]">
                             {c.sent_at
                               ? fmtDateTime(c.sent_at)
@@ -999,7 +1111,8 @@ export default function NewsletterPage() {
                             <div className="flex items-center justify-end gap-1">
                               {(c.status === 'draft' ||
                                 c.status === 'scheduled' ||
-                                c.status === 'paused') && (
+                                c.status === 'paused' ||
+                                c.status === 'failed') && (
                                   <button
                                     onClick={() =>
                                       handleCampaignAction(
@@ -1021,6 +1134,30 @@ export default function NewsletterPage() {
                                   <Pause className="w-3 h-3" /> Pause
                                 </button>
                               )}
+                              {canEdit && (
+                                <button
+                                  onClick={() =>
+                                    setCampaignModal({
+                                      editing: c,
+                                      draft: {
+                                        name: c.name,
+                                        subject: c.subject,
+                                        body: c.body,
+                                        hero_image_url: c.hero_image_url,
+                                        cta_text: c.cta_text,
+                                        cta_url: c.cta_url,
+                                        audience_type: c.audience_type,
+                                        audience_id: c.audience_id,
+                                        scheduled_at: c.scheduled_at,
+                                      },
+                                    })
+                                  }
+                                  className="p-1.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition"
+                                  title="Edit campaign"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                               {c.status === 'sent' && (
                                 <button
                                   onClick={() => setRecipientsFor(c)}
@@ -1029,7 +1166,7 @@ export default function NewsletterPage() {
                                   <Eye className="w-3 h-3" /> Report
                                 </button>
                               )}
-                              {(c.status === 'draft' || c.status === 'failed') && (
+                              {!isLive && (
                                 <button
                                   onClick={() => handleDeleteCampaign(c)}
                                   className="p-1.5 rounded bg-white border border-red-200 text-red-600 hover:bg-red-50 transition"
@@ -1049,14 +1186,187 @@ export default function NewsletterPage() {
             </div>
           </div>
         )}
+
+        {activeTab === 'analytics' && (
+          <div className="space-y-2">
+            <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                <div>
+                  <p className="text-[13px] font-semibold text-slate-900 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-blue-950" />
+                    Brevo Connection &amp; Sync
+                  </p>
+                  <p className="text-[13px] text-slate-500">
+                    Transactional sending, contact sync, and webhook tracking via Brevo
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => void loadAnalyticsAndBrevo()}
+                    className="inline-flex items-center gap-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-2 rounded text-[13px]"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Check status
+                  </button>
+                  <button
+                    onClick={handleSyncBrevo}
+                    disabled={syncingBrevo}
+                    className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 disabled:opacity-60 text-white font-medium px-3 py-2 rounded text-[13px] transition"
+                  >
+                    {syncingBrevo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    Sync contacts to Brevo
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[13px]">
+                <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                  <p className="text-[12px] text-slate-500">Connection status</p>
+                  <p className="font-semibold mt-0.5">
+                    {brevoStatus?.connected ? (
+                      <span className="text-emerald-700">Connected ({brevoStatus.plan || 'Brevo'})</span>
+                    ) : (
+                      <span className="text-amber-700">{brevoStatus?.error || 'Checking…'}</span>
+                    )}
+                  </p>
+                  {brevoStatus?.account_email && (
+                    <p className="text-[12px] text-slate-500 mt-0.5 font-mono">{brevoStatus.account_email}</p>
+                  )}
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                  <p className="text-[12px] text-slate-500">Verified sender</p>
+                  <p className="font-medium text-slate-900 mt-0.5 truncate font-mono text-[12px]">
+                    {brevoStatus?.default_from_email || brevoStatus?.sender_email || '—'}
+                  </p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">
+                    Brevo List ID: {brevoStatus?.list_id || 'All contacts'}
+                  </p>
+                </div>
+
+                <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                  <p className="text-[12px] text-slate-500">Brevo tracking webhook URL</p>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    <span className="font-mono text-[12px] text-slate-800 truncate flex-1">
+                      {brevoStatus?.webhook_url || '—'}
+                    </span>
+                    {brevoStatus?.webhook_url && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(brevoStatus.webhook_url);
+                          toast('Webhook URL copied');
+                        }}
+                        className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 shrink-0"
+                        title="Copy webhook URL"
+                      >
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-slate-500 mt-0.5 inline-flex items-center gap-1">
+                    <Link2 className="w-3 h-3" /> Add in Brevo → Transactional → Settings → Webhooks
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-[13px] font-medium text-slate-700 inline-flex items-center gap-1">
+                  <FlaskConical className="w-3.5 h-3.5 text-blue-950" />
+                  Send test email:
+                </span>
+                <input
+                  type="email"
+                  value={testEmailInput}
+                  onChange={(e) => setTestEmailInput(e.target.value)}
+                  placeholder="you@example.com"
+                  className="bg-white border border-slate-200 rounded px-3 py-1.5 text-[13px] font-mono w-64 focus:outline-none focus:ring-1 focus:ring-blue-950"
+                />
+                <button
+                  type="button"
+                  onClick={handleSendPlainTest}
+                  disabled={sendingTest}
+                  className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-60"
+                >
+                  {sendingTest ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  Send test
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+              <StatCard label="Delivered" value={(summary?.delivered_total ?? 0).toLocaleString()} icon={Mail} iconClass="bg-blue-50 text-blue-950" />
+              <StatCard label="Delivery rate" value={pct(summary?.delivery_rate)} icon={CheckCircle2} iconClass="bg-emerald-50 text-emerald-700" />
+              <StatCard label="Avg. open rate" value={pct(summary?.avg_open_rate)} icon={Eye} iconClass="bg-indigo-50 text-indigo-700" />
+              <StatCard label="Avg. click rate" value={pct(summary?.avg_click_rate)} icon={TrendingUp} iconClass="bg-purple-50 text-purple-700" />
+              <StatCard label="Avg. unsub rate" value={pct(summary?.avg_unsub_rate)} icon={UserX} iconClass="bg-rose-50 text-rose-700" />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+              <div className="bg-white border border-slate-200 rounded p-2">
+                <p className="text-[13px] font-semibold text-slate-900 mb-2">
+                  Subscriber growth (last 12 months)
+                </p>
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={growth}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748b' }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="subscribers" stroke="#172554" strokeWidth={2} dot={{ r: 3 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded p-2">
+                <p className="text-[13px] font-semibold text-slate-900 mb-2">
+                  Recent campaign performance (%)
+                </p>
+                {perf.length === 0 ? (
+                  <div className="h-64 flex items-center justify-center text-[13px] text-slate-400">
+                    Send your first campaign to see open, click, and bounce metrics.
+                  </div>
+                ) : (
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={perf}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} />
+                        <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+                        <Tooltip />
+                        <Bar dataKey="open" name="Open %" fill="#172554" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="click" name="Click %" fill="#059669" radius={[2, 2, 0, 0]} />
+                        <Bar dataKey="bounce" name="Bounce %" fill="#dc2626" radius={[2, 2, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
       {subscriberModal.open && (
         <SubscriberModal
           initial={subscriberModal.initial}
+          lists={lists}
           onClose={() => setSubscriberModal({ open: false })}
           onSaved={async (msg) => {
             setSubscriberModal({ open: false });
+            toast(msg);
+            await loadSubscribers();
+            refreshSubscriberContext();
+          }}
+        />
+      )}
+      {importOpen && (
+        <ImportModal
+          lists={lists}
+          onClose={() => setImportOpen(false)}
+          onImported={async (msg) => {
+            setImportOpen(false);
             toast(msg);
             await loadSubscribers();
             refreshSubscriberContext();
@@ -1144,14 +1454,16 @@ export default function NewsletterPage() {
           )}
         </Modal>
       )}
-      {campaignDraft && (
+      {campaignModal && (
         <CampaignModal
-          draft={campaignDraft}
+          editing={campaignModal.editing}
+          draft={campaignModal.draft}
           templates={templates}
           audienceChoices={audienceChoices}
-          onClose={() => setCampaignDraft(null)}
-          onCreated={async (msg) => {
-            setCampaignDraft(null);
+          defaultTestEmail={brevoStatus?.sender_email || ''}
+          onClose={() => setCampaignModal(null)}
+          onSaved={async (msg) => {
+            setCampaignModal(null);
             toast(msg);
             await loadCampaigns();
           }}
@@ -1330,10 +1642,12 @@ function Modal({
 
 function SubscriberModal({
   initial,
+  lists,
   onClose,
   onSaved,
 }: {
   initial: AdminSubscriber | null;
+  lists: AdminSubscriberList[];
   onClose: () => void;
   onSaved: (msg: string) => void;
 }) {
@@ -1342,8 +1656,13 @@ function SubscriberModal({
   const [source, setSource] = useState(initial?.source ?? SOURCE_OPTIONS[0]);
   const [tags, setTags] = useState((initial?.tags ?? []).join(', '));
   const [isActive, setIsActive] = useState(initial?.is_active ?? true);
+  const [listIds, setListIds] = useState<number[]>(() => (initial?.lists ?? []).map((l) => l.id));
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const toggleList = (id: number) => {
+    setListIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
 
   const submit = async () => {
     setFormError(null);
@@ -1360,15 +1679,16 @@ function SubscriberModal({
         .map((t) => t.trim())
         .filter(Boolean),
       is_active: isActive,
+      list_ids: listIds,
     };
     setSaving(true);
     try {
       if (initial) {
         await adminApi.newsletter.subscribers.update(String(initial.id), payload);
-        onSaved('Subscriber updated');
+        onSaved('Subscriber updated & synced to Brevo');
       } else {
         await adminApi.newsletter.subscribers.create(payload);
-        onSaved('Subscriber created');
+        onSaved('Subscriber created & synced to Brevo');
       }
     } catch (e) {
       setFormError(errMsg(e));
@@ -1383,7 +1703,7 @@ function SubscriberModal({
       subtitle={
         initial
           ? `Joined ${fmtDate(initial.subscribed_at)}`
-          : 'Manually add a contact to your newsletter'
+          : 'Manually add a contact to your newsletter & Brevo'
       }
       onClose={onClose}
       maxWidth="max-w-xl"
@@ -1475,21 +1795,145 @@ function SubscriberModal({
           className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
         />
       </div>
-      {initial && (initial.lists ?? []).length > 0 && (
+      {lists.length > 0 && (
         <div>
           <p className="font-medium text-slate-700 mb-1">List membership</p>
-          <div className="flex flex-wrap gap-1">
-            {initial.lists.map((l) => (
-              <span
-                key={String(l.id)}
-                className={`text-[13px] font-medium px-1.5 py-0.5 rounded border ${safeColor(l.color)}`}
-              >
-                {l.name}
-              </span>
-            ))}
+          <div className="flex flex-wrap gap-1.5">
+            {lists.map((l) => {
+              const checked = listIds.includes(l.id);
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => toggleList(l.id)}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[12px] font-medium transition ${checked
+                    ? 'bg-blue-950 text-white border-blue-950'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                >
+                  {checked && <Check className="w-3 h-3" />}
+                  {l.name}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
+    </Modal>
+  );
+}
+
+function ImportModal({
+  lists,
+  onClose,
+  onImported,
+}: {
+  lists: AdminSubscriberList[];
+  onClose: () => void;
+  onImported: (msg: string) => void;
+}) {
+  const [raw, setRaw] = useState('');
+  const [listId, setListId] = useState('');
+  const [tags, setTags] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setFormError(null);
+    const emails = Array.from(
+      new Set(
+        raw
+          .split(/[\s,;]+/)
+          .map((s) => s.trim().toLowerCase())
+          .filter((s) => /\S+@\S+\.\S+/.test(s)),
+      ),
+    );
+    if (emails.length === 0) {
+      setFormError('Paste at least one valid email address.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await adminApi.newsletter.subscribers.bulkImport({
+        emails,
+        source: 'Manual Import',
+        list_id: listId ? Number(listId) : null,
+        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+      });
+      onImported(`Imported: ${res.added} added, ${res.reactivated} reactivated, ${res.skipped} already active`);
+    } catch (e) {
+      setFormError(errMsg(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Import subscribers"
+      subtitle="Paste emails separated by commas or new lines"
+      onClose={onClose}
+      maxWidth="max-w-lg"
+      footer={
+        <>
+          <button
+            onClick={onClose}
+            className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px]"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={submit}
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 disabled:opacity-60 text-white font-medium px-3 py-2 rounded text-[13px]"
+          >
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+            Import &amp; sync
+          </button>
+        </>
+      }
+    >
+      {formError && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-2 py-2 rounded flex items-start gap-2">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <span>{formError}</span>
+        </div>
+      )}
+      <div>
+        <label className="block font-medium text-slate-700 mb-1">Emails *</label>
+        <textarea
+          rows={6}
+          value={raw}
+          onChange={(e) => setRaw(e.target.value)}
+          placeholder={'alice@example.com\nbob@example.com'}
+          className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] font-mono resize-none focus:outline-none focus:ring-1 focus:ring-blue-950"
+        />
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className="block font-medium text-slate-700 mb-1">List (optional)</label>
+          <select
+            value={listId}
+            onChange={(e) => setListId(e.target.value)}
+            className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
+          >
+            <option value="">No specific list</option>
+            {lists.map((l) => (
+              <option key={l.id} value={String(l.id)}>{l.name}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block font-medium text-slate-700 mb-1">Tags (optional)</label>
+          <input
+            type="text"
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+            placeholder="vip, promo"
+            className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
+          />
+        </div>
+      </div>
     </Modal>
   );
 }
@@ -1841,17 +2285,21 @@ function TemplateModal({
 }
 
 function CampaignModal({
+  editing,
   draft,
   templates,
   audienceChoices,
+  defaultTestEmail,
   onClose,
-  onCreated,
+  onSaved,
 }: {
+  editing: AdminCampaign | null;
   draft: Partial<AdminCampaignWrite>;
   templates: AdminEmailTemplate[];
   audienceChoices: AudienceChoice[];
+  defaultTestEmail: string;
   onClose: () => void;
-  onCreated: (msg: string) => void;
+  onSaved: (msg: string) => void;
 }) {
   const initialAudienceKey = `${draft.audience_type ?? 'all_active'}:${draft.audience_id ?? ''}`;
   const [audienceKey, setAudienceKey] = useState(
@@ -1866,13 +2314,15 @@ function CampaignModal({
   const [ctaText, setCtaText] = useState(draft.cta_text ?? '');
   const [ctaUrl, setCtaUrl] = useState(draft.cta_url ?? '');
   const [heroImage, setHeroImage] = useState(draft.hero_image_url ?? '');
-  const [schedule, setSchedule] = useState<'now' | 'tomorrow' | 'custom'>('now');
+  const [schedule, setSchedule] = useState<'now' | 'tomorrow' | 'custom'>(draft.scheduled_at ? 'custom' : 'now');
   const [customDate, setCustomDate] = useState(() =>
-    toLocalInputValue(new Date(Date.now() + 86400000)),
+    draft.scheduled_at ? toLocalInputValue(new Date(draft.scheduled_at)) : toLocalInputValue(new Date(Date.now() + 86400000)),
   );
   const [showPreview, setShowPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [testEmail, setTestEmail] = useState(defaultTestEmail);
+  const [testMsg, setTestMsg] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const selectedAudience = audienceChoices.find((a) => a.key === audienceKey);
@@ -1916,7 +2366,7 @@ function CampaignModal({
     return d.toISOString();
   };
 
-  const submit = async () => {
+  const submit = async (sendNowFlag: boolean) => {
     setFormError(null);
     if (!name.trim()) {
       setFormError('Campaign name is required.');
@@ -1944,15 +2394,18 @@ function CampaignModal({
       cta_url: ctaUrl.trim(),
       audience_type: selectedAudience.type,
       audience_id: selectedAudience.id,
-      scheduled_at: resolveScheduledAt(),
+      scheduled_at: sendNowFlag ? null : resolveScheduledAt(),
+      send_now: sendNowFlag,
     };
     setSaving(true);
     try {
-      const created = await adminApi.newsletter.campaigns.create(payload);
-      onCreated(
-        created.status === 'sending' || created.status === 'queued'
-          ? 'Campaign dispatched'
-          : created.scheduled_at
+      const saved = editing
+        ? await adminApi.newsletter.campaigns.update(String(editing.id), payload)
+        : await adminApi.newsletter.campaigns.create(payload);
+      onSaved(
+        saved.status === 'sending' || saved.status === 'queued'
+          ? 'Campaign dispatched via Brevo'
+          : saved.scheduled_at
             ? 'Campaign scheduled'
             : 'Campaign saved as draft',
       );
@@ -1963,10 +2416,22 @@ function CampaignModal({
     }
   };
 
+  const sendTest = async () => {
+    if (!editing || !testEmail.trim()) return;
+    setFormError(null);
+    setTestMsg(null);
+    try {
+      const res = await adminApi.newsletter.campaigns.sendTest(String(editing.id), testEmail.trim());
+      setTestMsg(`Test email sent via Brevo to ${res.email}`);
+    } catch (e) {
+      setFormError(errMsg(e));
+    }
+  };
+
   return (
     <Modal
-      title="New campaign"
-      subtitle="Compose and send to your audience"
+      title={editing ? 'Edit campaign' : 'New campaign'}
+      subtitle="Compose and send to your audience via Brevo"
       onClose={onClose}
       footer={
         <>
@@ -1977,7 +2442,14 @@ function CampaignModal({
             Cancel
           </button>
           <button
-            onClick={submit}
+            onClick={() => void submit(false)}
+            disabled={saving || uploading}
+            className="bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-60 text-slate-700 font-medium px-3 py-2 rounded text-[13px]"
+          >
+            {schedule === 'now' ? 'Save draft' : 'Save & schedule'}
+          </button>
+          <button
+            onClick={() => void submit(true)}
             disabled={saving || uploading}
             className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 disabled:opacity-60 text-white font-medium px-3 py-2 rounded text-[13px]"
           >
@@ -1986,7 +2458,7 @@ function CampaignModal({
             ) : (
               <Send className="w-3.5 h-3.5" />
             )}
-            {schedule === 'now' ? 'Send now' : 'Schedule'}
+            Send now
           </button>
         </>
       }
@@ -1995,6 +2467,12 @@ function CampaignModal({
         <div className="bg-red-50 border border-red-200 text-red-700 px-2 py-2 rounded flex items-start gap-2">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span>{formError}</span>
+        </div>
+      )}
+      {testMsg && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 px-2 py-2 rounded flex items-center gap-2">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          <span>{testMsg}</span>
         </div>
       )}
       <div>
@@ -2166,13 +2644,13 @@ function CampaignModal({
         </div>
       </div>
       <div>
-        <label className="block font-medium text-slate-700 mb-1">Schedule</label>
+        <label className="block font-medium text-slate-700 mb-1">Schedule (when saving for later)</label>
         <select
           value={schedule}
           onChange={(e) => setSchedule(e.target.value as 'now' | 'tomorrow' | 'custom')}
           className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
         >
-          <option value="now">Send immediately</option>
+          <option value="now">Draft (manual send) or Send now</option>
           <option value="tomorrow">Tomorrow morning (9 AM EAT)</option>
           <option value="custom">Custom date &amp; time</option>
         </select>
@@ -2185,6 +2663,25 @@ function CampaignModal({
           />
         )}
       </div>
+      {editing && (
+        <div className="bg-slate-50 border border-slate-200 rounded p-2 flex flex-wrap items-center gap-2">
+          <span className="text-[12px] font-medium text-slate-600">Test this saved campaign:</span>
+          <input
+            type="email"
+            value={testEmail}
+            onChange={(e) => setTestEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="flex-1 min-w-[180px] bg-white border border-slate-200 rounded px-2.5 py-1.5 text-[12px] font-mono focus:outline-none focus:ring-1 focus:ring-blue-950"
+          />
+          <button
+            type="button"
+            onClick={() => void sendTest()}
+            className="bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium px-2.5 py-1.5 rounded text-[12px]"
+          >
+            Send test
+          </button>
+        </div>
+      )}
       {selectedAudience && (
         <div className="bg-slate-50 border border-slate-200 rounded p-2 flex items-center justify-between">
           <span className="text-[13px] text-slate-600">
@@ -2380,8 +2877,8 @@ function FilterDropdown({
       <button
         onClick={() => setOpen(!open)}
         className={`flex items-center gap-1.5 border rounded px-2 py-2 text-[13px] font-medium transition whitespace-nowrap ${isActive
-            ? 'bg-blue-50 border-blue-950 text-blue-950'
-            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+          ? 'bg-blue-50 border-blue-950 text-blue-950'
+          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
           }`}
       >
         {value ?? label}
@@ -2395,8 +2892,8 @@ function FilterDropdown({
               setOpen(false);
             }}
             className={`w-full text-left px-2 py-2 rounded text-[13px] ${!isActive
-                ? 'bg-blue-50 text-blue-950 font-medium'
-                : 'text-slate-700 hover:bg-slate-50'
+              ? 'bg-blue-50 text-blue-950 font-medium'
+              : 'text-slate-700 hover:bg-slate-50'
               }`}
           >
             All {label.toLowerCase()}
@@ -2412,8 +2909,8 @@ function FilterDropdown({
                   setOpen(false);
                 }}
                 className={`w-full text-left px-2 py-2 rounded text-[13px] flex items-center justify-between ${selected
-                    ? 'bg-blue-50 text-blue-950 font-medium'
-                    : 'text-slate-700 hover:bg-slate-50'
+                  ? 'bg-blue-50 text-blue-950 font-medium'
+                  : 'text-slate-700 hover:bg-slate-50'
                   }`}
               >
                 <span className="truncate">{opt}</span>
