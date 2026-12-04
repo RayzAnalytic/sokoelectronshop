@@ -146,9 +146,12 @@ export interface VerifyResetTokenResult {
 export interface InviteVerifyResult {
     valid: boolean;
     email: string;
-    role: 'STAFF' | 'OWNER';
-    invited_name: string;
-    invited_by: string;
+    role: 'STAFF' | 'OWNER' | string;
+    name?: string;
+    department?: string;
+    permissions?: string[];
+    invited_name?: string;
+    invited_by?: string | null;
     expires_at?: string;
 }
 

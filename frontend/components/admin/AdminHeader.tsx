@@ -57,6 +57,10 @@ interface CurrentUser {
 function useGlobalSearch(
   query: string,
   enabled: boolean,
+  canProducts: boolean,
+  canOrders: boolean,
+  canCustomers: boolean,
+  canTransactions: boolean,
 ): {
   results: SearchResult[];
   loading: boolean;
@@ -77,14 +81,16 @@ function useGlobalSearch(
     const timer = setTimeout(async () => {
       try {
         const [products, orders, customers, transactions] = await Promise.all([
-          adminApi.products.list(ac.signal).catch(() => []),
-          adminApi.orders
-            .list({ search: q }, ac.signal)
-            .catch(() => ({ results: [] })),
-          adminApi.customers
-            .list({ search: q }, ac.signal)
-            .catch(() => ({ results: [] })),
-          adminApi.transactions.list({ q }, ac.signal).catch(() => []),
+          canProducts ? adminApi.products.list(ac.signal).catch(() => []) : Promise.resolve([]),
+          canOrders
+            ? adminApi.orders.list({ search: q }, ac.signal).catch(() => ({ results: [] }))
+            : Promise.resolve({ results: [] }),
+          canCustomers
+            ? adminApi.customers.list({ search: q }, ac.signal).catch(() => ({ results: [] }))
+            : Promise.resolve({ results: [] }),
+          canTransactions
+            ? adminApi.transactions.list({ q }, ac.signal).catch(() => [])
+            : Promise.resolve([]),
         ]);
 
         if (ac.signal.aborted) return;
@@ -155,12 +161,17 @@ function useGlobalSearch(
       clearTimeout(timer);
       ac.abort();
     };
-  }, [query, enabled]);
+  }, [query, enabled, canProducts, canOrders, canCustomers, canTransactions]);
 
   return { results, loading };
 }
 
-function useNotifications(): {
+function useNotifications(
+  permLoaded: boolean,
+  canOrders: boolean,
+  canInventory: boolean,
+  canReviews: boolean,
+): {
   items: NotificationItem[];
   unreadCount: number;
   markAllRead: () => void;
@@ -171,15 +182,22 @@ function useNotifications(): {
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    if (!permLoaded) return;
     let cancelled = false;
 
     const load = async () => {
       if (document.hidden) return;
 
       const [ordersRes, inventory, reviews] = await Promise.all([
-        adminApi.orders.list({ tab: "pending" }).catch(() => ({ results: [] })),
-        adminApi.inventory.list().catch(() => []),
-        adminApi.reviews.stats().catch(() => null),
+        canOrders
+          ? adminApi.orders.list({ tab: "pending" }).catch(() => ({ results: [] }))
+          : Promise.resolve({ results: [] }),
+        canInventory
+          ? adminApi.inventory.list().catch(() => [])
+          : Promise.resolve([]),
+        canReviews
+          ? adminApi.reviews.stats().catch(() => null)
+          : Promise.resolve(null),
       ]);
 
       if (cancelled) return;
@@ -250,7 +268,7 @@ function useNotifications(): {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [permLoaded, canOrders, canInventory, canReviews]);
 
   const visible = useMemo(
     () => items.filter((i) => !dismissed.has(i.id)),
@@ -341,9 +359,18 @@ function useTheme(): { theme: "light" | "dark"; toggle: () => void } {
 }
 
 export default function AdminHeader() {
-  const { collapsed, toggle } = useAdminShell();
+  const { collapsed, toggle, permLoaded, hasPage } = useAdminShell();
   const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
+
+  const canProducts = hasPage("products");
+  const canOrders = hasPage("orders");
+  const canCustomers = hasPage("customers");
+  const canTransactions = hasPage("transactions");
+  const canInventory = hasPage("inventory");
+  const canReviews = hasPage("reviews");
+  const canUsers = hasPage("users");
+  const canSettings = hasPage("settings");
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -351,6 +378,10 @@ export default function AdminHeader() {
   const { results: searchResults, loading: searchLoading } = useGlobalSearch(
     searchQuery,
     searchOpen,
+    canProducts,
+    canOrders,
+    canCustomers,
+    canTransactions,
   );
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -361,7 +392,7 @@ export default function AdminHeader() {
     markAllRead,
     markOneRead,
     remove: removeNotification,
-  } = useNotifications();
+  } = useNotifications(permLoaded, canOrders, canInventory, canReviews);
 
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -559,14 +590,16 @@ export default function AdminHeader() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setAddOpen(true)}
-            className="hidden sm:inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium px-3 py-2 rounded transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add product
-          </button>
+          {canProducts && (
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="hidden sm:inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium px-3 py-2 rounded transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add product
+            </button>
+          )}
 
           <div ref={notifRef} className="relative">
             <button
@@ -671,15 +704,17 @@ export default function AdminHeader() {
                   )}
                 </div>
 
-                <div className="px-3 py-2 border-t border-slate-200 shrink-0">
-                  <Link
-                    href="/admin/orders?tab=pending"
-                    onClick={() => setNotifOpen(false)}
-                    className="block text-center text-[13px] font-medium text-blue-950 hover:underline"
-                  >
-                    View pending orders
-                  </Link>
-                </div>
+                {canOrders && (
+                  <div className="px-3 py-2 border-t border-slate-200 shrink-0">
+                    <Link
+                      href="/admin/orders?tab=pending"
+                      onClick={() => setNotifOpen(false)}
+                      className="block text-center text-[13px] font-medium text-blue-950 hover:underline"
+                    >
+                      View pending orders
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -732,28 +767,34 @@ export default function AdminHeader() {
                   </div>
                 </div>
 
-                <ul className="py-1">
-                  <li>
-                    <Link
-                      href="/admin/users"
-                      onClick={() => setProfileOpen(false)}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50 transition-colors"
-                    >
-                      <User className="w-3.5 h-3.5 text-slate-400" />
-                      My profile
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/settings?tab=general"
-                      onClick={() => setProfileOpen(false)}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50 transition-colors"
-                    >
-                      <Settings className="w-3.5 h-3.5 text-slate-400" />
-                      Account settings
-                    </Link>
-                  </li>
-                </ul>
+                {(canUsers || canSettings) && (
+                  <ul className="py-1">
+                    {canUsers && (
+                      <li>
+                        <Link
+                          href="/admin/users"
+                          onClick={() => setProfileOpen(false)}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          <User className="w-3.5 h-3.5 text-slate-400" />
+                          Users & Roles
+                        </Link>
+                      </li>
+                    )}
+                    {canSettings && (
+                      <li>
+                        <Link
+                          href="/admin/settings?tab=general"
+                          onClick={() => setProfileOpen(false)}
+                          className="w-full flex items-center gap-2 px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          <Settings className="w-3.5 h-3.5 text-slate-400" />
+                          Account settings
+                        </Link>
+                      </li>
+                    )}
+                  </ul>
+                )}
 
                 <div className="border-t border-slate-100">
                   <button
@@ -774,14 +815,16 @@ export default function AdminHeader() {
         </div>
       </header>
 
-      <AddProductModal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        onSave={(data) => {
-          console.log("New product:", data);
-          alert(`Saved "${data.name}"`);
-        }}
-      />
+      {canProducts && (
+        <AddProductModal
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          onSave={(data) => {
+            console.log("New product:", data);
+            alert(`Saved "${data.name}"`);
+          }}
+        />
+      )}
     </>
   );
 }

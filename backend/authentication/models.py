@@ -94,6 +94,12 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def redirect_path(self) -> str:
         if self.is_admin_role:
+            try:
+                profile = self.staff_profile
+                if profile and profile.dashboard_url:
+                    return profile.dashboard_url
+            except Exception:
+                pass
             return settings.STAFF_REDIRECT_PATH
         return settings.CUSTOMER_REDIRECT_PATH
 

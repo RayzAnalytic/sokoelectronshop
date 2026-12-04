@@ -3,10 +3,39 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, Loader2, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Key, Loader2, ShieldAlert } from 'lucide-react';
 import { api, ApiError, type InviteVerifyResult } from '@/lib/api';
 
 const MIN_PASSWORD_LENGTH = 10;
+
+const PAGE_LABELS: Record<string, string> = {
+  overview: 'Overview',
+  analytics: 'Analytics',
+  reports: 'Reports',
+  products: 'Products',
+  categories: 'Categories',
+  brands: 'Brands',
+  inventory: 'Inventory',
+  suppliers: 'Suppliers',
+  discounts: 'Discounts',
+  reviews: 'Reviews',
+  orders: 'Orders',
+  pos: 'POS',
+  transactions: 'Transactions',
+  payments: 'Payments',
+  shipping: 'Shipping',
+  'returns-refunds': 'Returns & Refunds',
+  customers: 'Customers',
+  users: 'Users',
+  newsletter: 'Newsletter',
+  campaigns: 'Campaigns',
+  social: 'Social',
+  tiktok: 'TikTok Business',
+  whatsapp: 'WhatsApp',
+  banner: 'Banner',
+  posters: 'Posters',
+  settings: 'Settings',
+};
 
 function AcceptInviteContent() {
   const router = useRouter();
@@ -78,6 +107,9 @@ function AcceptInviteContent() {
         password,
         confirm_password: confirmPassword,
       });
+      if (typeof document !== 'undefined') {
+        document.cookie = 'rt_staff=1; path=/; max-age=86400; samesite=lax';
+      }
       setDone(true);
       router.replace(res.redirect_to || '/admin');
     } catch (err) {
@@ -128,11 +160,13 @@ function AcceptInviteContent() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="bg-white border border-slate-200 rounded p-6 flex items-center gap-2 text-[13px] text-emerald-700">
           <CheckCircle2 className="w-4 h-4" />
-          Account activated — redirecting to your dashboard…
+          Account activated — redirecting to your assigned page…
         </div>
       </div>
     );
   }
+
+  const assignedPages = Array.isArray(invite.permissions) ? invite.permissions : [];
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
@@ -143,6 +177,25 @@ function AcceptInviteContent() {
             Invited as <span className="font-medium text-slate-800">{invite.role}</span> ({invite.email})
           </p>
         </div>
+
+        {assignedPages.length > 0 && (
+          <div className="rounded border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+            <p className="text-[12px] font-semibold text-slate-700 inline-flex items-center gap-1.5">
+              <Key className="w-3.5 h-3.5 text-blue-950" />
+              Assigned dashboard pages ({assignedPages.length})
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {assignedPages.map((k) => (
+                <span
+                  key={k}
+                  className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[12px] text-slate-700"
+                >
+                  {PAGE_LABELS[k] || k}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
 
         {error && (
           <div className="bg-red-50 border border-red-200 rounded px-3 py-2 text-[13px] text-red-700">
