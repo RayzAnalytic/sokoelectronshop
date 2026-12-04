@@ -1,3 +1,4 @@
+import uuid
 from django.conf import settings
 from django.contrib.auth import login as django_login, logout as django_logout
 from django.contrib.auth.password_validation import validate_password
@@ -706,10 +707,18 @@ class StaffInviteVerifyView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        try:
+            token_uuid = uuid.UUID(token)
+        except (ValueError, TypeError):
+            return Response(
+                {"detail": "Invalid or expired invite."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         invite = (
             StaffInvite.objects
             .select_related("invited_by")
-            .filter(token=token)
+            .filter(token=token_uuid)
             .first()
         )
 
@@ -772,7 +781,15 @@ class StaffInviteAcceptView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        invite = StaffInvite.objects.filter(token=token).first()
+        try:
+            token_uuid = uuid.UUID(token)
+        except (ValueError, TypeError):
+            return Response(
+                {"detail": "Invalid or expired invite."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        invite = StaffInvite.objects.filter(token=token_uuid).first()
         if not invite or not invite.is_valid:
             return Response(
                 {"detail": "Invalid or expired invite."},
@@ -782,6 +799,12 @@ class StaffInviteAcceptView(APIView):
         if User.objects.filter(email=invite.email).exists():
             return Response(
                 {"detail": "An account with this email already exists."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        if phone and User.objects.phone_exists(phone):
+            return Response(
+                {"detail": "This phone number is already in use by another account. Leave phone blank or use a different number."},
                 status=status.HTTP_409_CONFLICT,
             )
 
@@ -817,12 +840,13 @@ class StaffInviteAcceptView(APIView):
 
             invite.mark_accepted(user)
 
-        django_login(
-            request,
-            user,
-            backend="django.contrib.auth.backends.ModelBackend",
-        )
-        request.session["device_mode"] = "admin"
+        if hasattr(request, "session"):
+            django_login(
+                request,
+                user,
+                backend="django.contrib.auth.backends.ModelBackend",
+            )
+            request.session["device_mode"] = "admin"
 
         redirect_to = profile.dashboard_url
 

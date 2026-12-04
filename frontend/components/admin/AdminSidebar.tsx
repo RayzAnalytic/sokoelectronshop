@@ -365,13 +365,13 @@ export default function AdminSidebar() {
                 <div className="text-white flex items-center justify-center shrink-0">
                   <img
                     src="/logo.jpeg"
-                    alt="Racetech Hub"
+                    alt="Raze Store"
                     className="h-10 w-10 object-contain"
                   />
                 </div>
 
                 <span className="text-[13px] font-semibold truncate">
-                  Racetech Admin
+                  Raze Store
                 </span>
               </Link>
 

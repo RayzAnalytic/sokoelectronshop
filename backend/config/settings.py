@@ -58,7 +58,7 @@ env = environ.Env(
     OPENROUTER_BASE_URL=(str, "https://openrouter.ai/api/v1"),
     OPENROUTER_MODEL=(str, "openai/gpt-4o-mini"),
     OPENROUTER_HTTP_REFERER=(str, ""),
-    OPENROUTER_X_TITLE=(str, "Racetech Hub Admin"),
+    OPENROUTER_X_TITLE=(str, "Raze Store Admin"),
     OPENROUTER_MONTHLY_BUDGET_KES=(int, 2000),
     AI_KEY_ENC_KEY=(str, ""),
 
@@ -71,7 +71,7 @@ env = environ.Env(
     BREVO_SENDER_EMAIL=(str, ""),
     BREVO_SENDER_NAME=(str, ""),
 
-    SHOP_NAME=(str, "Racetech Hub"),
+    SHOP_NAME=(str, "Raze Store"),
 
     WHATSAPP_ENABLED=(bool, False),
     WHATSAPP_DRY_RUN=(bool, True),

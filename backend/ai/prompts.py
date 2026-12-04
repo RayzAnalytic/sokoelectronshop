@@ -1,6 +1,6 @@
 from django.conf import settings
 
-SHOP_NAME = getattr(settings, "SHOP_NAME", "Racetech Hub")
+SHOP_NAME = getattr(settings, "SHOP_NAME", "Raze Store")
 
 SYSTEM_PROMPT_TEMPLATE = """You are a friendly, concise shopping assistant for {shop_name}, an electronics store in Kenya.
 
@@ -81,7 +81,7 @@ POLICIES = {
     ),
     "contact": (
         "WhatsApp is the fastest way to reach us. You can also email "
-        "support@racetechhub.co.ke or call the store during opening hours."
+        "support@razestore.co.ke or call the store during opening hours."
     ),
 }
 

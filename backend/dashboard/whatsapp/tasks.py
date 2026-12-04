@@ -1456,7 +1456,7 @@ def _run_whatsapp_ai_reply(conv: WhatsAppConversation, inbound_body: str) -> str
     if rl_secs > 0:
         cache.set(rl_key, 1, timeout=rl_secs)
 
-    shop_name = getattr(settings, "SHOP_NAME", "Racetech Hub")
+    shop_name = getattr(settings, "SHOP_NAME", "Raze Store")
     frontend_url = getattr(settings, "FRONTEND_URL", "").rstrip("/")
     model_name = getattr(settings, "WHATSAPP_BOT_MODEL", "openai/gpt-oss-120b") or "openai/gpt-oss-120b"
     fallback_model = "openai/gpt-oss-20b"

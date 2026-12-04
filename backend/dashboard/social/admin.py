@@ -1052,6 +1052,6 @@ class SocialReportAdmin(admin.ModelAdmin):
             self.message_user(request, f"{enqueued} report(s) queued for regeneration.", messages.SUCCESS)
 
 
-admin.site.site_header = "SokoFlow Admin"
-admin.site.site_title = "SokoFlow Admin"
+admin.site.site_header = "Raze Store Admin"
+admin.site.site_title = "Raze Store Admin"
 admin.site.index_title = "Dashboard"

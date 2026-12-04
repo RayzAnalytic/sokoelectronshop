@@ -1199,7 +1199,7 @@ export default function UsersAndRolesPage() {
                 type="email"
                 value={inviteEmail}
                 onChange={setInviteEmail}
-                placeholder="david@sokoflow.co.ke"
+                placeholder="david@razestore.co.ke"
                 required
               />
             </div>

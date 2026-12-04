@@ -403,6 +403,12 @@ class InviteAcceptView(generics.GenericAPIView):
         password = serializer.validated_data["password"]
         phone = (serializer.validated_data.get("phone") or "").strip()
 
+        if phone and User.objects.phone_exists(phone):
+            return Response(
+                {"detail": "This phone number is already in use by another account. Leave phone blank or use a different number."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         name_parts = (invite.name or "").split(maxsplit=1)
         first_name = name_parts[0] if name_parts else ""
         last_name = name_parts[1] if len(name_parts) > 1 else ""
@@ -445,12 +451,13 @@ class InviteAcceptView(generics.GenericAPIView):
 
             invite.mark_accepted(user)
 
-        django_login(
-            request,
-            user,
-            backend="django.contrib.auth.backends.ModelBackend",
-        )
-        request.session["device_mode"] = "admin"
+        if hasattr(request, "session"):
+            django_login(
+                request,
+                user,
+                backend="django.contrib.auth.backends.ModelBackend",
+            )
+            request.session["device_mode"] = "admin"
 
         refresh = RefreshToken.for_user(user)
         return Response(

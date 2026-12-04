@@ -113,9 +113,21 @@ function AcceptInviteContent() {
       setDone(true);
       router.replace(res.redirect_to || '/admin');
     } catch (err) {
-      if (err instanceof ApiError && typeof err.data === 'object' && err.data && 'detail' in err.data) {
-        const d = (err.data as { detail: unknown }).detail;
-        setError(Array.isArray(d) ? d.join(' ') : String(d));
+      if (err instanceof ApiError) {
+        if (err.data && typeof err.data === 'object') {
+          const obj = err.data as Record<string, unknown>;
+          if ('detail' in obj && obj.detail) {
+            const d = obj.detail;
+            setError(Array.isArray(d) ? d.join(' ') : String(d));
+          } else {
+            const firstMsg = Object.values(obj).flat().map(String).find(Boolean);
+            setError(firstMsg || err.message || 'Could not complete setup. Please try again.');
+          }
+        } else {
+          setError(err.message || `Request failed (${err.status}).`);
+        }
+      } else if (err instanceof Error && err.message) {
+        setError(err.message);
       } else {
         setError('Could not complete setup. Please try again.');
       }

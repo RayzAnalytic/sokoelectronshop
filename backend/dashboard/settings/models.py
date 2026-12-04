@@ -41,7 +41,7 @@ class GeneralSettings(SingletonModel):
     DATE_FMT = [('DD/MM/YYYY', 'DD/MM/YYYY'), ('MM/DD/YYYY', 'MM/DD/YYYY'), ('YYYY-MM-DD', 'ISO')]
     WEIGHT   = [('kg', 'Kilogram'), ('g', 'Gram'), ('lb', 'Pound')]
 
-    business_name = models.CharField(max_length=200, default='SokoFlow Commerce')
+    business_name = models.CharField(max_length=200, default='Raze Store')
     tagline       = models.CharField(max_length=255, blank=True)
     contact_email = models.EmailField(blank=True)
     contact_phone = models.CharField(max_length=32, blank=True)
@@ -171,7 +171,7 @@ class ShippingSettings(SingletonModel):
 class ShippingProvider(models.Model):
     KEY = [
         ('g4s', 'G4S Kenya'), ('fargo', 'Fargo Courier'),
-        ('sendy', 'Sendy'), ('riders', 'SokoFlow Riders'),
+        ('sendy', 'Sendy'), ('riders', 'Raze Store Riders'),
     ]
 
     key         = models.CharField(max_length=16, choices=KEY, unique=True)

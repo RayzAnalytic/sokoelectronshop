@@ -1744,7 +1744,7 @@ function TemplateModal({
           type="text"
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder="Karibu {{name}} — welcome to SokoFlow"
+          placeholder="Karibu {{name}} — welcome to Raze Store"
           className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
         />
       </div>
@@ -1831,7 +1831,7 @@ function TemplateModal({
             type="url"
             value={ctaUrl}
             onChange={(e) => setCtaUrl(e.target.value)}
-            placeholder="https://sokoflow.co.ke/shop"
+            placeholder="https://razestore.co.ke/shop"
             className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
           />
         </div>
@@ -2160,7 +2160,7 @@ function CampaignModal({
             type="url"
             value={ctaUrl}
             onChange={(e) => setCtaUrl(e.target.value)}
-            placeholder="https://sokoflow.co.ke/shop"
+            placeholder="https://razestore.co.ke/shop"
             className="w-full bg-white border border-slate-200 rounded px-3 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
           />
         </div>

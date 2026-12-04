@@ -284,6 +284,6 @@ class DiscountAdmin(admin.ModelAdmin):
         )
 
 
-admin.site.site_header = "Racetech Hub Administration"
-admin.site.site_title = "Racetech Hub Admin"
+admin.site.site_header = "Raze Store Administration"
+admin.site.site_title = "Raze Store Admin"
 admin.site.index_title = "Catalog, Checkout & Accounts"

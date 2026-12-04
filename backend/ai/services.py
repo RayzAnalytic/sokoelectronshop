@@ -124,7 +124,7 @@ def _get_client():
     default_headers = None
     if cfg["provider"] == "openrouter":
         referer = getattr(settings, "OPENROUTER_HTTP_REFERER", "") or ""
-        title = getattr(settings, "OPENROUTER_X_TITLE", "") or "Racetech Hub AI Assistant"
+        title = getattr(settings, "OPENROUTER_X_TITLE", "") or "Raze Store AI Assistant"
         default_headers = {"X-Title": title}
         if referer:
             default_headers["HTTP-Referer"] = referer
