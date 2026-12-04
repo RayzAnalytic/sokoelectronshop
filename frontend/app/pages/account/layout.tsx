@@ -86,7 +86,6 @@ export default function AccountLayout({
         const { unread } = await api.notificationsUnreadCount();
         if (!cancelled) setUnreadCount(unread);
       } catch {
-        /* ignore */
       }
     };
 
@@ -126,7 +125,6 @@ export default function AccountLayout({
     try {
       await api.logout();
     } catch {
-      /* ignore */
     } finally {
       setSigningOut(false);
       router.replace("/");
@@ -143,20 +141,10 @@ export default function AccountLayout({
     return (user.email?.[0] ?? "?").toUpperCase();
   })();
 
-  const displayName = (() => {
+  const profileTitle = (() => {
     if (!user) return "Account";
     const name = `${user.first_name || ""} ${user.last_name || ""}`.trim();
     return name || user.email;
-  })();
-
-  const maskedEmail = (() => {
-    const email = user?.email;
-    if (!email) return "";
-    const [local, domain] = email.split("@");
-    if (!domain) return "••••••";
-    if (local.length <= 2) return `${local.slice(0, 1)}•••@${domain}`;
-    const dots = "•".repeat(Math.min(local.length - 2, 5));
-    return `${local.slice(0, 1)}${dots}${local.slice(-1)}@${domain}`;
   })();
 
   if (isLoading) {
@@ -217,8 +205,8 @@ export default function AccountLayout({
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-2.5 px-3 py-2.5 sm:py-2 rounded text-sm transition-colors ${isActive
-                    ? "bg-blue-50 text-blue-950 font-semibold border-l-2 border-blue-950"
-                    : "text-slate-700 hover:bg-slate-50 active:bg-slate-100"
+                  ? "bg-blue-50 text-blue-950 font-semibold border-l-2 border-blue-950"
+                  : "text-slate-700 hover:bg-slate-50 active:bg-slate-100"
                   }`}
               >
                 <Icon
@@ -242,20 +230,13 @@ export default function AccountLayout({
 
       <div className="shrink-0 border-t border-slate-200">
         <div className="p-2 bg-slate-50 border-b border-slate-100">
-          <div className="flex items-center gap-2">
+          <div
+            className="flex items-center justify-center"
+            title={profileTitle}
+            aria-label="Account"
+          >
             <div className="w-10 h-10 shrink-0 rounded-full bg-blue-950 text-white flex items-center justify-center font-bold text-sm">
               {initials}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900 truncate">
-                {displayName}
-              </p>
-              <p
-                className="text-[11px] text-slate-500 truncate"
-                title="Email hidden for privacy"
-              >
-                {maskedEmail}
-              </p>
             </div>
           </div>
         </div>
