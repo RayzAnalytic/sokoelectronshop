@@ -118,9 +118,9 @@ export default function BestSellingProducts() {
 
     if (loading && products.length === 0) {
         return (
-            <section className="bg-white py-4 xs:py-5 sm:py-6 lg:py-8 border-b border-slate-200">
-                <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-3 xs:mb-3 gap-1.5 sm:gap-0">
+            <section className="bg-white py-3 xs:py-5 sm:py-6 lg:py-8 border-b border-slate-200">
+                <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-2 xs:mb-3 gap-1.5 sm:gap-0">
                         <div className="min-w-0">
                             <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-slate-900">
                                 Best Selling <span className="text-blue-950">Products</span>
@@ -154,12 +154,12 @@ export default function BestSellingProducts() {
 
     if (!loading && hasLoadedOnce && (error || products.length === 0)) {
         return (
-            <section className="bg-white py-10 xs:py-12 border-b border-slate-200">
-                <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 text-center">
+            <section className="bg-white py-8 xs:py-12 border-b border-slate-200">
+                <div className="max-w-8xl mx-auto px-2 xs:px-4 sm:px-6 lg:px-8 text-center">
                     <h2 className="text-base xs:text-lg sm:text-xl font-bold text-slate-900 mb-0.5">
                         Best Selling <span className="text-blue-950">Products</span>
                     </h2>
-                    <p className="text-[11px] xs:text-[12px] sm:text-xs text-slate-500 mb-3">
+                    <p className="text-[12px] xs:text-[12px] sm:text-xs text-slate-500 mb-3">
                         {error ?? 'No best sellers are available right now.'}
                     </p>
                     <Link
@@ -174,21 +174,21 @@ export default function BestSellingProducts() {
     }
 
     return (
-        <section className="bg-white py-4 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
-            <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
+        <section className="bg-white py-3 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
+            <div className="max-w-8xl mx-auto px-2 xs:px-4 sm:px-5 lg:px-6">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-3 gap-1.5 sm:gap-0">
                     <div className="min-w-0">
                         <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-slate-900">
                             Best Selling <span className="text-blue-950">Products</span>
                         </h2>
-                        <p className="text-[11px] xs:text-[12px] sm:text-[13px] text-slate-500 mt-1">
+                        <p className="text-[12px] xs:text-[12px] sm:text-[13px] text-slate-500 mt-1">
                             Customer favorites loved for exceptional quality,
                             performance, and value.
                         </p>
                     </div>
                     <Link
                         href="/pages/best-selling"
-                        className="text-[11px] xs:text-[12px] sm:text-[13px] font-medium text-slate-900 hover:text-blue-950 hover:underline mt-1 sm:mt-0 inline-flex items-center shrink-0 self-start sm:self-auto transition-colors"
+                        className="text-[12px] xs:text-[12px] sm:text-[13px] font-medium text-slate-900 hover:text-blue-950 hover:underline mt-1 sm:mt-0 inline-flex items-center shrink-0 self-start sm:self-auto transition-colors"
                     >
                         View all best sellers →
                     </Link>
@@ -233,12 +233,12 @@ export default function BestSellingProducts() {
                                                 Best Seller
                                             </span>
                                             {discountPercentage && (
-                                                <span className="bg-blue-950 text-white font-bold text-[9px] xs:text-[10px] sm:text-[12px] px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow">
+                                                <span className="bg-blue-950 text-white font-bold text-[10px] xs:text-[10px] sm:text-[12px] px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow">
                                                     -{discountPercentage}%
                                                 </span>
                                             )}
                                             <span
-                                                className={`text-[9px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded ${stock.bg}`}
+                                                className={`text-[10px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded ${stock.bg}`}
                                             >
                                                 {stock.label}
                                             </span>
@@ -262,15 +262,15 @@ export default function BestSellingProducts() {
 
                                     <div className="p-1.5 xs:p-2 sm:p-3 pb-1">
                                         <div className="flex items-center justify-between gap-1">
-                                            <p className="text-[10px] xs:text-[11px] sm:text-[12px] font-medium text-slate-500 uppercase truncate">
+                                            <p className="text-[12px] xs:text-[12px] sm:text-[12px] font-medium text-slate-500 uppercase truncate">
                                                 {product.brand}
                                             </p>
-                                            <p className="text-[10px] xs:text-[11px] sm:text-[12px] text-slate-500 truncate shrink-0">
+                                            <p className="text-[12px] xs:text-[12px] sm:text-[12px] text-slate-500 truncate shrink-0">
                                                 {product.category}
                                             </p>
                                         </div>
 
-                                        <h3 className="text-[11px] xs:text-[12px] sm:text-[13px] font-semibold text-slate-900 group-hover:text-blue-950 transition-colors line-clamp-2 mt-0.5 mb-1">
+                                        <h3 className="text-[12px] xs:text-[12px] sm:text-[13px] font-semibold text-slate-900 group-hover:text-blue-950 transition-colors line-clamp-2 mt-0.5 mb-1">
                                             {product.name}
                                         </h3>
 
@@ -279,7 +279,7 @@ export default function BestSellingProducts() {
                                                 <div className="flex items-center text-blue-950">
                                                     <Star className="w-2.5 h-2.5 xs:w-3 xs:h-3 sm:w-3.5 sm:h-3.5 fill-current" />
                                                 </div>
-                                                <span className="text-[10px] xs:text-[11px] sm:text-[12px] font-medium text-slate-900">
+                                                <span className="text-[12px] xs:text-[12px] sm:text-[12px] font-medium text-slate-900">
                                                     {toNum(product.rating).toFixed(1)}
                                                 </span>
                                                 <span className="text-[10px] xs:text-[11px] sm:text-[12px] text-slate-500 truncate">

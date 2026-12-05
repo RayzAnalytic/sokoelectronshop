@@ -221,7 +221,7 @@ export default function AIAssistantButton({
                 <div
                     aria-hidden="true"
                     onClick={closePanel}
-                    className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm transition-opacity duration-150"
+                    className="fixed inset-0 z-40 bg-blue-900/50 backdrop-blur-sm transition-opacity duration-150"
                 />
             )}
 
@@ -242,21 +242,21 @@ export default function AIAssistantButton({
                     } ${className}`}
             >
                 <div
-                    className="bg-white border border-slate-200 rounded overflow-hidden flex flex-col
+                    className="bg-white border border-blue-200 rounded overflow-hidden flex flex-col
                      w-[calc(100vw-0.5rem)] h-[calc(100dvh-0.5rem)]
                      md:w-[72vw] md:min-w-[620px] md:max-w-[860px] md:h-[88vh] md:min-h-[560px] md:max-h-[900px]"
                 >
                     <div className="bg-blue-950 text-white px-4 py-3 flex items-center gap-2 shrink-0">
                         <div className="relative h-9 w-9 rounded-full bg-white text-blue-950 flex items-center justify-center shrink-0">
                             <TbMessageChatbot className="h-4 w-4" />
-                            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-blue-950 border-2 border-white" />
-                            <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-slate-400 ring-2 ring-white" />
+                            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-blue-950 border border-white" />
+                            <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-slate-400 ring-1 ring-white" />
                         </div>
                         <div className="flex-1 min-w-0">
                             <p className="text-[14px] font-semibold truncate">
                                 {shopName}
                             </p>
-                            <p className="text-[11px] text-slate-300 mt-0.5 tracking-wide uppercase">
+                            <p className="text-[12px] text-slate-300 mt-0.5 uppercase">
                                 Feel the Quality
                             </p>
                         </div>
@@ -264,7 +264,7 @@ export default function AIAssistantButton({
                             type="button"
                             onClick={closePanel}
                             aria-label="Close assistant"
-                            className="h-7 w-7 -mr-1 flex items-center justify-center rounded text-slate-200 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                            className="h-7 w-7 -mr-1 flex items-center justify-center rounded text-slate-200 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/70"
                         >
                             <LuX className="w-4 h-4" />
                         </button>
@@ -272,7 +272,7 @@ export default function AIAssistantButton({
 
                     <div
                         ref={scrollRef}
-                        className="flex-1 overflow-y-auto px-4 py-3 space-y-2 bg-slate-50"
+                        className="flex-1 overflow-y-auto px-3 py-3 space-y-2 bg-slate-50"
                     >
                         {messages.map((m) => (
                             <MessageBubble
@@ -306,7 +306,7 @@ export default function AIAssistantButton({
                                 onKeyDown={onInputKeyDown}
                                 placeholder="Ask about products, delivery, M-Pesa…"
                                 aria-label="Message the AI assistant"
-                                className="w-full bg-slate-50 border border-slate-200 rounded-sm pl-3 pr-14 py-3 text-[14px] text-slate-900 placeholder:text-slate-500 resize-none focus:outline-none focus:ring-1 focus:ring-blue-950/30 focus:border-blue-950/50 min-h-[72px] max-h-40 leading-relaxed"
+                                className="w-full bg-slate-50 border border-slate-200 rounded pl-3 pr-14 py-3 text-[14px] text-slate-900 placeholder:text-slate-500 resize-none focus:outline-none focus:ring-1 focus:ring-blue-950/30 focus:border-blue-950/50 min-h-[72px] max-h-40"
                             />
                             <button
                                 type="submit"
@@ -335,15 +335,15 @@ export default function AIAssistantButton({
                     aria-label="Open AI assistant"
                     aria-expanded={open}
                     aria-controls={panelId}
-                    className="group relative h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-blue-950 hover:bg-blue-900 text-white shadow-lg ring-2 ring-white/90 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-950/40"
+                    className="group relative h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-blue-950 hover:bg-blue-900 text-white shadow ring-1 ring-white/90 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-1 focus-visible:ring-1 focus-visible:ring-blue-950/40"
                 >
                     <TbMessageChatbot className="w-5 h-5 sm:w-6 sm:h-6" />
-                    <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-white ring-2 ring-blue-950" />
+                    <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-white ring-1 ring-blue-950" />
                 </button>
 
                 <span
                     aria-hidden="true"
-                    className="hidden sm:block absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap bg-blue-950 text-white text-[11px] font-medium px-2.5 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                    className="hidden sm:block absolute right-full mr-2 top-1/2 -translate-y-1/2 whitespace-nowrap bg-blue-950 text-white text-[12px] font-medium px-2.5 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
                 >
                     RAZE Store
                 </span>
@@ -380,7 +380,7 @@ function MessageBubble({
                     }`}
             >
                 <div
-                    className={`${bubbleCorner} px-3.5 py-2.5 text-[13px] whitespace-pre-wrap ${isUser
+                    className={`${bubbleCorner} px-3 py-2 text-[13px] whitespace-pre-wrap ${isUser
                         ? 'bg-blue-950 text-white font-semibold'
                         : 'bg-white border border-slate-200 text-slate-900'
                         }`}
@@ -403,9 +403,9 @@ function MessageBubble({
                                             p.url ||
                                             `/pages/products?open=${p.id}`
                                         }
-                                        className="group flex items-center gap-3 bg-white border border-slate-200 hover:border-blue-950 hover:shadow rounded p-2.5 transition-all"
+                                        className="group flex items-center gap-3 bg-white border border-blue-200 hover:border-blue-950 hover:shadow rounded p-2.5 transition-all"
                                     >
-                                        <div className="h-14 w-14 rounded-md bg-slate-50 border border-slate-100 overflow-hidden shrink-0">
+                                        <div className="h-14 w-14 rounded-md bg-slate-50 border border-blue-100 overflow-hidden shrink-0">
                                             <img
                                                 src={image}
                                                 alt=""
@@ -447,7 +447,7 @@ function MessageBubble({
                                 type="button"
                                 onClick={() => onChip(c)}
                                 disabled={chipsDisabled}
-                                className="text-[12px] font-medium text-slate-700 bg-white border border-slate-200 hover:bg-blue-950 hover:text-white hover:border-blue-950 px-3 py-1 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="text-[12px] font-medium text-slate-700 bg-white border border-blue-200 hover:bg-blue-950 hover:text-white hover:border-blue-950 px-3 py-1 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {c}
                             </button>
@@ -465,7 +465,7 @@ function TypingBubble() {
             <span className="h-8 w-8 rounded-full bg-blue-950 text-white flex items-center justify-center shrink-0">
                 <LuBot className="w-4 h-4" />
             </span>
-            <div className="bg-white border border-slate-200 rounded-lg rounded-tl-none px-3.5 py-2.5 flex items-center gap-1">
+            <div className="bg-white border border-slate-200 rounded-lg rounded-tl-none px-3 py-2 flex items-center gap-1">
                 {[0, 1, 2].map((i) => (
                     <span
                         key={i}

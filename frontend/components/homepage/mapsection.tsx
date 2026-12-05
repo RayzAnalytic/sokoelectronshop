@@ -53,6 +53,7 @@ const STORE = {
     hours: 'Mon – Sat: 8:00 AM – 7:00 PM',
     closed: 'Sunday: Closed',
     image: '/raze.png',
+    image1: '/raze1.png',
 };
 
 const CONTACT = {
@@ -171,7 +172,7 @@ export default function StoreLocator() {
     return (
         <section
             className="relative w-full min-h-screen bg-cover bg-center bg-no-repeat bg-fixed"
-            style={{ backgroundImage: `url(${STORE.image})` }}
+            style={{ backgroundImage: `url(${STORE.image1})` }}
             aria-label="RAZE STORE Company Profile and Store Location"
         >
             <div
@@ -187,19 +188,17 @@ export default function StoreLocator() {
                         className="h-14 w-14 rounded object-cover shrink-0 ring-2 ring-white/60"
                     />
                     <div className="min-w-0">
-                        <p className="text-[12px] font-semibold uppercase text-blue-100 tracking-widest leading-none">
-                            Company Profile
-                        </p>
-                        <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-lg leading-tight">
+                        
+                        <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-lg">
                             {COMPANY.name}
                         </h1>
-                        <p className="text-[13px] font-medium text-blue-50 uppercase tracking-wide leading-none">
+                        <p className="text-[13px] font-medium text-blue-50 uppercase">
                             {COMPANY.tagline}
                         </p>
                     </div>
                 </div>
 
-                <p className="text-[14px] sm:text-[15px] text-white leading-snug max-w-4xl">
+                <p className="text-[14px] sm:text-[15px] text-white max-w-4xl">
                     {COMPANY.description}
                 </p>
 
@@ -235,7 +234,7 @@ export default function StoreLocator() {
                 <div className="border-t border-white/40 pt-2.5">
                     <div className="flex flex-col md:flex-row gap-3">
                         <div className="md:w-2/5 shrink-0">
-                            <div className="relative rounded-lg overflow-hidden shadow-2xl ring-1 ring-white/50">
+                            <div className="relative rounded-lg overflow-hidden shadow ring-1 ring-white/50">
                                 <img
                                     src={STORE.image}
                                     alt={`${STORE.name} storefront`}
@@ -248,35 +247,35 @@ export default function StoreLocator() {
                         </div>
 
                         <div className="md:w-3/5 space-y-1">
-                            <h2 className="text-xl sm:text-2xl font-bold drop-shadow-lg leading-tight">
+                            <h2 className="text-xl sm:text-2xl font-bold drop-shadow-lg">
                                 {STORE.name}
                             </h2>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-start gap-2 leading-tight">
+                            <p className="text-[13px] sm:text-[14px] text-white flex items-start gap-2">
                                 <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-blue-100" />
                                 <span>
                                     {STORE.address}, {STORE.city}
                                 </span>
                             </p>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-start gap-2 leading-tight">
+                            <p className="text-[13px] sm:text-[14px] text-white flex items-start gap-2">
                                 <Info className="h-4 w-4 shrink-0 mt-0.5 text-blue-100" />
-                                <span>Nearby: {STORE.landmarks}</span>
+                                Nearby: {STORE.landmarks}
                             </p>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-center gap-2 leading-tight">
+                            <p className="text-[13px] sm:text-[14px] text-white flex items-center gap-2">
                                 <Clock className="h-4 w-4 shrink-0 text-blue-100" />
                                 <span>{STORE.hours}</span>
                             </p>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-center gap-2 leading-tight">
+                            <p className="text-[13px] sm:text-[14px] text-white flex items-center gap-2">
                                 <Clock className="h-4 w-4 shrink-0 text-blue-100" />
                                 <span>{STORE.closed}</span>
                             </p>
 
                             <a
                                 href={`tel:${STORE.phone}`}
-                                className="text-[13px] sm:text-[14px] text-white hover:text-blue-100 flex items-center gap-2 font-semibold transition-colors leading-tight"
+                                className="text-[13px] sm:text-[14px] text-white hover:text-blue-100 flex items-center gap-2 font-semibold transition-colors"
                             >
                                 <Phone className="h-4 w-4 shrink-0 text-blue-100" />
                                 {STORE.displayPhone}
@@ -307,7 +306,7 @@ export default function StoreLocator() {
                 </div>
 
                 <div className="border-t border-white/40 pt-2.5">
-                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5 leading-tight">
+                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5">
                         Our Services
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5">
@@ -317,10 +316,10 @@ export default function StoreLocator() {
                                 <div key={s.title} className="flex items-start gap-2">
                                     <Icon className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
                                     <div className="min-w-0">
-                                        <h3 className="text-[13px] sm:text-[14px] font-semibold leading-tight">
+                                        <h3 className="text-[13px] sm:text-[14px] font-semibold">
                                             {s.title}
                                         </h3>
-                                        <p className="text-[12px] sm:text-[13px] text-white leading-tight">
+                                        <p className="text-[12px] sm:text-[13px] text-white">
                                             {s.description}
                                         </p>
                                     </div>
@@ -331,7 +330,7 @@ export default function StoreLocator() {
                 </div>
 
                 <div className="border-t border-white/40 pt-2.5">
-                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5 leading-tight">
+                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5">
                         Contact &amp; Customer Support
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-1.5">
@@ -341,10 +340,10 @@ export default function StoreLocator() {
                         >
                             <Phone className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
                             <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase text-blue-100 tracking-wide leading-none">
+                                <p className="text-[11px] font-semibold uppercase text-blue-100">
                                     Phone
                                 </p>
-                                <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100 leading-tight">
+                                <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
                                     {CONTACT.displayPhone}
                                 </p>
                             </div>
@@ -359,10 +358,10 @@ export default function StoreLocator() {
                             >
                                 <FaWhatsapp className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
                                 <div className="min-w-0">
-                                    <p className="text-[11px] font-semibold uppercase text-blue-100 tracking-wide leading-none">
+                                    <p className="text-[11px] font-semibold uppercase text-blue-100 ">
                                         WhatsApp
                                     </p>
-                                    <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100 leading-tight">
+                                    <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
                                         Chat with us
                                     </p>
                                 </div>
@@ -377,10 +376,10 @@ export default function StoreLocator() {
                         >
                             <MapPin className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
                             <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase text-blue-100 tracking-wide leading-none">
+                                <p className="text-[11px] font-semibold uppercase text-blue-100">
                                     Visit Us
                                 </p>
-                                <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100 leading-tight">
+                                <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
                                     {STORE.address}, {STORE.city}
                                 </p>
                             </div>
@@ -389,10 +388,10 @@ export default function StoreLocator() {
                         <div className="flex items-start gap-2">
                             <Clock className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
                             <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase text-blue-100 tracking-wide leading-none">
+                                <p className="text-[11px] font-semibold uppercase text-blue-100">
                                     Support Hours
                                 </p>
-                                <p className="text-[13px] sm:text-[14px] font-semibold leading-tight">
+                                <p className="text-[13px] sm:text-[14px] font-semibold">
                                     {CONTACT.supportHours}
                                 </p>
                             </div>
@@ -405,10 +404,10 @@ export default function StoreLocator() {
                             >
                                 <Info className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
                                 <div className="min-w-0">
-                                    <p className="text-[11px] font-semibold uppercase text-blue-100 tracking-wide leading-none">
+                                    <p className="text-[11px] font-semibold uppercase text-blue-100 ">
                                         Email
                                     </p>
-                                    <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100 leading-tight">
+                                    <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
                                         {CONTACT.email}
                                     </p>
                                 </div>
@@ -418,7 +417,7 @@ export default function StoreLocator() {
                 </div>
 
                 <div className="border-t border-white/40 pt-2.5">
-                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5 leading-tight">
+                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5">
                         Business Information &amp; Policies
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5">
@@ -428,10 +427,10 @@ export default function StoreLocator() {
                                 <div key={p.title} className="flex items-start gap-2">
                                     <Icon className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
                                     <div className="min-w-0">
-                                        <h3 className="text-[13px] sm:text-[14px] font-semibold leading-tight">
+                                        <h3 className="text-[13px] sm:text-[14px] font-semibold">
                                             {p.title}
                                         </h3>
-                                        <p className="text-[12px] sm:text-[13px] text-white leading-tight">
+                                        <p className="text-[12px] sm:text-[13px] text-white">
                                             {p.description}
                                         </p>
                                     </div>

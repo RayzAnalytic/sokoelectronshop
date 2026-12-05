@@ -117,7 +117,7 @@ export default function Hero() {
     if (loading) {
         return (
             <section className="bg-white">
-                <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
+                <div className="max-w-8xl mx-auto px-2 sm:px-6 lg:px-8 py-2 sm:py-6 lg:py-8">
                     <div className="rounded-lg sm:rounded-2xl lg:rounded-3xl bg-slate-100 animate-pulse aspect-[4/5] xs:aspect-[16/10] sm:aspect-[16/7]" />
                 </div>
             </section>
@@ -135,7 +135,7 @@ export default function Hero() {
 
     return (
         <section className="bg-white">
-            <div className="max-w-7xl mx-auto px-2.5 xs:px-3 sm:px-6 lg:px-8 py-3 sm:py-6 lg:py-6">
+            <div className="max-w-8xl mx-auto px-2.5 xs:px-3 sm:px-6 lg:px-8 py-2 sm:py-6 lg:py-6">
                 <div
                     className="relative bg-blue-950 overflow-hidden rounded-md xs:rounded-lg border border-blue-900"
                     onMouseEnter={() => setIsPaused(true)}
@@ -180,13 +180,13 @@ export default function Hero() {
 
                     <span
                         aria-hidden="true"
-                        className="pointer-events-none select-none absolute -right-4 sm:-right-10 top-1/2 -translate-y-1/2 z-10 text-[280px] sm:text-[420px] md:text-[520px] font-black leading-none text-white/[0.06] tracking-tighter"
+                        className="pointer-events-none select-none absolute -right-4 sm:-right-10 top-1/2 -translate-y-1/2 z-10 text-[280px] sm:text-[420px] md:text-[520px] font-black text-white/[0.06]"
                     >
                         R
                     </span>
 
                     <div className="relative z-20 px-3 xs:px-4 sm:px-8 md:px-10 py-5 xs:py-6 sm:py-8 md:py-10 lg:py-14">
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-center">
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6 lg:gap-8 items-center">
                             <div className="lg:col-span-8 space-y-2 xs:space-y-3 sm:space-y-5">
                                 {currentSlide.badge && (
                                     <span
@@ -200,20 +200,20 @@ export default function Hero() {
                                 )}
 
                                 <h1
-                                    className={`text-[18px] xs:text-[20px] sm:text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight leading-[1.2] xs:leading-[1.18] sm:leading-[1.15] ${textColor}`}
+                                    className={`text-[18px] xs:text-[20px] sm:text-2xl md:text-3xl lg:text-4xl font-extrabold ${textColor}`}
                                 >
                                     {currentSlide.headline}
                                 </h1>
 
                                 <p
-                                    className={`text-[10px] xs:text-[11px] sm:text-[12px] md:text-[13px] font-semibold uppercase tracking-[0.18em] ${isLight ? 'text-slate-600' : 'text-slate-300'
+                                    className={`text-[10px] xs:text-[11px] sm:text-[12px] md:text-[13px] font-semibold uppercase ${isLight ? 'text-slate-600' : 'text-slate-300'
                                         }`}
                                 >
                                     RAZE STORE — Feel the Quality
                                 </p>
 
                                 <p
-                                    className={`text-[11px] xs:text-[12px] sm:text-sm md:text-base max-w-sm sm:max-w-md md:max-w-xl leading-relaxed ${subColor}`}
+                                    className={`text-[11px] xs:text-[12px] sm:text-sm md:text-base max-w-sm sm:max-w-md md:max-w-xl ${subColor}`}
                                 >
                                     {currentSlide.description}
                                 </p>
@@ -301,7 +301,7 @@ export default function Hero() {
                                 <button
                                     type="button"
                                     onClick={handlePrev}
-                                    className={`p-1 xs:p-1.5 sm:p-2 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white bg-white hover:bg-slate-100 text-blue-950`}
+                                    className={`p-1 xs:p-1.5 sm:p-2 rounded-full transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white bg-white hover:bg-slate-100 text-blue-950`}
                                     aria-label="Previous slide"
                                 >
                                     <ChevronLeft className="w-4 h-4 xs:w-5 xs:h-5 sm:w-6 sm:h-6 md:w-7 md:h-7" />
@@ -309,7 +309,7 @@ export default function Hero() {
                                 <button
                                     type="button"
                                     onClick={handleNext}
-                                    className={`p-1 xs:p-1.5 sm:p-2 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white bg-white hover:bg-slate-100 text-blue-950`}
+                                    className={`p-1 xs:p-1.5 sm:p-2 rounded-full transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white bg-white hover:bg-slate-100 text-blue-950`}
                                     aria-label="Next slide"
                                 >
                                     <ChevronRight className="w-4 h-4 xs:w-5 xs:h-5 sm:w-6 sm:h-6 md:w-7 md:h-7" />

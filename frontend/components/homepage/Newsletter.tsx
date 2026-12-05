@@ -61,7 +61,7 @@ export default function NewsletterSection({
 
     return (
         <section className="bg-slate-50 py-4 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
-            <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
+            <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
                 <div className="bg-white border border-slate-200 rounded p-3 xs:p-4 sm:p-5 max-w-3xl mx-auto text-center">
                     <div className="inline-flex items-center justify-center w-8 h-8 xs:w-9 xs:h-9 sm:w-10 sm:h-10 bg-blue-950 text-white rounded mb-1.5 xs:mb-2">
                         <Mail className="w-4 h-4 xs:w-4.5 xs:h-4.5 sm:w-5 sm:h-5" />

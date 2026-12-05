@@ -303,7 +303,7 @@ function PosterCard({
                 href={poster.cta_href || '#'}
                 onClick={trackClick}
                 aria-label={`${poster.headline}. ${poster.cta_text || 'Explore offer'}`}
-                className="poster-card group relative block aspect-[16/9] overflow-hidden rounded-lg border border-slate-200 bg-blue-950 shadow-[0_14px_40px_rgba(11,13,16,0.16)] outline-none transition duration-300 hover:-translate-y-1 hover:border-blue-950 hover:shadow-[0_22px_55px_rgba(23,37,84,0.25)] focus-visible:ring-2 focus-visible:ring-slate-400/50"
+                className="poster-card group relative block aspect-[16/9] overflow-hidden rounded-lg border border-slate-200 bg-blue-950 shadow-[0_14px_40px_rgba(11,13,16,0.16)] outline-none transition duration-300 hover:-translate-y-1 hover:border-blue-950 hover:shadow-[0_22px_55px_rgba(23,37,84,0.25)] focus-visible:ring-1 focus-visible:ring-slate-400/50"
             >
                 {hasImage ? (
                     <picture>
@@ -325,15 +325,15 @@ function PosterCard({
                     <div className={`absolute inset-0 bg-gradient-to-br ${gradient}`} />
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-950/95 via-slate-900/55 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-t from-blue-950/65 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-950/90 via-slate-900/50 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-blue-950/60 via-transparent to-transparent" />
 
                 <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full border border-white/25 transition-transform duration-700 group-hover:scale-125" />
                 <div className="absolute -right-8 -top-16 h-48 w-48 rounded-full border border-slate-400/20" />
 
                 <div className="relative flex h-full max-w-[78%] flex-col items-start justify-end p-4 text-white sm:p-5">
                     {poster.sponsor_label && (
-                        <span className="mb-3 inline-flex rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase text-white backdrop-blur-md sm:text-[10px]">
+                        <span className="mb-2 inline-flex rounded-full border border-white/40 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase text-white backdrop-blur-md sm:text-[10px]">
                             {poster.sponsor_label}
                         </span>
                     )}

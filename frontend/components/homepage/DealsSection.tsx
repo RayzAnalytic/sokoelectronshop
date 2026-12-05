@@ -136,21 +136,21 @@ export default function DealsSection() {
   );
 
   return (
-    <section className="bg-white py-4 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
+    <section className="bg-white py-3 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
+      <div className="max-w-8xl mx-auto px-2 xs:px-4 sm:px-5 lg:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-2 xs:mb-2 gap-1.5 sm:gap-0">
           <div className="min-w-0">
             <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-slate-900">
               Special <span className="text-blue-950">Deals</span> &amp; Discounts
             </h2>
-            <p className="text-[11px] xs:text-[12px] sm:text-[13px] text-slate-500 mt-1 ">
+            <p className="text-[12px] xs:text-[12px] sm:text-[13px] text-slate-500 mt-1 ">
               Save big on premium electronics with verified price drops and
               special offers.
             </p>
           </div>
           <Link
             href="/pages/products/specialdeals"
-            className="text-[11px] xs:text-[12px] sm:text-[13px] font-medium text-slate-900 hover:text-blue-950 hover:underline mt-2 sm:mt-0 inline-flex items-center shrink-0 self-start sm:self-auto transition-colors"
+            className="text-[12px] xs:text-[12px] sm:text-[13px] font-medium text-slate-900 hover:text-blue-950 hover:underline mt-2 sm:mt-0 inline-flex items-center shrink-0 self-start sm:self-auto transition-colors"
           >
             View all deals →
           </Link>
@@ -180,7 +180,7 @@ export default function DealsSection() {
             <p className="text-[12px] xs:text-[13px] sm:text-sm font-medium text-slate-900">
               {error ?? 'No active deals right now'}
             </p>
-            <p className="text-[11px] xs:text-[12px] text-slate-500 mt-1">
+            <p className="text-[12px] xs:text-[12px] text-slate-500 mt-1">
               Check back soon for new promotions.
             </p>
           </div>
@@ -206,7 +206,7 @@ export default function DealsSection() {
                 <Link
                   key={deal.id}
                   href={`/pages/products/specialdeals?open=${deal.productId}`}
-                  className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow-lg transition-all duration-150 flex flex-col justify-between"
+                  className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow transition-all duration-150 flex flex-col justify-between"
                 >
                   <div>
                     <div className="aspect-square w-full bg-slate-50 overflow-hidden relative">
@@ -223,13 +223,13 @@ export default function DealsSection() {
                       )}
 
                       <div className="absolute top-0 left-0 w-20 h-20 xs:w-24 xs:h-24 overflow-hidden pointer-events-none z-10">
-                        <div className="absolute transform -rotate-45 bg-blue-950 text-white font-bold text-[11px] xs:text-[11px] sm:text-[12px] py-1 left-[-42px] top-[14px] xs:top-[20px] w-[150px] text-center shadow-sm">
+                        <div className="absolute transform -rotate-45 bg-blue-950 text-white font-bold text-[11px] xs:text-[11px] sm:text-[12px] py-1 left-[-42px] top-[14px] xs:top-[20px] w-[150px] text-center shadow">
                           {discountPct}% OFF
                         </div>
                       </div>
 
                       <span
-                        className={`absolute top-1 xs:top-2 right-1 xs:right-2 text-[11px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow-sm ${STOCK_BADGE_STYLES[stockStatus]}`}
+                        className={`absolute top-1 xs:top-2 right-1 xs:right-2 text-[11px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow ${STOCK_BADGE_STYLES[stockStatus]}`}
                       >
                         {stockStatus}
                       </span>
@@ -246,7 +246,7 @@ export default function DealsSection() {
 
                       {remainingLabel && remainingMs !== null && (
                         <div
-                          className={`flex items-center space-x-1 text-[9px] xs:text-[10px] sm:text-[11px] font-medium border rounded p-1 mb-1 ${urgencyClass(
+                          className={`flex items-center space-x-1 text-[10px] xs:text-[10px] sm:text-[11px] font-medium border rounded p-1 mb-1 ${urgencyClass(
                             remainingMs,
                           )}`}
                         >

@@ -121,7 +121,7 @@ export default function Footer() {
                     </div>
 
                     <div>
-                        <h3 className="font-semibold text-white uppercase mb-3 text-[11px] xs:text-[12px] ">
+                        <h3 className="font-semibold text-white uppercase mb-2 text-[11px] xs:text-[12px] ">
                             Shop
                         </h3>
                         <ul className="space-y-2">
@@ -139,7 +139,7 @@ export default function Footer() {
                     </div>
 
                     <div>
-                        <h3 className="font-semibold text-white uppercase mb-3 text-[11px] xs:text-[12px] ">
+                        <h3 className="font-semibold text-white uppercase mb-2 text-[11px] xs:text-[12px] ">
                             Customer Support
                         </h3>
                         <ul className="space-y-2">
@@ -157,7 +157,7 @@ export default function Footer() {
                     </div>
 
                     <div>
-                        <h3 className="font-semibold text-white uppercase mb-3 text-[11px] xs:text-[12px] ">
+                        <h3 className="font-semibold text-white uppercase mb-2 text-[11px] xs:text-[12px] ">
                             My Account
                         </h3>
                         <ul className="space-y-2">
@@ -175,8 +175,8 @@ export default function Footer() {
                     </div>
                 </div>
 
-                <div className="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
-                    <div className="flex flex-col sm:flex-row items-center gap-6 w-full md:w-auto">
+                <div className="mt-8 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
                         <div className="flex flex-col items-center sm:items-start gap-2">
                             <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
                                 Follow RAZE STORE
@@ -203,7 +203,7 @@ export default function Footer() {
                         <div className="hidden sm:block h-8 w-px bg-white/10" />
 
                         <div className="flex flex-col items-center sm:items-start gap-2">
-                            <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                            <span className="text-[12px] uppercase text-slate-400 font-semibold">
                                 We Accept
                             </span>
                             <div className="flex items-center gap-2">
@@ -226,7 +226,7 @@ export default function Footer() {
                         </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-5 w-full md:w-auto justify-center md:justify-end">
+                    <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 w-full md:w-auto justify-center md:justify-end">
                         {legalLinks.map((link) => (
                             <Link
                                 key={link.href}
@@ -239,7 +239,7 @@ export default function Footer() {
                     </div>
                 </div>
 
-                <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-white/5">
+                <div className="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/5">
                     <p className="text-slate-500 text-[10px] xs:text-[11px] text-center sm:text-left">
                         &copy; {currentYear} RAZE STORE. All rights reserved.
                     </p>

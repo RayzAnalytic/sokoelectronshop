@@ -41,7 +41,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-slate-200 w-full">
       <div className="bg-blue-950 text-white text-[11px] sm:text-[12px] py-1.5 px-2 sm:px-4 lg:px-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-8xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
           <Link
             href="/stores"
             className="flex items-center gap-1.5 hover:text-slate-300 transition-colors shrink min-w-0"
@@ -105,7 +105,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      <nav className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-4 w-full bg-white" aria-label="Top">
+      <nav className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-4 w-full bg-white" aria-label="Top">
         <div className="flex items-center justify-between h-14 sm:h-16 gap-1 sm:gap-2">
           <div className="flex items-center lg:hidden shrink-0">
             <button
@@ -214,7 +214,7 @@ export default function Navbar() {
                 />
               </svg>
               {wishlistCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-blue-950 text-white font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                <span className="absolute -top-0.5 -right-0.5 bg-blue-950 text-white font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow">
                   {wishlistCount}
                 </span>
               )}
@@ -234,7 +234,7 @@ export default function Navbar() {
                 />
               </svg>
               {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-blue-950 text-white font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow-sm">
+                <span className="absolute -top-0.5 -right-0.5 bg-blue-950 text-white font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center shadow">
                   {cartCount}
                 </span>
               )}
@@ -250,7 +250,7 @@ export default function Navbar() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search products..."
-                className="w-full pl-9 pr-3 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-full text-slate-900 placeholder-slate-500 focus:outline-none focus:bg-white focus:border-blue-950 focus:ring-2 focus:ring-blue-950/30"
+                className="w-full pl-9 pr-3 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-full text-slate-900 placeholder-slate-500 focus:outline-none focus:bg-white focus:border-blue-950 focus:ring-1 focus:ring-blue-950/30"
               />
               <svg
                 className="w-4 h-4 text-slate-500 absolute left-4 top-2.5 pointer-events-none"
@@ -402,7 +402,7 @@ export default function Navbar() {
                     d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
                   />
                 </svg>
-                <span>0705 479 906</span>
+                <span>0116 103 872</span>
               </a>
             </div>
 

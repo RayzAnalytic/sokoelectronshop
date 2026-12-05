@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bot, MessageCircle, Send, X } from 'lucide-react';
+import { ArrowRight, Bot, ChevronDown, MessageCircle, Send, X } from 'lucide-react';
 import {
     aiApi,
     whatsapfloatApi,
@@ -40,6 +40,7 @@ interface Props {
 export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
     const [open, setOpen] = useState(false);
     const [tab, setTab] = useState<Tab>('ai');
+    const [menuOpen, setMenuOpen] = useState(false);
 
     const [waConfig, setWaConfig] = useState<WhatsapfloatConfig | null>(null);
 
@@ -50,6 +51,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         whatsapfloatApi
@@ -107,6 +109,21 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
         el.style.height = 'auto';
         el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
     }, [input]);
+
+    useEffect(() => {
+        if (!menuOpen) return;
+        const onClick = (e: MouseEvent) => {
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', onClick);
+        return () => document.removeEventListener('mousedown', onClick);
+    }, [menuOpen]);
+
+    useEffect(() => {
+        setMenuOpen(false);
+    }, [tab, open]);
 
     async function sendMessage(text: string) {
         const trimmed = text.trim();
@@ -186,11 +203,11 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="group fixed bottom-4 right-4 z-[90] h-14 w-14 rounded-full bg-blue-950 hover:bg-blue-900 text-white shadow-lg ring-2 ring-white/90 flex items-center justify-center transition"
+                    className="group fixed bottom-4 right-4 z-[90] h-14 w-14 rounded-full bg-blue-950 hover:bg-blue-900 text-white shadow ring-1 ring-blue-200 flex items-center justify-center transition"
                     aria-label="Open support"
                 >
                     <MessageCircle className="w-6 h-6" />
-                    <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-white ring-2 ring-blue-950" />
+                    <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-white ring-1 ring-blue-950" />
                 </button>
             )}
 
@@ -202,50 +219,95 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                         aria-hidden="true"
                     />
 
-                    <div className="relative w-[96vw] h-[95vh] md:w-[min(85vw,1240px)] md:h-[min(90vh,900px)] bg-white border border-slate-200 rounded-sm flex flex-col overflow-hidden">
-                        <div className="shrink-0 border-b border-slate-200 bg-white">
-                            <div className="px-3 sm:px-4 pt-3 flex items-center justify-between">
-                                <div>
-                                    <h3 className="text-[14px] sm:text-[15px] font-semibold text-slate-900">
-                                        {shopName} Support
-                                    </h3>
-                                    <p className="text-[10px] sm:text-[11px] text-blue-950 uppercase tracking-[0.15em] font-semibold">
-                                        Feel the Quality
-                                    </p>
+                    <div className="relative w-[96vw] h-[95vh] md:w-[min(85vw,1240px)] md:h-[min(90vh,900px)] bg-white border border-blue-200 rounded flex flex-col overflow-hidden">
+                        <div className="shrink-0 border-b border-blue-200 bg-white">
+                            <div className="px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <img
+                                        src="/logo.jpeg"
+                                        alt={shopName}
+                                        className="h-10 w-10 rounded object-contain border border-blue-200 bg-white shrink-0"
+                                    />
+                                    <div className="min-w-0">
+                                        <h3 className="text-[14px] sm:text-[15px] font-semibold text-slate-900 truncate">
+                                            {shopName} Support
+                                        </h3>
+                                        <p className="text-[10px] sm:text-[11px] text-blue-950 uppercase font-semibold">
+                                            Feel the Quality
+                                        </p>
+                                    </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setOpen(false)}
-                                    className="h-8 w-8 rounded-md hover:bg-blue-950/10 hover:text-blue-950 text-slate-900 flex items-center justify-center transition-colors"
-                                    aria-label="Close"
-                                >
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
 
-                            <div className="flex items-stretch px-2 sm:px-3 pt-2 gap-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setTab('ai')}
-                                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-2 text-[12px] sm:text-[13px] font-medium border-b-2 rounded-t-md transition ${tab === 'ai'
-                                        ? 'text-slate-900 border-blue-950 bg-blue-950/10'
-                                        : 'text-slate-500 border-transparent hover:text-slate-900 hover:bg-slate-50'
-                                        }`}
-                                >
-                                    <Bot className="w-3.5 h-3.5" />
-                                    AI Assistant
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setTab('whatsapp')}
-                                    className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2 py-2 text-[12px] sm:text-[13px] font-medium border-b-2 rounded-t-md transition ${tab === 'whatsapp'
-                                        ? 'text-slate-900 border-blue-900 bg-blue-900/10'
-                                        : 'text-slate-500 border-transparent hover:text-slate-900 hover:bg-slate-50'
-                                        }`}
-                                >
-                                    <WhatsAppIcon className="w-3.5 h-3.5" />
-                                    WhatsApp
-                                </button>
+                                <div className="flex items-center gap-2 shrink-0">
+                                    <div className="relative" ref={menuRef}>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMenuOpen((v) => !v)}
+                                            className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded border border-blue-200 bg-white text-[12px] sm:text-[13px] font-medium text-slate-900 hover:border-blue-400 hover:bg-blue-50 transition-colors"
+                                            aria-haspopup="menu"
+                                            aria-expanded={menuOpen}
+                                        >
+                                            {tab === 'ai' ? (
+                                                <Bot className="w-3.5 h-3.5 text-blue-950" />
+                                            ) : (
+                                                <WhatsAppIcon className="w-3.5 h-3.5 text-blue-950" />
+                                            )}
+                                            <span className="hidden sm:inline">
+                                                {tab === 'ai' ? 'AI Assistant' : 'WhatsApp'}
+                                            </span>
+                                            <ChevronDown
+                                                className={`w-3.5 h-3.5 text-slate-500 transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+                                            />
+                                        </button>
+
+                                        {menuOpen && (
+                                            <div
+                                                role="menu"
+                                                className="absolute right-0 mt-1 w-44 bg-white border border-blue-200 rounded shadow-lg overflow-hidden z-10"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    role="menuitem"
+                                                    onClick={() => {
+                                                        setTab('ai');
+                                                        setMenuOpen(false);
+                                                    }}
+                                                    className={`w-full flex items-center gap-2 px-3 py-2.5 text-[12px] font-medium transition-colors ${tab === 'ai'
+                                                        ? 'bg-blue-50 text-blue-950'
+                                                        : 'text-slate-700 hover:bg-blue-50 hover:text-blue-950'
+                                                        }`}
+                                                >
+                                                    <Bot className="w-4 h-4 text-blue-950" />
+                                                    AI Assistant
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    role="menuitem"
+                                                    onClick={() => {
+                                                        setTab('whatsapp');
+                                                        setMenuOpen(false);
+                                                    }}
+                                                    className={`w-full flex items-center gap-2 px-3 py-2.5 text-[12px] font-medium border-t border-blue-200 transition-colors ${tab === 'whatsapp'
+                                                        ? 'bg-blue-50 text-blue-950'
+                                                        : 'text-slate-700 hover:bg-blue-50 hover:text-blue-950'
+                                                        }`}
+                                                >
+                                                    <WhatsAppIcon className="w-4 h-4 text-blue-950" />
+                                                    WhatsApp
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setOpen(false)}
+                                        className="h-9 w-9 rounded border border-blue-200 text-slate-900 hover:bg-blue-50 hover:text-blue-950 flex items-center justify-center transition-colors"
+                                        aria-label="Close"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -253,7 +315,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                             <>
                                 <div
                                     ref={scrollRef}
-                                    className="flex-1 overflow-y-auto bg-slate-50 p-3 sm:p-3 space-y-2"
+                                    className="flex-1 overflow-y-auto bg-slate-50 p-2 sm:p-3 space-y-2"
                                 >
                                     {messages.map((m) => (
                                         <div
@@ -265,9 +327,9 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                                     }`}
                                             >
                                                 <div
-                                                    className={`px-3.5 py-2.5 text-[13px] whitespace-pre-wrap ${m.role === 'user'
-                                                        ? 'bg-blue-950 text-white font-semibold rounded-md rounded-tr-none'
-                                                        : 'bg-white text-slate-900 border border-slate-200 rounded-md rounded-tl-none'
+                                                    className={`px-3 py-2 text-[13px] whitespace-pre-wrap border ${m.role === 'user'
+                                                        ? 'bg-blue-950 text-white font-semibold border-blue-200 rounded-md rounded-tr-none'
+                                                        : 'bg-white text-slate-900 border-blue-200 rounded-md rounded-tl-none'
                                                         }`}
                                                 >
                                                     {m.content}
@@ -279,13 +341,13 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                                             <Link
                                                                 key={p.id}
                                                                 href={p.url}
-                                                                className="flex items-center gap-2 bg-white border border-slate-200 rounded-md px-2 py-1.5 hover:border-blue-950 transition-colors"
+                                                                className="flex items-center gap-2 bg-white border border-blue-200 rounded px-2 py-1.5 hover:border-blue-400 hover:bg-blue-50 transition-colors"
                                                             >
                                                                 {p.images[0] && (
                                                                     <img
                                                                         src={p.images[0]}
                                                                         alt={p.name}
-                                                                        className="w-10 h-10 rounded object-cover border border-slate-200"
+                                                                        className="w-10 h-10 rounded object-cover border border-blue-200"
                                                                     />
                                                                 )}
                                                                 <div className="min-w-0 flex-1">
@@ -310,7 +372,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                                                 key={chip}
                                                                 type="button"
                                                                 onClick={() => sendMessage(chip)}
-                                                                className="text-[11px] px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-900 hover:border-blue-950 hover:text-white hover:bg-blue-950 transition-colors"
+                                                                className="text-[11px] px-2.5 py-1 rounded bg-white border border-blue-200 text-slate-900 hover:border-blue-400 hover:bg-blue-950 hover:text-white transition-colors"
                                                             >
                                                                 {chip}
                                                             </button>
@@ -323,7 +385,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
 
                                     {sending && (
                                         <div className="flex justify-start">
-                                            <div className="bg-white border border-slate-200 px-3 py-2 rounded-md rounded-tl-none flex items-center gap-1">
+                                            <div className="bg-white border border-blue-200 px-3 py-2 rounded-md rounded-tl-none flex items-center gap-1">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" />
                                                 <span
                                                     className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce"
@@ -341,7 +403,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => setTab('whatsapp')}
-                                    className="shrink-0 w-full inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-[12px] text-slate-500 hover:text-blue-950 font-medium border-t border-slate-200 bg-white py-2 transition-colors"
+                                    className="shrink-0 w-full inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-[12px] text-slate-500 hover:text-blue-950 font-medium border-t border-blue-200 bg-white py-2 transition-colors"
                                 >
                                     <WhatsAppIcon className="w-3.5 h-3.5 text-blue-950" />
                                     Prefer a human? Switch to WhatsApp
@@ -352,7 +414,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                         e.preventDefault();
                                         sendMessage(input);
                                     }}
-                                    className="shrink-0 border-t border-slate-200 p-2 sm:p-3 bg-white"
+                                    className="shrink-0 border-t border-blue-200 p-2 sm:p-3 bg-white"
                                 >
                                     <div className="relative">
                                         <textarea
@@ -362,7 +424,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                             onKeyDown={handleKeyDown}
                                             placeholder="Ask about products, delivery… "
                                             rows={1}
-                                            className="w-full border border-slate-300 rounded pl-3 pr-12 py-3 text-[13px] text-slate-900 placeholder:text-slate-500 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-950/60 focus:border-blue-950 transition resize-none min-h-[60px] max-h-[200px] overflow-y-auto"
+                                            className="w-full border border-blue-200 rounded pl-3 pr-12 py-3 text-[13px] text-slate-900 placeholder:text-slate-500 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-200 focus:border-blue-400 transition resize-none min-h-[60px] max-h-[200px] overflow-y-auto"
                                         />
                                         <button
                                             type="submit"
@@ -380,7 +442,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                         {tab === 'whatsapp' && (
                             <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2 bg-slate-50">
                                 {waConfig?.displayNumber || waConfig?.phoneNumber ? (
-                                    <div className="bg-white border border-slate-200 rounded-md p-3 flex items-center gap-2.5">
+                                    <div className="bg-white border border-blue-200 rounded-md p-3 flex items-center gap-2.5">
                                         <div className="w-10 h-10 rounded-full bg-blue-950/15 text-blue-950 flex items-center justify-center shrink-0">
                                             <WhatsAppIcon className="w-5 h-5" />
                                         </div>
@@ -394,7 +456,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="text-[13px] text-slate-500 bg-white border border-slate-200 rounded p-3">
+                                    <div className="text-[13px] text-slate-500 bg-white border border-blue-200 rounded p-3">
                                         WhatsApp is not configured yet.
                                     </div>
                                 )}
@@ -410,7 +472,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                                     key={a.id}
                                                     type="button"
                                                     onClick={() => openWhatsApp(a.message)}
-                                                    className="w-full text-left bg-white border border-slate-200 rounded-md p-3 hover:border-blue-950 hover:bg-blue-950/5 transition-colors flex items-center gap-2.5"
+                                                    className="w-full text-left bg-white border border-blue-200 rounded-md p-3 hover:border-blue-400 hover:bg-blue-50 transition-colors flex items-center gap-2.5"
                                                 >
                                                     <div className="w-8 h-8 rounded-full bg-blue-950/15 text-blue-950 flex items-center justify-center shrink-0">
                                                         <WhatsAppIcon className="w-4 h-4" />
@@ -432,7 +494,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => openWhatsApp()}
-                                        className="w-full inline-flex items-center justify-center gap-2 bg-blue-950 hover:bg-blue-900 text-white font-bold py-3 rounded text-[13px] transition"
+                                        className="w-full inline-flex items-center justify-center gap-2 bg-blue-950 hover:bg-blue-900 text-white font-bold py-3 rounded text-[13px] border border-blue-200 transition-colors"
                                     >
                                         <WhatsAppIcon className="w-4 h-4" />
                                         Start a WhatsApp chat
@@ -443,7 +505,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => setTab('ai')}
-                                        className="w-full inline-flex items-center justify-center gap-1.5 text-[13px] sm:text-[13px] text-slate-500 hover:text-blue-950 font-medium py-3 rounded hover:bg-white transition-colors"
+                                        className="w-full inline-flex items-center justify-center gap-1.5 text-[13px] text-slate-500 hover:text-blue-950 font-medium py-3 rounded border border-blue-200 hover:bg-white transition-colors"
                                     >
                                         <Bot className="w-3.5 h-3.5" />
                                         Or ask our AI assistant instead

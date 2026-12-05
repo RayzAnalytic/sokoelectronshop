@@ -118,8 +118,8 @@ export default function NewArrivals() {
 
     if (loading && products.length === 0) {
         return (
-            <section className="bg-blue-950 py-4 xs:py-5 sm:py-6 lg:py-6 border-b border-blue-900">
-                <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
+            <section className="bg-blue-950 py-3 xs:py-5 sm:py-6 lg:py-6 border-b border-blue-900">
+                <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-2 gap-1.5 sm:gap-2">
                         <div className="min-w-0">
                             <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-white">
@@ -153,7 +153,7 @@ export default function NewArrivals() {
     if (hasLoadedOnce && error && products.length === 0) {
         return (
             <section className="bg-blue-950 py-10 xs:py-12 border-b border-blue-900">
-                <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 text-center">
+                <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 text-center">
                     <h2 className="text-base xs:text-lg sm:text-xl font-bold text-white mb-1">
                         New Arrivals
                     </h2>
@@ -175,7 +175,7 @@ export default function NewArrivals() {
     if (hasLoadedOnce && products.length === 0) {
         return (
             <section className="bg-blue-950 py-10 xs:py-12 border-b border-blue-900">
-                <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 text-center">
+                <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 text-center">
                     <h2 className="text-base xs:text-lg sm:text-xl font-bold text-white mb-1">
                         New Arrivals
                     </h2>
@@ -196,7 +196,7 @@ export default function NewArrivals() {
 
     return (
         <section className="bg-blue-950 py-4 xs:py-5 sm:py-6 lg:py-6 border-b border-blue-900">
-            <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
+            <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-3 xs:mb-4 sm:mb-5 gap-1.5 sm:gap-2">
                     <div className="min-w-0">
                         <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-white">
@@ -232,7 +232,7 @@ export default function NewArrivals() {
                             <Link
                                 key={product.id}
                                 href={`/pages/new-arrivals?open=${product.id}`}
-                                className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow-lg transition-all duration-150 flex flex-col justify-between"
+                                className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow transition-all duration-150 flex flex-col justify-between"
                             >
                                 <div>
                                     <div className="aspect-[20/16] w-full bg-slate-50 overflow-hidden relative">
@@ -243,7 +243,7 @@ export default function NewArrivals() {
                                         />
 
                                         <div className="absolute top-0 left-0 w-20 h-20 xs:w-24 xs:h-24 overflow-hidden pointer-events-none z-10">
-                                            <div className="absolute transform -rotate-45 bg-gradient-to-br from-blue-950 via-blue-950 to-blue-900 text-white font-extrabold text-[10px] xs:text-[11px] sm:text-[13px] py-1 left-[-42px] top-[14px] xs:top-[18px] w-[150px] text-center shadow-sm">
+                                            <div className="absolute transform -rotate-45 bg-gradient-to-br from-blue-950 via-blue-950 to-blue-900 text-white font-extrabold text-[10px] xs:text-[11px] sm:text-[13px] py-1 left-[-42px] top-[14px] xs:top-[18px] w-[150px] text-center shadow">
                                                 NEW
                                             </div>
                                         </div>
@@ -264,7 +264,7 @@ export default function NewArrivals() {
                                         />
 
                                         <span
-                                            className={`absolute bottom-1 xs:bottom-1.5 sm:bottom-2 left-1 xs:left-1.5 sm:left-2 z-10 text-[9px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow-sm ${stock.bg}`}
+                                            className={`absolute bottom-1 xs:bottom-1.5 sm:bottom-2 left-1 xs:left-1.5 sm:left-2 z-10 text-[10px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow ${stock.bg}`}
                                         >
                                             {stock.label}
                                         </span>

@@ -122,15 +122,15 @@ export default function FeaturedProducts() {
     );
 
     return (
-        <section className="bg-white py-4 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
-            <div className="max-w-7xl mx-auto px-3 xs:px-4 sm:px-4 lg:px-4">
+        <section className="bg-white py-3 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
+            <div className="max-w-8xl mx-auto px-2 xs:px-4 sm:px-4 lg:px-4">
 
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 xs:mb-5 sm:mb-6 gap-1.5 sm:gap-0">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-3 xs:mb-5 sm:mb-6 gap-1.5 sm:gap-0">
                     <div className="min-w-0">
                         <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-slate-900">
                             Featured <span className="text-blue-950">Electronics</span>
                         </h2>
-                        <p className="text-[11px] xs:text-[12px] sm:text-[13px] md:text-[14px] text-slate-500 mt-0.5">
+                        <p className="text-[12px] xs:text-[12px] sm:text-[13px] md:text-[14px] text-slate-500 mt-0.5">
                             Top-rated hardware and audio essentials handpicked for
                             performance and reliability.
                         </p>
@@ -200,7 +200,7 @@ export default function FeaturedProducts() {
                                 <Link
                                     key={product.id}
                                     href={`/pages/products?open=${product.id}`}
-                                    className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow-lg transition-all duration-150 flex flex-col justify-between"
+                                    className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow transition-all duration-150 flex flex-col justify-between"
                                 >
                                     <div>
                                         <div className="aspect-[20/16] w-full bg-slate-50 overflow-hidden relative">
@@ -218,7 +218,7 @@ export default function FeaturedProducts() {
                                                 )}
 
                                                 <span
-                                                    className={`inline-flex items-center gap-1 text-[9px] xs:text-[10px] sm:text-[11px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow ${stock.bg}`}
+                                                    className={`inline-flex items-center gap-1 text-[10px] xs:text-[10px] sm:text-[11px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow ${stock.bg}`}
                                                 >
                                                     {stock.dot && (
                                                         <span
