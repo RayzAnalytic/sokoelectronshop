@@ -66,6 +66,7 @@ interface ProductWriteExtras {
 }
 
 const STATUSES: ProductStatus[] = ['Published', 'Draft', 'Archived'];
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
 const formatKES = (n: number) =>
   new Intl.NumberFormat('en-KE', {
@@ -81,6 +82,15 @@ function computeInventoryStatus(
   if (qty === 0) return 'Out of Stock';
   if (qty <= threshold) return 'Low Stock';
   return 'In Stock';
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }
 
 function apiToProduct(p: AdminProduct): Product {
@@ -206,6 +216,12 @@ export default function ProductsPage() {
   const [toast, setToast] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const [editImages, setEditImages] = useState<string[]>([]);
+  const [editImagesDirty, setEditImagesDirty] = useState(false);
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const editImageInputRef = useRef<HTMLInputElement>(null);
+
   const anyModalOpen =
     addOpen || bulkOpen || deleteProductId !== null || editProduct !== null ||
     viewProduct !== null || duplicateProduct !== null || variantsProduct !== null;
@@ -257,6 +273,75 @@ export default function ProductsPage() {
     const hit = categories.find((c) => c.name === name);
     if (hit) return hit.id;
     return categories[0]?.id ?? 0;
+  };
+
+  const openEditProduct = useCallback((p: Product) => {
+    setEditProduct(p);
+    setEditImages(
+      p.image && p.image !== '/placeholder.png' ? [p.image] : [],
+    );
+    setEditImagesDirty(false);
+    setEditImageUrl('');
+  }, []);
+
+  const closeEditProduct = useCallback(() => {
+    setEditProduct(null);
+    setEditImages([]);
+    setEditImagesDirty(false);
+    setEditImageUrl('');
+  }, []);
+
+  const addEditImageUrl = () => {
+    const url = editImageUrl.trim();
+    if (!url) return;
+    setEditImages((prev) => [...prev, url]);
+    setEditImagesDirty(true);
+    setEditImageUrl('');
+  };
+
+  const removeEditImage = (index: number) => {
+    setEditImages((prev) => prev.filter((_, i) => i !== index));
+    setEditImagesDirty(true);
+  };
+
+  const makePrimaryEditImage = (index: number) => {
+    if (index === 0) return;
+    setEditImages((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(index, 1);
+      return [item, ...next];
+    });
+    setEditImagesDirty(true);
+  };
+
+  const handleEditImageFiles = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+
+    const tooLarge = files.filter((f) => f.size > MAX_IMAGE_BYTES);
+    if (tooLarge.length > 0) {
+      flash('Each image must be 2MB or smaller.');
+    }
+
+    const accepted = files.filter((f) => f.size <= MAX_IMAGE_BYTES);
+    if (accepted.length === 0) {
+      if (editImageInputRef.current) editImageInputRef.current.value = '';
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const urls = await Promise.all(accepted.map(readFileAsDataUrl));
+      setEditImages((prev) => [...prev, ...urls]);
+      setEditImagesDirty(true);
+    } catch {
+      flash('Could not read the selected image.');
+    } finally {
+      setUploadingImage(false);
+      if (editImageInputRef.current) editImageInputRef.current.value = '';
+    }
   };
 
   const filtered = useMemo(() => {
@@ -449,18 +534,23 @@ export default function ProductsPage() {
     try {
       const brandId = resolveBrandId(product.brand);
       const categoryId = resolveCategoryId(product.category);
+
       const payload = productToApi(
-        product,
+        {
+          ...product,
+          image: editImagesDirty ? editImages[0] ?? '' : product.image,
+          images: editImagesDirty ? editImages : undefined,
+        },
         brandId,
         categoryId,
-        { includeImages: false },
+        { includeImages: editImagesDirty },
       );
 
       const updated = await adminApi.products.update(product.id, payload);
       setProducts((prev) =>
         prev.map((p) => (p.id === product.id ? apiToProduct(updated) : p)),
       );
-      setEditProduct(null);
+      closeEditProduct();
       flash('Product updated.');
     } catch (err) {
       flash(
@@ -862,7 +952,7 @@ export default function ProductsPage() {
                                 isBestSeller={p.bestSeller}
                                 onEdit={() => {
                                   setOpenKebabId(null);
-                                  setEditProduct(p);
+                                  openEditProduct(p);
                                 }}
                                 onDuplicate={() => {
                                   setOpenKebabId(null);
@@ -954,7 +1044,7 @@ export default function ProductsPage() {
                             isBestSeller={p.bestSeller}
                             onEdit={() => {
                               setOpenKebabId(null);
-                              setEditProduct(p);
+                              openEditProduct(p);
                             }}
                             onDuplicate={() => {
                               setOpenKebabId(null);
@@ -1051,20 +1141,127 @@ export default function ProductsPage() {
       )}
 
       {editProduct && (
-        <Popup onClose={() => setEditProduct(null)}>
+        <Popup onClose={closeEditProduct}>
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-[15px] font-semibold text-slate-900">
-              Quick edit
+              Edit product
             </h3>
             <button
-              onClick={() => setEditProduct(null)}
+              onClick={closeEditProduct}
               className="text-slate-400 hover:text-slate-900 p-1"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="space-y-2 text-[13px]">
+          <div className="space-y-3 text-[13px]">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="block font-medium text-slate-700">
+                  Product image
+                </span>
+                <span className="text-[12px] text-slate-400">
+                  {editImages.length} image{editImages.length === 1 ? '' : 's'}
+                </span>
+              </div>
+
+              {editImages.length === 0 ? (
+                <div className="w-full h-24 rounded border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 gap-1">
+                  <ImageIcon className="w-5 h-5" />
+                  <span className="text-[12px]">No image added</span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {editImages.map((url, index) => (
+                    <div
+                      key={`${index}-${url.slice(-24)}`}
+                      className="relative w-20 h-20 rounded border border-slate-200 overflow-hidden bg-slate-100"
+                    >
+                      <img
+                        src={url}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                      {index === 0 && (
+                        <span className="absolute bottom-0 left-0 right-0 bg-blue-950/85 text-white text-[10px] text-center py-0.5">
+                          Primary
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeEditImage(index)}
+                        title="Remove image"
+                        className="absolute top-1 right-1 bg-white/90 hover:bg-white text-slate-600 hover:text-red-600 rounded-full p-0.5 shadow-sm"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      {index !== 0 && (
+                        <button
+                          type="button"
+                          onClick={() => makePrimaryEditImage(index)}
+                          title="Set as primary"
+                          className="absolute top-1 left-1 bg-white/90 hover:bg-white text-slate-600 hover:text-blue-950 rounded-full p-0.5 shadow-sm"
+                        >
+                          <Star className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => editImageInputRef.current?.click()}
+                  disabled={uploadingImage || saving}
+                  className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2 py-2 rounded text-[13px] transition disabled:opacity-60"
+                >
+                  {uploadingImage ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  {uploadingImage ? 'Adding…' : 'Upload image'}
+                </button>
+                <span className="text-[12px] text-slate-400">
+                  PNG, JPG or WEBP · max 2MB
+                </span>
+              </div>
+
+              <input
+                ref={editImageInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleEditImageFiles}
+              />
+
+              <div className="flex items-center gap-2">
+                <input
+                  value={editImageUrl}
+                  onChange={(e) => setEditImageUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addEditImageUrl();
+                    }
+                  }}
+                  placeholder="Or paste an image URL…"
+                  className="flex-1 bg-white border border-slate-200 rounded px-2 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
+                />
+                <button
+                  type="button"
+                  onClick={addEditImageUrl}
+                  disabled={!editImageUrl.trim() || saving}
+                  className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition disabled:opacity-60"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+
             <label className="block">
               <span className="block font-medium text-slate-700 mb-1">Name</span>
               <input
@@ -1171,9 +1368,9 @@ export default function ProductsPage() {
             </label>
           </div>
 
-          <div className="flex justify-end gap-2 mt-2">
+          <div className="flex justify-end gap-2 mt-3">
             <button
-              onClick={() => setEditProduct(null)}
+              onClick={closeEditProduct}
               disabled={saving}
               className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2 py-2 rounded text-[13px] disabled:opacity-60"
             >
@@ -1181,7 +1378,7 @@ export default function ProductsPage() {
             </button>
             <button
               onClick={handleUpdate}
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-2 rounded text-[13px] disabled:opacity-60"
             >
               {saving ? (
@@ -1597,7 +1794,7 @@ function Popup({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white border border-slate-200 rounded max-w-md w-full p-3 shadow-xl"
+        className="bg-white border border-slate-200 rounded max-w-md w-full p-3 shadow-xl max-h-[92vh] overflow-y-auto"
       >
         {children}
       </div>
