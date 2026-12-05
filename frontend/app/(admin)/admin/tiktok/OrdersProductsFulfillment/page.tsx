@@ -336,8 +336,6 @@ export default function OrdersProductsFulfillment() {
         return list;
     }, [products, productSearch, productStatusFilter, productStockFilter]);
 
-
-
     const handleAdvanceOrder = async (order: AdminDirectOrder, next: AdminDirectOrderStatus) => {
         try {
             const updated = await adminApi.directOrders.orders.advance(order.reference, { status: next });
@@ -402,8 +400,6 @@ export default function OrdersProductsFulfillment() {
             showToast(e instanceof Error ? e.message : 'Failed to create product', 'error');
         }
     };
-
-
 
     return (
         <div className="space-y-2">
@@ -482,41 +478,39 @@ export default function OrdersProductsFulfillment() {
                             <CardHeader
                                 title="Product catalogue"
                                 subtitle={`${filteredProducts.length} product${filteredProducts.length === 1 ? '' : 's'}`}
-                                action={
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <div className="relative">
-                                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
-                                            <input
-                                                value={productSearch}
-                                                onChange={(e) => setProductSearch(e.target.value)}
-                                                placeholder="Search products…"
-                                                className={cn(inputCls, 'w-48 pl-7')}
-                                            />
-                                        </div>
-                                        <select
-                                            value={productStatusFilter}
-                                            onChange={(e) => setProductStatusFilter(e.target.value as (typeof PRODUCT_STATUS_FILTERS)[number])}
-                                            className={cn(inputCls, 'w-32')}
-                                        >
-                                            {PRODUCT_STATUS_FILTERS.map((s) => (
-                                                <option key={s} value={s}>{s}</option>
-                                            ))}
-                                        </select>
-                                        <select
-                                            value={productStockFilter}
-                                            onChange={(e) => setProductStockFilter(e.target.value as (typeof STOCK_BUCKETS)[number])}
-                                            className={cn(inputCls, 'w-32')}
-                                        >
-                                            {STOCK_BUCKETS.map((s) => (
-                                                <option key={s} value={s}>{s}</option>
-                                            ))}
-                                        </select>
-                                        <button onClick={() => setShowAddProduct(true)} className={btnPrimary}>
-                                            <Plus className="w-3 h-3" /> Add
-                                        </button>
-                                    </div>
-                                }
                             />
+                            <div className="flex flex-wrap items-center gap-2 px-2.5 py-2 border-b border-slate-200">
+                                <div className="relative flex-1 min-w-[160px]">
+                                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                                    <input
+                                        value={productSearch}
+                                        onChange={(e) => setProductSearch(e.target.value)}
+                                        placeholder="Search products…"
+                                        className={cn(inputCls, 'w-full pl-7')}
+                                    />
+                                </div>
+                                <select
+                                    value={productStatusFilter}
+                                    onChange={(e) => setProductStatusFilter(e.target.value as (typeof PRODUCT_STATUS_FILTERS)[number])}
+                                    className={cn(inputCls, 'w-32')}
+                                >
+                                    {PRODUCT_STATUS_FILTERS.map((s) => (
+                                        <option key={s} value={s}>{s}</option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={productStockFilter}
+                                    onChange={(e) => setProductStockFilter(e.target.value as (typeof STOCK_BUCKETS)[number])}
+                                    className={cn(inputCls, 'w-32')}
+                                >
+                                    {STOCK_BUCKETS.map((s) => (
+                                        <option key={s} value={s}>{s}</option>
+                                    ))}
+                                </select>
+                                <button onClick={() => setShowAddProduct(true)} className={btnPrimary}>
+                                    <Plus className="w-3 h-3" /> Add
+                                </button>
+                            </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left border-collapse text-[13px] min-w-[900px]">
                                     <thead>
@@ -662,7 +656,6 @@ export default function OrdersProductsFulfillment() {
                             </div>
                         </Card>
                     )}
-
                 </>
             )}
 
@@ -721,8 +714,6 @@ export default function OrdersProductsFulfillment() {
                     onSubmit={handleCreateProduct}
                 />
             )}
-
-
         </div>
     );
 }
