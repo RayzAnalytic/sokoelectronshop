@@ -2195,3 +2195,284 @@ class WhatsAppWebhookReceiver(APIView):
 
         logger.info("Received webhook event id=%s field=%s", event.pk, field)
         return Response({"received": True, "event_id": event.pk})
+
+
+def _shop_whatsapp_digits() -> str:
+    import re
+    try:
+        from whatsapfloat.models import WhatsAppConfig as FloatCfg
+        cfg = FloatCfg.objects.first()
+        if cfg and cfg.enabled and cfg.phone_number:
+            d = re.sub(r"\D+", "", cfg.phone_number)
+            if d:
+                return d
+    except Exception:
+        pass
+    acc = WhatsAppAccount.get_solo()
+    for candidate in (
+        acc.display_phone,
+        getattr(dj_settings, "WHATSAPP_BUSINESS_NUMBER_FALLBACK", ""),
+        getattr(dj_settings, "WHATSAPP_DISPLAY_PHONE", ""),
+    ):
+        d = re.sub(r"\D+", "", candidate or "")
+        if d and d != "254712345678":
+            return d
+    return re.sub(r"\D+", "", getattr(dj_settings, "WHATSAPP_DISPLAY_PHONE", "") or "")
+
+
+class CartHandoffView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = "whatsapp_cart_handoff"
+
+    def post(self, request):
+        import uuid
+        from urllib.parse import quote
+        from catalog.models import Product
+        from checkout.exceptions import InvalidPhone
+        from checkout.mpesa import normalize_phone
+        from .models import WhatsAppCartSession, WhatsAppConsentLog
+
+        if not request.user or not request.user.is_authenticated:
+            return Response(
+                {"detail": "Authentication required."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        data = request.data if isinstance(request.data, dict) else {}
+        raw_items = data.get("items") or []
+        if not isinstance(raw_items, list) or not raw_items:
+            return Response(
+                {"detail": "Cart items are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        delivery = str(data.get("delivery") or "standard")[:24]
+        coupon = str(data.get("coupon") or "").strip()[:64]
+        notes = str(data.get("notes") or "").strip()[:500]
+
+        snapshot_items = []
+        order_items = []
+        subtotal = Decimal("0.00")
+
+        for row in raw_items:
+            if not isinstance(row, dict):
+                continue
+            pid = str(row.get("productId") or row.get("product_id") or "").strip()
+            try:
+                qty = max(1, int(row.get("quantity") or 1))
+            except (TypeError, ValueError):
+                qty = 1
+            product = Product.objects.filter(pk=pid).first() if pid else None
+            if not product:
+                continue
+
+            unit_price = Decimal(str(getattr(product, "price", 0) or 0))
+            compare_at = getattr(product, "compare_at_price", None)
+            subtotal += unit_price * qty
+
+            img_url = ""
+            try:
+                imgs = product.images.all()
+                first_img = imgs.filter(is_primary=True).first() or imgs.first()
+                if first_img and getattr(first_img, "external_url", ""):
+                    img_url = first_img.external_url
+                elif first_img and getattr(first_img, "image", None):
+                    img_url = first_img.image.url
+            except Exception:
+                pass
+
+            brand_name = ""
+            b = getattr(product, "brand", None)
+            if b is not None:
+                brand_name = getattr(b, "name", "") or str(b)
+
+            snapshot_items.append({
+                "product_id": str(product.pk),
+                "variant_id": "",
+                "name": product.name,
+                "brand": brand_name,
+                "image": img_url,
+                "variant_label": "",
+                "unit_price": f"{unit_price:.2f}",
+                "compare_at_price": f"{Decimal(str(compare_at)):.2f}" if compare_at else None,
+                "quantity": qty,
+            })
+            order_items.append({
+                "product_id": str(product.pk),
+                "name": product.name,
+                "qty": qty,
+                "price": str(unit_price),
+                "currency": "KES",
+            })
+
+        if not snapshot_items:
+            return Response(
+                {"detail": "No valid products found in cart."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        ttl_hours = int(getattr(dj_settings, "WHATSAPP_CART_TOKEN_TTL_HOURS", 24) or 24)
+        token = uuid.uuid4().hex
+        expires_at = timezone.now() + timedelta(hours=ttl_hours)
+
+        session = WhatsAppCartSession.objects.create(
+            token=token,
+            user=request.user,
+            status="CREATED",
+            delivery_method=delivery,
+            coupon_code=coupon,
+            notes=notes,
+            cart_snapshot={"items": snapshot_items},
+            expires_at=expires_at,
+        )
+
+        # Build fallback wa.me URL with real shop WhatsApp digits
+        lines = [
+            f"• {it['name']} (x{it['quantity']}) - KES {Decimal(it['unit_price']) * it['quantity']:,.0f}"
+            for it in snapshot_items
+        ]
+        summary_text = (
+            "Hello! I would like to place an order:\n\n"
+            + "\n".join(lines)
+            + f"\n\nSubtotal: KES {subtotal:,.0f}"
+            + f"\nDelivery: {delivery}"
+            + (f"\nCoupon: {coupon}" if coupon else "")
+            + (f"\nNotes: {notes}" if notes else "")
+            + f"\nSession: {token}"
+        )
+        shop_digits = _shop_whatsapp_digits()
+        wa_fallback_url = (
+            f"https://wa.me/{shop_digits}?text={quote(summary_text)}"
+            if shop_digits
+            else f"https://wa.me/?text={quote(summary_text)}"
+        )
+
+        # Normalize customer phone
+        user_phone_raw = getattr(request.user, "phone", "") or ""
+        try:
+            wa_digits = normalize_phone(user_phone_raw) if user_phone_raw else ""
+        except InvalidPhone:
+            wa_digits = ""
+
+        account = WhatsAppAccount.get_solo()
+        wa_ready = bool(
+            (getattr(dj_settings, "WHATSAPP_ENABLED", False) or account.is_active)
+            and wa_digits
+        )
+
+        if not wa_ready:
+            return Response({
+                "status": "fallback",
+                "session_token": token,
+                "checkout_url": wa_fallback_url,
+                "message": "Opening WhatsApp with your cart summary...",
+            })
+
+        now = timezone.now()
+        full_name = request.user.get_full_name() or request.user.email
+        contact, created = WhatsAppContact.objects.get_or_create(
+            wa_id=wa_digits,
+            defaults={
+                "profile_name": full_name[:255],
+                "email": request.user.email or "",
+                "user": request.user,
+                "opt_in_status": "SUBSCRIBED",
+                "opt_in_source": "CART_HANDOFF",
+                "opt_in_at": now,
+            },
+        )
+        if created:
+            WhatsAppConsentLog.objects.create(
+                contact=contact, action="opt_in", source="CART_HANDOFF", recorded_at=now
+            )
+        elif not contact.user_id:
+            contact.user = request.user
+            if not contact.email and request.user.email:
+                contact.email = request.user.email
+            contact.save(update_fields=["user", "email", "updated_at"])
+
+        conv = (
+            WhatsAppConversation.objects.filter(contact=contact)
+            .exclude(status__in=["RESOLVED", "ARCHIVED"])
+            .order_by("-last_message_at", "-id")
+            .first()
+        )
+        if not conv:
+            conv = WhatsAppConversation.objects.create(contact=contact, status="OPEN")
+
+        wa_order = WhatsAppOrder.objects.create(
+            order_number=f"WA-{uuid.uuid4().hex[:8].upper()}",
+            contact=contact,
+            contact_name=full_name[:255],
+            contact_wa_id=wa_digits,
+            conversation=conv,
+            items=order_items,
+            subtotal=subtotal,
+            total=subtotal,
+            currency="KES",
+            status="PENDING",
+            delivery_address=notes,
+        )
+        session.contact = contact
+        session.whatsapp_order = wa_order
+        session.save(update_fields=["contact", "whatsapp_order", "updated_at"])
+
+        try:
+            from .checkout_flow import start_whatsapp_checkout
+            start_whatsapp_checkout(conv, wa_order)
+            session.status = "SENT"
+            session.save(update_fields=["status", "updated_at"])
+            return Response({
+                "status": "sent",
+                "session_token": token,
+                "checkout_url": wa_fallback_url,
+                "message": "Cart sent to your WhatsApp! Reply there to choose Pay Now (M-Pesa) or Pay on Delivery.",
+            })
+        except Exception as exc:
+            logger.warning("Cart handoff Meta send failed, returning wa.me fallback: %s", exc)
+            session.status = "FAILED"
+            session.save(update_fields=["status", "updated_at"])
+            return Response({
+                "status": "fallback",
+                "session_token": token,
+                "checkout_url": wa_fallback_url,
+                "message": "Opening WhatsApp to complete your order...",
+            })
+
+
+class CartSessionDetailView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, token):
+        from .models import WhatsAppCartSession
+
+        session = (
+            WhatsAppCartSession.objects.select_related("whatsapp_order", "whatsapp_order__checkout_order")
+            .filter(token=token)
+            .first()
+        )
+        if not session:
+            return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if session.expires_at and session.expires_at <= timezone.now() and session.status not in ("ORDERED", "EXPIRED"):
+            session.status = "EXPIRED"
+            session.save(update_fields=["status", "updated_at"])
+
+        order_ref = None
+        if session.whatsapp_order:
+            order_ref = (
+                session.whatsapp_order.checkout_order.reference
+                if session.whatsapp_order.checkout_order_id
+                else session.whatsapp_order.order_number
+            )
+
+        return Response({
+            "token": session.token,
+            "status": session.status,
+            "delivery_method": session.delivery_method,
+            "coupon_code": session.coupon_code,
+            "cart_snapshot": session.cart_snapshot or {"items": []},
+            "order": order_ref,
+            "created_at": session.created_at.isoformat(),
+            "expires_at": session.expires_at.isoformat(),
+        })

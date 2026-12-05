@@ -35,6 +35,7 @@ import {
   cartApi,
   checkoutApi,
   whatsappApi,
+  whatsapfloatApi,
   shippingApi,
   ApiError,
   type Cart as ServerCart,
@@ -218,6 +219,7 @@ export default function CartPage() {
   const [busyAll, setBusyAll] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const [shopWaDigits, setShopWaDigits] = useState<string>('');
   const [whatsappBusy, setWhatsappBusy] = useState(false);
   const [whatsappMessage, setWhatsappMessage] = useState<{
     kind: 'info' | 'success' | 'error';
@@ -232,6 +234,13 @@ export default function CartPage() {
         const cfg = await checkoutApi.config();
         if (cancelled) return;
         setCartConfig(parseTaxFromConfig(cfg));
+      } catch {
+      }
+      try {
+        const waCfg = await whatsapfloatApi.config();
+        if (cancelled) return;
+        const digits = (waCfg?.phoneNumber || '').replace(/\D+/g, '');
+        if (digits) setShopWaDigits(digits);
       } catch {
       }
     })();
@@ -634,7 +643,19 @@ export default function CartPage() {
         : ''
         }`;
 
-      window.open(`https://wa.me/254712345678?text=${message}`, '_blank');
+      let digits = shopWaDigits;
+      if (!digits) {
+        try {
+          const waCfg = await whatsapfloatApi.config();
+          digits = (waCfg?.phoneNumber || '').replace(/\D+/g, '');
+          if (digits) setShopWaDigits(digits);
+        } catch {
+        }
+      }
+      const waTarget = digits
+        ? `https://wa.me/${digits}?text=${message}`
+        : `https://wa.me/?text=${message}`;
+      window.open(waTarget, '_blank', 'noopener,noreferrer');
       return;
     }
 

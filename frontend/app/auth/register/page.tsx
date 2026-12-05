@@ -80,9 +80,10 @@ function CustomerRegisterPageContent() {
     const nextPath = sanitizeNext(searchParams.get('next'));
 
     const emailParam = searchParams.get('email') ?? '';
+    const phoneParam = searchParams.get('phone') ?? '';
 
     const [email, setEmail] = useState(emailParam);
-    const [phone, setPhone] = useState('');
+    const [phone, setPhone] = useState(phoneParam);
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -166,6 +167,11 @@ function CustomerRegisterPageContent() {
         if (!emailParam) return;
         setEmail((prev) => prev || emailParam);
     }, [emailParam]);
+
+    useEffect(() => {
+        if (!phoneParam) return;
+        setPhone((prev) => prev || phoneParam);
+    }, [phoneParam]);
 
     useEffect(() => {
         if (resendIn <= 0) return;

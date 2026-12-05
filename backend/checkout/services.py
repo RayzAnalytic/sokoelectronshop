@@ -750,13 +750,17 @@ def _kill_live_payments(order: Order, *, reason: str) -> None:
 
 def claim_guest_orders(user) -> int:
     email = (getattr(user, "email", "") or "").strip().lower()
-    phone = normalize_phone(getattr(user, "phone", "") or "")
+    raw_phone = (getattr(user, "phone", "") or "").strip()
+    try:
+        phone = normalize_phone(raw_phone) if raw_phone else ""
+    except Exception:
+        phone = "".join(c for c in raw_phone if c.isdigit())
 
     q = Q()
     if email:
         q |= Q(contact_email__iexact=email)
     if phone:
-        q |= Q(contact_phone=phone)
+        q |= Q(contact_phone=phone) | Q(contact_phone=f"+{phone}")
 
     if not q:
         return 0
@@ -766,6 +770,15 @@ def claim_guest_orders(user) -> int:
         .filter(q, user__isnull=True)
         .update(user=user)
     )
+
+    if phone:
+        try:
+            from dashboard.whatsapp.models import WhatsAppContact
+            WhatsAppContact.objects.filter(
+                wa_id=phone, user__isnull=True
+            ).update(user=user)
+        except Exception:
+            pass
 
     if updated:
         logger.info(

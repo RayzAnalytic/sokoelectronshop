@@ -1416,3 +1416,56 @@ class WhatsAppBotNode(models.Model):
     class Meta:
         unique_together = [("flow", "key")]
         ordering = ["order", "id"]
+
+
+# ---------------------------------------------------------------------------
+# 8. Website Cart -> WhatsApp Handoff Sessions
+# ---------------------------------------------------------------------------
+
+class WhatsAppCartSession(models.Model):
+    STATUS_CHOICES = [
+        ("CREATED", "Created"),
+        ("SENT", "Sent"),
+        ("DELIVERED", "Delivered"),
+        ("READ", "Read"),
+        ("OPENED", "Opened"),
+        ("ORDERED", "Ordered"),
+        ("EXPIRED", "Expired"),
+        ("FAILED", "Failed"),
+    ]
+
+    token = models.CharField(max_length=64, unique=True, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="whatsapp_cart_sessions",
+    )
+    contact = models.ForeignKey(
+        WhatsAppContact,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cart_sessions",
+    )
+    whatsapp_order = models.ForeignKey(
+        WhatsAppOrder,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cart_sessions",
+    )
+    status = models.CharField(
+        max_length=16, choices=STATUS_CHOICES, default="CREATED", db_index=True
+    )
+    delivery_method = models.CharField(max_length=24, default="standard")
+    coupon_code = models.CharField(max_length=64, blank=True)
+    notes = models.TextField(blank=True)
+    cart_snapshot = models.JSONField(default=dict, blank=True)
+    expires_at = models.DateTimeField(db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]

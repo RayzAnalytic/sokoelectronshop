@@ -587,9 +587,24 @@ def _process_inbound_messages(change_value: dict) -> None:
                 link_tab="Orders",
                 payload={"contact_id": contact.pk, "conversation_id": conv.pk},
             )
+            try:
+                from .checkout_flow import start_whatsapp_checkout
+                start_whatsapp_checkout(conv, wa_order)
+            except Exception:
+                logger.exception("Failed to send Pay Now / COD prompt for %s", wa_order.order_number)
+
+        handled_checkout = False
+        if msg_type in ("text", "interactive", "button") and not conv.bot_paused:
+            button_id = interactive_buttons[0].get("id", "") if interactive_buttons else ""
+            try:
+                from .checkout_flow import handle_whatsapp_checkout_reply
+                handled_checkout = handle_whatsapp_checkout_reply(conv, body, button_id=button_id)
+            except Exception:
+                logger.exception("WhatsApp checkout reply handling failed for conv %s", conv.pk)
 
         if (
-            getattr(settings, "WHATSAPP_BOT_ENABLED", False)
+            not handled_checkout
+            and getattr(settings, "WHATSAPP_BOT_ENABLED", False)
             and not conv.bot_paused
             and msg_type in ("text", "interactive", "button")
         ):
@@ -1344,6 +1359,34 @@ def _wa_extra_tool_schemas() -> list[dict]:
         {
             "type": "function",
             "function": {
+                "name": "create_whatsapp_cart_order",
+                "description": (
+                    "Create a WhatsApp cart order when the customer confirms the product(s) and quantities "
+                    "they want to buy, and immediately ask them to Pay Now (M-Pesa) or Pay on Delivery."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "product_id": {"type": "string"},
+                                    "quantity": {"type": "integer", "minimum": 1},
+                                },
+                                "required": ["product_id", "quantity"],
+                            },
+                        },
+                        "delivery_address": {"type": "string"},
+                    },
+                    "required": ["items"],
+                },
+            },
+        },
+        {
+            "type": "function",
+            "function": {
                 "name": "handoff_to_human",
                 "description": (
                     "Pause the AI bot and alert a human support agent to take over this WhatsApp chat. "
@@ -1421,6 +1464,51 @@ def _wa_execute_extra_tool(name: str, args: dict, conv: WhatsAppConversation, fr
             None,
         )
         return _wa_inject_product_urls(res, frontend_url)
+
+    if name == "create_whatsapp_cart_order":
+        from catalog.models import Product
+        from .checkout_flow import start_whatsapp_checkout
+
+        raw_items = args.get("items") or []
+        normalized = []
+        total = Decimal("0.00")
+        for row in raw_items:
+            pid = str(row.get("product_id") or "").strip()
+            qty = max(1, int(row.get("quantity") or 1))
+            prod = Product.objects.filter(pk=pid).first()
+            if not prod:
+                continue
+            unit = Decimal(str(getattr(prod, "price", 0) or 0))
+            total += unit * qty
+            normalized.append({
+                "product_id": str(prod.pk),
+                "name": prod.name,
+                "qty": qty,
+                "price": str(unit),
+                "currency": "KES",
+            })
+        if not normalized:
+            return {"created": False, "error": "No valid products found to add to cart."}
+        wa_order = WhatsAppOrder.objects.create(
+            order_number=f"WA-{int(timezone.now().timestamp())}-{conv.pk}",
+            contact=conv.contact,
+            contact_name=conv.contact.profile_name or conv.contact.wa_id,
+            contact_wa_id=conv.contact.wa_id,
+            conversation=conv,
+            items=normalized,
+            subtotal=total,
+            total=total,
+            currency="KES",
+            status="PENDING",
+            delivery_address=(args.get("delivery_address") or "")[:500],
+        )
+        start_whatsapp_checkout(conv, wa_order)
+        return {
+            "created": True,
+            "order_number": wa_order.order_number,
+            "total_kes": str(total),
+            "checkout_prompt_sent": True,
+        }
 
     if name == "handoff_to_human":
         reason = (args.get("reason") or "Customer requested human assistance")[:200]
@@ -1659,4 +1747,3 @@ def run_bot_flow(conversation_id: int, inbound_body: str):
         conv.save(update_fields=["notes", "updated_at"])
 
     return _run_whatsapp_ai_reply(conv, text_clean)
-    return f"bot:node={node.key}"

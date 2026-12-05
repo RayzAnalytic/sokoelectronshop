@@ -81,7 +81,7 @@ export default function TikTokBusinessLayout({
                 <div className="max-w-[1700px] mx-auto px-2 lg:px-3">
                     <div className="py-2 flex items-center justify-between gap-2">
                         <Link
-                            href={`${BASE}/BusinessOverview`}
+                            href={BASE}
                             className="flex items-center gap-2 min-w-0"
                         >
                             <span className="w-9 h-9 rounded border border-slate-200 flex items-center justify-center shrink-0">
@@ -92,7 +92,7 @@ export default function TikTokBusinessLayout({
                                     TikTok Business
                                 </h1>
                                 <p className="text-[13px] text-slate-500 truncate mt-0.5 hidden sm:block">
-                                    Orders, customers, creators, marketing, finance.
+                                    Creators, affiliates, live sessions & TikTok attribution.
                                 </p>
                             </div>
                         </Link>
@@ -105,7 +105,10 @@ export default function TikTokBusinessLayout({
                     >
                         {NAV.map((item) => {
                             const Icon = item.icon;
-                            const active = pathname.startsWith(item.href);
+                            const active =
+                                item.href === `${BASE}/`
+                                    ? pathname === BASE || pathname === `${BASE}/`
+                                    : pathname.startsWith(item.href);
                             return (
                                 <Link
                                     key={item.id}

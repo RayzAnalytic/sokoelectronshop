@@ -18,6 +18,8 @@ from .views import (
     BillingSummaryView,
     BotFlowPublishView,
     BotFlowView,
+    CartHandoffView,
+    CartSessionDetailView,
     BroadcastListView,
     BroadcastPauseView,
     BroadcastSendView,
@@ -187,4 +189,8 @@ urlpatterns = [
 
     api_path("bot/flow", BotFlowView.as_view()),
     api_path("bot/flow/publish", BotFlowPublishView.as_view()),
+
+    # Storefront Cart -> WhatsApp Handoff
+    api_path("cart-handoff", CartHandoffView.as_view()),
+    api_path(r"sessions/(?P<token>[^/]+)", CartSessionDetailView.as_view()),
 ]

@@ -238,19 +238,25 @@ def _mirror_whatsapp_to_checkout(wa_order):
         order = Order.objects.filter(reference=wa_order.order_number).first()
 
     if order is None:
-        payment_status = "PAID" if wa_order.status in PAID_STATUSES else "PENDING"
+        payment_status = (
+            Order.PaymentStatus.PAID
+            if wa_order.status in PAID_STATUSES
+            else Order.PaymentStatus.UNPAID
+        )
+        linked_user = wa_order.contact.user if wa_order.contact_id and wa_order.contact.user_id else None
         order = Order.objects.create(
+            user=linked_user,
             reference=wa_order.order_number,
             status=STATUS_MAP.get(wa_order.status, "PENDING"),
             payment_status=payment_status,
             payment_method=wa_order.payment_method or "MPESA",
             source="whatsapp",
             contact_phone=wa_order.contact_wa_id or "",
-            contact_email="",
+            contact_email=(linked_user.email if linked_user else ""),
             full_name=wa_order.contact_name or "",
             subtotal=wa_order.subtotal or Decimal("0.00"),
             total=wa_order.total or Decimal("0.00"),
-            delivery_method="delivery",
+            delivery_method="standard",
             address_street=wa_order.delivery_address or "",
             address_town="",
             address_county="",
@@ -369,9 +375,70 @@ def _handle_payment_event(payment, created: bool, prev_status: str):
     if cur_status in ("SUCCESS", "PAID", "COMPLETED"):
         contact.last_payment_status = "paid"
         contact.save(update_fields=["last_payment_status", "updated_at"])
-        dispatch_transactional_notification(
+
+        # Keep WhatsAppOrder synced to PAID with M-Pesa receipt
+        if order:
+            WhatsAppOrder.objects.filter(
+                checkout_order=order
+            ).update(
+                status="PAID",
+                payment_method="MPESA",
+                payment_ref=getattr(payment, "mpesa_receipt_number", "") or "",
+            )
+
+        tpl_log = dispatch_transactional_notification(
             "payment_confirmed", contact=contact, order=order, order_reference=ref, params=params
         )
+
+        # Send direct WhatsApp payment + order confirmation with website registration link
+        # for WhatsApp-sourced orders (or open conversations when template wasn't sent)
+        is_wa_order = bool(
+            order and (
+                (getattr(order, "source", "") or "").lower() == "whatsapp"
+                or WhatsAppOrder.objects.filter(checkout_order=order).exists()
+            )
+        )
+        if is_wa_order or tpl_log is None:
+            try:
+                from .checkout_flow import frontend_orders_url, frontend_register_url
+                from .models import WhatsAppConversation
+                from .tasks import _get_or_create_conversation, _send_via_meta
+
+                conv = (
+                    WhatsAppConversation.objects.filter(contact=contact)
+                    .exclude(status="ARCHIVED")
+                    .order_by("-last_message_at", "-id")
+                    .first()
+                ) or _get_or_create_conversation(contact)
+
+                receipt = getattr(payment, "mpesa_receipt_number", "") or "Confirmed"
+                has_account = bool(contact.user_id or (order and order.user_id))
+                next_url = (
+                    frontend_orders_url()
+                    if has_account
+                    else frontend_register_url(contact.wa_id, getattr(order, "contact_email", "") or contact.email)
+                )
+                link_prompt = (
+                    "View your order in your account:"
+                    if has_account
+                    else "Complete your registration to access your website account:"
+                )
+                msg_body = (
+                    f"✅ *Payment Confirmed & Order Confirmed!*\n"
+                    f"Order: *{ref}*\n"
+                    f"Amount: *{amount_str}*\n"
+                    f"M-Pesa Receipt: *{receipt}*\n\n"
+                    f"{link_prompt}\n{next_url}"
+                )
+                _send_via_meta(
+                    contact=contact,
+                    conv=conv,
+                    msg_type="text",
+                    body=msg_body,
+                )
+            except Exception:
+                logger.exception("Failed sending WhatsApp confirmation+register link for %s", ref)
+
         run_automations_for_trigger("payment_confirmed", contact=contact, params=params)
     elif cur_status in ("FAILED", "CANCELLED"):
         contact.last_payment_status = "failed"
