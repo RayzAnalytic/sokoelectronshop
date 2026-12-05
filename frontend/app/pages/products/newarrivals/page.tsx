@@ -269,7 +269,7 @@ function NewArrivalsPageInner() {
                 </div>
             )}
 
-            <main className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-4 py-3 sm:py-4">
+            <main className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-4 py-3 sm:py-4">
                 <nav aria-label="Breadcrumb" className="mb-2 text-[12px] sm:text-xs text-slate-500">
                     <ol className="flex items-center space-x-2">
                         <li>

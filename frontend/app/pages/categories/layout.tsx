@@ -85,7 +85,7 @@ function CategoriesLayoutInner({ children }: CategoriesLayoutProps) {
                 <Header />
             </div>
 
-            <main className="flex-1 max-w-7xl w-full mx-auto pr-3 sm:pr-3 py-4 lg:py-4">
+            <main className="flex-1 max-w-8xl w-full mx-auto pr-3 sm:pr-3 py-4 lg:py-4">
                 <a
                     href="#grid"
                     className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-2 focus:bg-white focus:text-slate-900 focus:shadow focus:rounded border border-slate-200"
@@ -109,7 +109,7 @@ function CategoriesLayoutInner({ children }: CategoriesLayoutProps) {
 
                     <div className="w-full flex-1 min-w-0 flex flex-col gap-2">
                         <div className="sticky top-[100px] z-30 bg-white/95 backdrop-blur-md pb-2 pt-1 -mx-1 px-1">
-                            <div className="bg-white p-1.5 rounded border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2">
+                            <div className="bg-white p-1.5 rounded border border-slate-200 shadow flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2">
                                 <div className="relative flex-1">
                                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                                     <input

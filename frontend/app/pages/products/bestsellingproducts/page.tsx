@@ -361,7 +361,7 @@ function BestSellingPageInner() {
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
             <div className="bg-white border-b border-slate-200 py-2 text-xs text-slate-500">
-                <div className="max-w-7xl mx-auto px-4 sm:px-4 lg:px-4 flex items-center space-x-2">
+                <div className="max-w-8xl mx-auto px-3 sm:px-4 lg:px-4 flex items-center space-x-2">
                     <Link href="/" className="hover:text-blue-950">Home</Link>
                     <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                     <span className="text-slate-900 font-medium">Best Sellers</span>
@@ -369,7 +369,7 @@ function BestSellingPageInner() {
             </div>
 
             <section className="bg-white border-b border-slate-200 py-5">
-                <div className="max-w-7xl mx-auto px-4 sm:px-4 lg:px-4">
+                <div className="max-w-8xl mx-auto px-3 sm:px-4 lg:px-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                             <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -387,7 +387,7 @@ function BestSellingPageInner() {
                 </div>
             </section>
 
-            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-4 lg:px-4 py-2">
+            <main className="flex-1 max-w-8xl w-full mx-auto px-2 sm:px-4 lg:px-4 py-2">
                 <div className="bg-white border border-slate-200 rounded p-3 mb-2 shadow-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 items-end">
                         <div>

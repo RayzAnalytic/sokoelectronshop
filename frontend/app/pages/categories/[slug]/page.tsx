@@ -220,7 +220,7 @@ function CategoryPageContent() {
               <Link
                 key={product.id}
                 href={`/pages/products?open=${product.id}`}
-                className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow-lg transition-all duration-150 flex flex-col justify-between"
+                className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow transition-all duration-150 flex flex-col justify-between"
               >
                 <div>
                   <div className="aspect-square w-full bg-slate-50 overflow-hidden relative">

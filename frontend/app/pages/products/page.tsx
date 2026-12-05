@@ -440,7 +440,7 @@ function ProductsPageInner() {
                     : ''
                     }`}
             >
-                <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-6 py-4 sm:py-6">
+                <main className="max-w-8xl mx-auto px-2 sm:px-6 lg:px-6 py-3 sm:py-6">
                     <nav className="flex items-center space-x-1.5 sm:space-x-2 text-[12px] sm:text-[13px] text-slate-500 mb-2 sm:mb-2">
                         <Link href="/" className="hover:text-blue-950 flex items-center space-x-1">
                             <Home className="w-3.5 h-3.5" />
@@ -1263,7 +1263,7 @@ function ProductsPageInner() {
 
                             <form
                                 onSubmit={handleSubmitReview}
-                                className="bg-white border border-slate-200 rounded p-3 sm:p-4 space-y-2"
+                                className="bg-white border border-slate-200 rounded p-2 sm:p-4 space-y-2"
                             >
                                 <div className="flex items-center justify-between">
                                     <h3 className="text-[13px] sm:text-sm font-bold text-slate-900">
@@ -1285,7 +1285,7 @@ function ProductsPageInner() {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label className="block text-[10px] sm:text-[11px] font-semibold uppercase text-slate-600 mb-1">
+                                        <label className="block text-[11px] sm:text-[11px] font-semibold uppercase text-slate-600 mb-1">
                                             Your name
                                         </label>
                                         <input
@@ -1304,7 +1304,7 @@ function ProductsPageInner() {
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-[10px] sm:text-[11px] font-semibold uppercase text-slate-600 mb-1">
+                                        <label className="block text-[11px] sm:text-[11px] font-semibold uppercase text-slate-600 mb-1">
                                             Rating
                                         </label>
                                         <div className="flex items-center gap-1">

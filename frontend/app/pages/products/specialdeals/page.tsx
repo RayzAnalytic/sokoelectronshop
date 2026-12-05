@@ -454,7 +454,7 @@ function SpecialDealsPageInner() {
       )}
 
       <nav aria-label="Breadcrumb" className="bg-white border-b border-slate-200 py-3">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 text-xs text-slate-500 flex items-center space-x-2">
+        <div className="max-w-[1700px] mx-auto px-3 sm:px-4 lg:px-4 text-xs text-slate-500 flex items-center space-x-2">
           <Link href="/" className="hover:underline text-slate-600">
             Home
           </Link>
@@ -463,7 +463,7 @@ function SpecialDealsPageInner() {
         </div>
       </nav>
 
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-4 lg:px-4 py-3">
+      <main className="max-w-[1700px] mx-auto px-3 sm:px-4 lg:px-4 py-3">
         <div className="bg-white border border-slate-200 rounded p-2 mb-2 flex flex-col md:flex-row md:items-center justify-between">
           <div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900">
