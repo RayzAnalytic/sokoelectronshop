@@ -176,128 +176,132 @@ export default function StoreLocator() {
             aria-label="RAZE STORE Company Profile and Store Location"
         >
             <div
-                className="absolute inset-0 bg-gradient-to-b from-blue-950/40 via-blue-950/60 to-blue-950/70"
+                className="absolute inset-0 bg-gradient-to-b from-blue-950/50 via-blue-950/65 to-blue-950/75"
                 aria-hidden="true"
             />
 
-            <div className="relative w-full px-3 sm:px-4 py-3 space-y-2.5 text-white">
-                <div className="flex items-center gap-3 flex-wrap">
-                    <img
-                        src={COMPANY.logo}
-                        alt="RAZE STORE logo"
-                        className="h-14 w-14 rounded object-cover shrink-0 ring-2 ring-white/60"
-                    />
-                    <div className="min-w-0">
-                        
-                        <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-lg">
-                            {COMPANY.name}
-                        </h1>
-                        <p className="text-[13px] font-medium text-blue-50 uppercase">
-                            {COMPANY.tagline}
-                        </p>
+            <div className="relative w-full px-3 sm:px-4 py-3 space-y-3 text-white">
+                <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+                        <img
+                            src={COMPANY.logo}
+                            alt="RAZE STORE logo"
+                            className="h-12 w-12 rounded object-contain shrink-0 bg-white/10 p-0.5"
+                        />
+                        <div className="min-w-0">
+                            <h1 className="text-xl sm:text-2xl font-bold leading-tight drop-shadow-lg">
+                                {COMPANY.name}
+                            </h1>
+                            <p className="text-[11px] sm:text-[12px] font-medium text-blue-50 uppercase">
+                                {COMPANY.tagline}
+                            </p>
+                        </div>
                     </div>
-                </div>
 
-                <p className="text-[14px] sm:text-[15px] text-white max-w-4xl">
-                    {COMPANY.description}
-                </p>
-
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-white">
-                    {COMPANY.categories.map((cat) => (
-                        <span key={cat} className="flex items-center gap-1.5">
-                            <span className="h-1 w-1 rounded-full bg-blue-100" />
-                            {cat}
-                        </span>
-                    ))}
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <form onSubmit={handleSearch} className="relative flex-1">
+                    <form onSubmit={handleSearch} className="relative flex-1 min-w-0">
                         <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-white pointer-events-none" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search electronics..."
-                            className="w-full bg-transparent border-0 border-b border-white/60 pl-7 pr-2 py-1.5 text-[14px] text-white placeholder:text-white/80 focus:outline-none focus:border-white transition-all"
+                            className="w-full bg-white/10 border-0 border-b border-blue-100/60 pl-7 pr-2 py-1.5 text-[13px] text-white placeholder:text-white/80 focus:outline-none focus:border-white transition-all"
                         />
                     </form>
+
                     <a
                         href={`tel:${STORE.phone}`}
-                        className="inline-flex items-center justify-center gap-1.5 bg-white text-blue-950 hover:bg-blue-50 font-bold px-4 py-2 rounded-full transition-colors text-[13px] whitespace-nowrap shadow-lg"
+                        className="inline-flex items-center justify-center gap-1.5 bg-white text-blue-950 hover:bg-blue-50 font-bold px-3 py-1.5 rounded transition-colors text-[12px] whitespace-nowrap shrink-0"
                     >
-                        <Phone className="h-4 w-4" />
+                        <Phone className="h-3.5 w-3.5" />
                         {STORE.displayPhone}
                     </a>
                 </div>
 
-                <div className="border-t border-white/40 pt-2.5">
-                    <div className="flex flex-col md:flex-row gap-3">
-                        <div className="md:w-2/5 shrink-0">
-                            <div className="relative rounded-lg overflow-hidden shadow ring-1 ring-white/50">
-                                <img
-                                    src={STORE.image}
-                                    alt={`${STORE.name} storefront`}
-                                    className="w-full aspect-[4/3] object-cover"
-                                />
-                                <span className="absolute top-2 left-2 bg-blue-950 text-white text-[11px] font-bold uppercase px-2 py-0.5 rounded">
-                                    {STORE.type}
-                                </span>
-                            </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 items-center">
+                    <p className="text-[12px] sm:text-[13px] text-white">
+                        {COMPANY.description}
+                    </p>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
+                        {COMPANY.categories.map((cat) => (
+                            <span
+                                key={cat}
+                                className="text-[11px] sm:text-[12px] flex items-center gap-1.5"
+                            >
+                                <span className="h-1 w-1 rounded-full bg-blue-100" />
+                                {cat}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="border-t border-white/30 pt-2.5">
+                    <div className="flex flex-col md:flex-row gap-3 items-start">
+                        <div className="relative shrink-0 w-full md:w-40 h-40 md:h-40 rounded overflow-hidden">
+                            <img
+                                src={STORE.image}
+                                alt={`${STORE.name} storefront`}
+                                className="absolute inset-0 w-full h-full object-cover"
+                            />
+                            <span className="absolute top-1 left-1 bg-white text-blue-950 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded">
+                                {STORE.type}
+                            </span>
                         </div>
 
-                        <div className="md:w-3/5 space-y-1">
-                            <h2 className="text-xl sm:text-2xl font-bold drop-shadow-lg">
+                        <div className="flex-1 min-w-0">
+                            <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5">
                                 {STORE.name}
                             </h2>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-start gap-2">
-                                <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-blue-100" />
-                                <span>
-                                    {STORE.address}, {STORE.city}
-                                </span>
-                            </p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-1 text-[12px] sm:text-[13px]">
+                                <p className="flex items-start gap-1.5">
+                                    <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-100" />
+                                    <span>
+                                        {STORE.address}, {STORE.city}
+                                    </span>
+                                </p>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-start gap-2">
-                                <Info className="h-4 w-4 shrink-0 mt-0.5 text-blue-100" />
-                                Nearby: {STORE.landmarks}
-                            </p>
+                                <p className="flex items-start gap-1.5">
+                                    <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-blue-100" />
+                                    <span>Nearby: {STORE.landmarks}</span>
+                                </p>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-center gap-2">
-                                <Clock className="h-4 w-4 shrink-0 text-blue-100" />
-                                <span>{STORE.hours}</span>
-                            </p>
+                                <p className="flex items-center gap-1.5">
+                                    <Clock className="h-3.5 w-3.5 text-blue-100" />
+                                    <span>{STORE.hours}</span>
+                                </p>
 
-                            <p className="text-[13px] sm:text-[14px] text-white flex items-center gap-2">
-                                <Clock className="h-4 w-4 shrink-0 text-blue-100" />
-                                <span>{STORE.closed}</span>
-                            </p>
+                                <p className="flex items-center gap-1.5">
+                                    <Clock className="h-3.5 w-3.5 text-blue-100" />
+                                    <span>{STORE.closed}</span>
+                                </p>
 
-                            <a
-                                href={`tel:${STORE.phone}`}
-                                className="text-[13px] sm:text-[14px] text-white hover:text-blue-100 flex items-center gap-2 font-semibold transition-colors"
-                            >
-                                <Phone className="h-4 w-4 shrink-0 text-blue-100" />
-                                {STORE.displayPhone}
-                            </a>
+                                <a
+                                    href={`tel:${STORE.phone}`}
+                                    className="flex items-center gap-1.5 font-semibold hover:text-blue-100 transition-colors md:col-span-2"
+                                >
+                                    <Phone className="h-3.5 w-3.5 text-blue-100" />
+                                    {STORE.displayPhone}
+                                </a>
+                            </div>
 
-                            <div className="flex flex-row gap-2 pt-1.5">
+                            <div className="flex flex-row gap-1.5 pt-2">
                                 <a
                                     href={directionsUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-1.5 bg-white text-blue-950 hover:bg-blue-50 font-bold py-1.5 px-3 rounded-full transition-colors text-[13px]"
+                                    className="inline-flex items-center justify-center gap-1 bg-white text-blue-950 hover:bg-blue-50 font-bold py-1 px-2.5 rounded transition-colors text-[12px]"
                                 >
-                                    <Navigation className="h-4 w-4" />
-                                    Get Directions
+                                    <Navigation className="h-3.5 w-3.5" />
+                                    Directions
                                 </a>
                                 <a
                                     href={fullMapUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-1.5 bg-transparent hover:bg-white/15 text-white border border-white/80 font-bold py-1.5 px-3 rounded-full transition-colors text-[13px]"
+                                    className="inline-flex items-center justify-center gap-1 bg-transparent hover:bg-white/15 text-white border border-white/70 font-bold py-1 px-2.5 rounded transition-colors text-[12px]"
                                 >
-                                    <Maximize2 className="h-4 w-4" />
+                                    <Maximize2 className="h-3.5 w-3.5" />
                                     Full Map
                                 </a>
                             </div>
@@ -305,132 +309,119 @@ export default function StoreLocator() {
                     </div>
                 </div>
 
-                <div className="border-t border-white/40 pt-2.5">
-                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5">
-                        Our Services
-                    </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5">
-                        {SERVICES.map((s) => {
-                            const Icon = s.icon;
-                            return (
-                                <div key={s.title} className="flex items-start gap-2">
-                                    <Icon className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
-                                    <div className="min-w-0">
-                                        <h3 className="text-[13px] sm:text-[14px] font-semibold">
-                                            {s.title}
-                                        </h3>
-                                        <p className="text-[12px] sm:text-[13px] text-white">
-                                            {s.description}
-                                        </p>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-
-                <div className="border-t border-white/40 pt-2.5">
-                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5">
-                        Contact &amp; Customer Support
-                    </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-1.5">
-                        <a
-                            href={`tel:${CONTACT.phone}`}
-                            className="flex items-start gap-2 group"
-                        >
-                            <Phone className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
-                            <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase text-blue-100">
-                                    Phone
-                                </p>
-                                <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
-                                    {CONTACT.displayPhone}
-                                </p>
-                            </div>
-                        </a>
-
-                        {CONTACT.whatsapp && (
-                            <a
-                                href={`https://wa.me/${CONTACT.whatsapp}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="flex items-start gap-2 group"
-                            >
-                                <FaWhatsapp className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
-                                <div className="min-w-0">
-                                    <p className="text-[11px] font-semibold uppercase text-blue-100 ">
-                                        WhatsApp
-                                    </p>
-                                    <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
-                                        Chat with us
-                                    </p>
-                                </div>
-                            </a>
-                        )}
-
-                        <a
-                            href={fullMapUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-start gap-2 group"
-                        >
-                            <MapPin className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
-                            <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase text-blue-100">
-                                    Visit Us
-                                </p>
-                                <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
-                                    {STORE.address}, {STORE.city}
-                                </p>
-                            </div>
-                        </a>
-
-                        <div className="flex items-start gap-2">
-                            <Clock className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
-                            <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase text-blue-100">
-                                    Support Hours
-                                </p>
-                                <p className="text-[13px] sm:text-[14px] font-semibold">
-                                    {CONTACT.supportHours}
-                                </p>
+                <div className="border-t border-white/30 pt-2.5">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        <div>
+                            <h2 className="text-base sm:text-lg font-bold drop-shadow-lg mb-1.5">
+                                Our Services
+                            </h2>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+                                {SERVICES.map((s) => {
+                                    const Icon = s.icon;
+                                    return (
+                                        <div key={s.title} className="flex items-start gap-1.5">
+                                            <Icon className="h-3.5 w-3.5 text-blue-100 shrink-0 mt-0.5" />
+                                            <div className="min-w-0">
+                                                <h3 className="text-[12px] sm:text-[13px] font-semibold leading-tight">
+                                                    {s.title}
+                                                </h3>
+                                                <p className="text-[11px] sm:text-[12px] text-white/90">
+                                                    {s.description}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
 
-                        {CONTACT.email && (
-                            <a
-                                href={`mailto:${CONTACT.email}`}
-                                className="flex items-start gap-2 group"
-                            >
-                                <Info className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
-                                <div className="min-w-0">
-                                    <p className="text-[11px] font-semibold uppercase text-blue-100 ">
-                                        Email
-                                    </p>
-                                    <p className="text-[13px] sm:text-[14px] font-semibold group-hover:text-blue-100">
-                                        {CONTACT.email}
-                                    </p>
+                        <div>
+                            <h2 className="text-base sm:text-lg font-bold drop-shadow-lg mb-1.5">
+                                Contact &amp; Support
+                            </h2>
+                            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                                <a
+                                    href={`tel:${CONTACT.phone}`}
+                                    className="flex items-start gap-1.5 group"
+                                >
+                                    <Phone className="h-3.5 w-3.5 text-blue-100 shrink-0 mt-0.5" />
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] font-semibold uppercase text-blue-100">
+                                            Phone
+                                        </p>
+                                        <p className="text-[12px] sm:text-[13px] font-semibold group-hover:text-blue-100">
+                                            {CONTACT.displayPhone}
+                                        </p>
+                                    </div>
+                                </a>
+
+                                {CONTACT.whatsapp && (
+                                    <a
+                                        href={`https://wa.me/${CONTACT.whatsapp}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="flex items-start gap-1.5 group"
+                                    >
+                                        <FaWhatsapp className="h-3.5 w-3.5 text-blue-100 shrink-0 mt-0.5" />
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase text-blue-100">
+                                                WhatsApp
+                                            </p>
+                                            <p className="text-[12px] sm:text-[13px] font-semibold group-hover:text-blue-100">
+                                                Chat with us
+                                            </p>
+                                        </div>
+                                    </a>
+                                )}
+
+                                <a
+                                    href={fullMapUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-start gap-1.5 group col-span-2"
+                                >
+                                    <MapPin className="h-3.5 w-3.5 text-blue-100 shrink-0 mt-0.5" />
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] font-semibold uppercase text-blue-100">
+                                            Visit Us
+                                        </p>
+                                        <p className="text-[12px] sm:text-[13px] font-semibold group-hover:text-blue-100">
+                                            {STORE.address}, {STORE.city}
+                                        </p>
+                                    </div>
+                                </a>
+
+                                <div className="flex items-start gap-1.5 col-span-2">
+                                    <Clock className="h-3.5 w-3.5 text-blue-100 shrink-0 mt-0.5" />
+                                    <div className="min-w-0">
+                                        <p className="text-[10px] font-semibold uppercase text-blue-100">
+                                            Support Hours
+                                        </p>
+                                        <p className="text-[12px] sm:text-[13px] font-semibold">
+                                            {CONTACT.supportHours}
+                                        </p>
+                                    </div>
                                 </div>
-                            </a>
-                        )}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div className="border-t border-white/40 pt-2.5">
-                    <h2 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1.5">
-                        Business Information &amp; Policies
+                <div className="border-t border-white/30 pt-2.5">
+                    <h2 className="text-base sm:text-lg font-bold drop-shadow-lg mb-1.5">
+                        Business Info &amp; Policies
                     </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-1">
                         {POLICIES.map((p) => {
                             const Icon = p.icon;
                             return (
-                                <div key={p.title} className="flex items-start gap-2">
-                                    <Icon className="h-4 w-4 text-blue-100 shrink-0 mt-0.5" />
+                                <div key={p.title} className="flex items-start gap-1.5">
+                                    <Icon className="h-3.5 w-3.5 text-blue-100 shrink-0 mt-0.5" />
                                     <div className="min-w-0">
-                                        <h3 className="text-[13px] sm:text-[14px] font-semibold">
+                                        <h3 className="text-[12px] sm:text-[13px] font-semibold leading-tight">
                                             {p.title}
                                         </h3>
-                                        <p className="text-[12px] sm:text-[13px] text-white">
+                                        <p className="text-[11px] sm:text-[12px] text-white/90">
                                             {p.description}
                                         </p>
                                     </div>
