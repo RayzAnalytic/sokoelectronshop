@@ -158,12 +158,37 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
                 "The primary administrator cannot be deleted."
             )
 
+        from customers.models import CustomerProfile
+        from django.db import IntegrityError
+
+        user_id = instance.user_id
+
         try:
-            instance.user.delete()
+            with transaction.atomic():
+                User.objects.filter(pk=user_id).delete()
+        except IntegrityError as exc:
+            logger.exception(
+                "IntegrityError deleting user %s — cleaning orphan CustomerProfile and retrying",
+                user_id,
+            )
+            try:
+                CustomerProfile.objects.filter(user_id=user_id).delete()
+                with transaction.atomic():
+                    User.objects.filter(pk=user_id).delete()
+            except Exception as retry_exc:
+                logger.exception(
+                    "Retry delete failed for user %s", user_id,
+                )
+                raise ValidationError(
+                    {"detail": f"Cannot delete this user: {retry_exc}"}
+                )
         except Exception as exc:
+            logger.exception("Failed to delete user %s", user_id)
             raise ValidationError(
                 {"detail": f"Cannot delete this user: {exc}"}
             )
+
+        CustomerProfile.objects.filter(user_id=user_id).delete()
 
 
 @api_view(["POST"])
