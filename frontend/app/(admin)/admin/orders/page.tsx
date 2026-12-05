@@ -13,7 +13,7 @@ import {
   Search, Download, Calendar, Printer, ArrowLeft, Check, X,
   MoreVertical, RefreshCw, ChevronRight,
   Send, DollarSign, ChevronDown, Undo2, Ban, Loader2, AlertCircle, Truck,
-  FileText, Share2, MapPin, Phone, Mail,
+  FileText, Share2, MapPin, Phone, Mail, Plus, Package, ShoppingBag, Trash2, CheckCircle2,
 } from 'lucide-react';
 import { QRScannerModal, QRCodeSVG } from '@/components/admin/QRScannerModal';
 import { adminApi } from '@/lib/admin-api';
@@ -29,6 +29,10 @@ import type {
   AdminOrderPaymentStatus,
   AdminOrderFilters,
   AdminOrderStatusEvent,
+  AdminDirectOrder,
+  AdminDirectOrderStatus,
+  AdminDirectOrderSource,
+  AdminProduct,
 } from '@/lib/admin-types';
 
 const TABS: { key: AdminOrderTab; label: string }[] = [
@@ -51,6 +55,29 @@ const STATUS_LABELS: Record<AdminOrderStatus, string> = {
   returned: 'Returned',
   cancelled: 'Cancelled',
   failed: 'Failed',
+};
+
+const DIRECT_ORDER_STATUSES: AdminDirectOrderStatus[] = [
+  'New',
+  'Awaiting Payment',
+  'Paid',
+  'Awaiting Shipment',
+  'Shipped',
+  'Delivered',
+  'Cancelled',
+  'Returned',
+];
+
+const directSourceLabel = (s: string | null | undefined): string => {
+  if (s === 'whatsapp') return 'WhatsApp';
+  if (s === 'phone') return 'Phone';
+  if (s === 'admin') return 'Admin';
+  if (s === 'live') return 'TikTok LIVE';
+  if (s === 'video_dm') return 'Video DM';
+  if (s === 'bio_link') return 'Bio Link';
+  if (s === 'tiktok_dm') return 'TikTok DM';
+  if (s === 'tiktok_comment') return 'TikTok Comment';
+  return String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 };
 
 const SHOP = {
@@ -306,6 +333,8 @@ export default function OrdersPage() {
   );
 }
 
+type OrdersViewMode = 'store' | 'direct' | 'create';
+
 function OrdersPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -313,12 +342,36 @@ function OrdersPageInner() {
   const initialRef = searchParams.get('reference');
   const [selectedReference, setSelectedReference] = useState<string | null>(initialRef);
 
+  const deriveMode = (): OrdersViewMode => {
+    if (searchParams.get('action') === 'create') return 'create';
+    if (searchParams.get('channel') === 'direct') return 'direct';
+    return 'store';
+  };
+  const [viewMode, setViewMode] = useState<OrdersViewMode>(deriveMode);
+  const [createdOrderBanner, setCreatedOrderBanner] = useState<string | null>(null);
+
   const searchKey = searchParams.toString();
   useEffect(() => {
     const ref = searchParams.get('reference');
     if (ref !== selectedReference) setSelectedReference(ref);
+    if (!ref) {
+      if (searchParams.get('action') === 'create') setViewMode('create');
+      else if (searchParams.get('channel') === 'direct') setViewMode('direct');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchKey]);
+
+  const switchMode = (next: OrdersViewMode) => {
+    setViewMode(next);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('reference');
+    params.delete('action');
+    params.delete('channel');
+    if (next === 'create') params.set('action', 'create');
+    if (next === 'direct') params.set('channel', 'direct');
+    const qs = params.toString();
+    router.replace(qs ? `/admin/orders?${qs}` : '/admin/orders');
+  };
 
   const handleBack = () => {
     setSelectedReference(null);
@@ -339,8 +392,22 @@ function OrdersPageInner() {
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16 relative">
       {selectedReference ? (
         <OrderDetailPage reference={selectedReference} onBack={handleBack} />
+      ) : viewMode === 'create' ? (
+        <CreateDirectOrderPage
+          onCancel={() => switchMode('direct')}
+          onSuccess={(order) => {
+            setCreatedOrderBanner(`Order ${order.reference} created`);
+            switchMode('direct');
+          }}
+        />
+      ) : viewMode === 'direct' ? (
+        <DirectOrdersListPage
+          onSwitchMode={switchMode}
+          initialToast={createdOrderBanner}
+          onClearInitialToast={() => setCreatedOrderBanner(null)}
+        />
       ) : (
-        <OrdersListPage onSelectOrder={handleSelectOrder} />
+        <OrdersListPage onSelectOrder={handleSelectOrder} onSwitchMode={switchMode} />
       )}
 
       <QRScannerModal />
@@ -383,8 +450,10 @@ function ReportsBreadcrumb() {
 
 function OrdersListPage({
   onSelectOrder,
+  onSwitchMode,
 }: {
   onSelectOrder: (reference: string) => void;
+  onSwitchMode: (mode: OrdersViewMode) => void;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -540,11 +609,29 @@ function OrdersListPage({
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
         <div className="max-w-[1700px] mx-auto px-2 py-3 flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <h1 className="text-[15px] font-semibold text-slate-900">Orders</h1>
-            <p className="text-[13px] text-slate-500 mt-0.5">
-              Manage customer orders and deliveries
-            </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <h1 className="text-[15px] font-semibold text-slate-900">Orders</h1>
+              <p className="text-[13px] text-slate-500 mt-0.5">
+                Manage customer orders and deliveries
+              </p>
+            </div>
+            <div className="inline-flex bg-slate-100 p-0.5 rounded border border-slate-200">
+              <button
+                type="button"
+                onClick={() => onSwitchMode('store')}
+                className="px-2.5 py-1 rounded text-[13px] font-medium bg-white text-blue-950 shadow-sm"
+              >
+                Store Orders
+              </button>
+              <button
+                type="button"
+                onClick={() => onSwitchMode('direct')}
+                className="px-2.5 py-1 rounded text-[13px] font-medium text-slate-600 hover:text-slate-900"
+              >
+                Direct &amp; Social
+              </button>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -553,6 +640,14 @@ function OrdersListPage({
             >
               <Download className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Export</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchMode('create')}
+              className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-2 rounded text-[13px]"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New order</span>
             </button>
           </div>
         </div>
@@ -2105,6 +2200,826 @@ function FloatingDropdown({
           {children({ close })}
         </div>
       )}
+    </>
+  );
+}
+
+function DirectOrdersListPage({
+  onSwitchMode,
+  initialToast,
+  onClearInitialToast,
+}: {
+  onSwitchMode: (mode: OrdersViewMode) => void;
+  initialToast: string | null;
+  onClearInitialToast: () => void;
+}) {
+  const [orders, setOrders] = useState<AdminDirectOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'All' | AdminDirectOrderStatus>('All');
+  const [search, setSearch] = useState('');
+  const [selectedOrder, setSelectedOrder] = useState<AdminDirectOrder | null>(null);
+  const [toast, setToast] = useState<string | null>(initialToast);
+  const [advancingRef, setAdvancingRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialToast) {
+      setToast(initialToast);
+      onClearInitialToast();
+    }
+  }, [initialToast, onClearInitialToast]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const loadOrders = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await adminApi.directOrders.logged.list({}, signal);
+      if (!signal?.aborted) setOrders(Array.isArray(list) ? list : []);
+    } catch (e) {
+      if (!signal?.aborted && (e as { name?: string })?.name !== 'AbortError') {
+        setError(e instanceof Error ? e.message : 'Could not load direct orders.');
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    void loadOrders(ac.signal);
+    return () => ac.abort();
+  }, [loadOrders]);
+
+  const filtered = useMemo(() => {
+    let list = orders;
+    if (statusFilter !== 'All') list = list.filter((o) => o.status === statusFilter);
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (o) =>
+          String(o.reference || '').toLowerCase().includes(q) ||
+          String(o.customerName || '').toLowerCase().includes(q) ||
+          String(o.customerPhone || '').toLowerCase().includes(q),
+      );
+    }
+    return list;
+  }, [orders, statusFilter, search]);
+
+  const handleAdvance = async (order: AdminDirectOrder, next: AdminDirectOrderStatus) => {
+    setAdvancingRef(order.reference);
+    try {
+      const updated = await adminApi.directOrders.logged.advance(order.reference, { status: next });
+      setOrders((prev) => prev.map((o) => (o.reference === order.reference ? updated : o)));
+      if (selectedOrder?.reference === order.reference) setSelectedOrder(updated);
+      setToast(`Order ${order.reference} moved to ${next}`);
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : 'Failed to update order');
+    } finally {
+      setAdvancingRef(null);
+    }
+  };
+
+  const handleExport = () => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['Reference', 'Date', 'Customer', 'Phone', 'Total', 'Status', 'Source'].join(','),
+      ...filtered.map((o) =>
+        [
+          esc(o.reference),
+          esc(o.createdAt),
+          esc(o.customerName),
+          esc(o.customerPhone),
+          esc(o.total),
+          esc(o.status),
+          esc(o.source),
+        ].join(','),
+      ),
+    ];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `direct-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setToast('Direct orders exported');
+  };
+
+  const badgeCls = (s: AdminDirectOrderStatus) =>
+    s === 'Delivered'
+      ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+      : s === 'Cancelled' || s === 'Returned'
+        ? 'bg-red-50 text-red-600 border-red-100'
+        : s === 'Paid' || s === 'Shipped'
+          ? 'bg-blue-50 text-blue-700 border-blue-100'
+          : 'bg-amber-50 text-amber-700 border-amber-100';
+
+  return (
+    <>
+      {toast && (
+        <div className="fixed bottom-3 right-3 z-[110] bg-slate-900 text-white px-3 py-2 rounded flex items-center gap-2 text-[13px]">
+          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <span>{toast}</span>
+          <button onClick={() => setToast(null)} className="text-slate-400 hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-[1700px] mx-auto px-2 py-3 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex flex-wrap items-center gap-3">
+            <div>
+              <h1 className="text-[15px] font-semibold text-slate-900">Orders</h1>
+              <p className="text-[13px] text-slate-500 mt-0.5">
+                Manual, TikTok, WhatsApp &amp; social direct orders
+              </p>
+            </div>
+            <div className="inline-flex bg-slate-100 p-0.5 rounded border border-slate-200">
+              <button
+                type="button"
+                onClick={() => onSwitchMode('store')}
+                className="px-2.5 py-1 rounded text-[13px] font-medium text-slate-600 hover:text-slate-900"
+              >
+                Store Orders
+              </button>
+              <button
+                type="button"
+                onClick={() => onSwitchMode('direct')}
+                className="px-2.5 py-1 rounded text-[13px] font-medium bg-white text-blue-950 shadow-sm"
+              >
+                Direct &amp; Social
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadOrders()}
+              disabled={loading}
+              className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-2 rounded text-[13px] disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExport}
+              className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-2 rounded text-[13px]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchMode('create')}
+              className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-2 rounded text-[13px]"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New order</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="max-w-[1700px] mx-auto px-2 pb-2 flex items-center gap-1 overflow-x-auto border-t border-slate-100 pt-2">
+          {(['All', ...DIRECT_ORDER_STATUSES] as const).map((s) => {
+            const count = s === 'All' ? orders.length : orders.filter((o) => o.status === s).length;
+            const active = statusFilter === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setStatusFilter(s)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-medium whitespace-nowrap rounded transition-colors ${
+                  active ? 'bg-blue-950 text-white' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>{s}</span>
+                <span
+                  className={`px-1.5 py-0.5 text-[12px] font-semibold tabular-nums rounded ${
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      <main className="max-w-[1700px] mx-auto px-2 py-2 space-y-2">
+        <div className="bg-white border border-slate-200 rounded p-2 flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search direct order reference, customer, phone…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded pl-9 pr-2 py-2 text-[13px] focus:outline-none focus:ring-1 focus:ring-blue-950"
+            />
+          </div>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded flex items-center gap-2 text-[13px]">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-[13px] min-w-[900px]">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                  <th className="py-2 px-3 font-medium">Reference</th>
+                  <th className="py-2 px-3 font-medium">Customer</th>
+                  <th className="py-2 px-3 font-medium">Items</th>
+                  <th className="py-2 px-3 font-medium text-right">Total</th>
+                  <th className="py-2 px-3 font-medium">Status</th>
+                  <th className="py-2 px-3 font-medium">Source</th>
+                  <th className="py-2 px-3 font-medium">Date</th>
+                  <th className="py-2 px-3 w-28" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  <tr>
+                    <td colSpan={8} className="py-8 text-center text-slate-400 text-[13px]">
+                      <Loader2 className="w-4 h-4 animate-spin inline-block mr-2" />
+                      Loading direct orders…
+                    </td>
+                  </tr>
+                ) : filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-8 text-center text-slate-400 text-[13px]">
+                      No direct orders match your filters.
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((o) => {
+                    const firstItem = o.items?.[0];
+                    const busy = advancingRef === o.reference;
+                    return (
+                      <tr
+                        key={o.reference}
+                        onClick={() => setSelectedOrder(o)}
+                        className="hover:bg-slate-50 cursor-pointer"
+                      >
+                        <td className="py-2 px-3 font-mono font-medium text-slate-900">{o.reference}</td>
+                        <td className="py-2 px-3">
+                          <p className="font-medium text-slate-900 truncate max-w-[180px]">{o.customerName}</p>
+                          <p className="text-[12px] text-slate-400 font-mono">{o.customerPhone || '—'}</p>
+                        </td>
+                        <td className="py-2 px-3">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {firstItem?.image ? (
+                              <img
+                                src={firstItem.image}
+                                alt=""
+                                loading="lazy"
+                                className="w-7 h-7 object-cover border border-slate-200 rounded shrink-0 bg-slate-50"
+                              />
+                            ) : (
+                              <span className="w-7 h-7 flex items-center justify-center bg-slate-100 border border-slate-200 text-slate-400 rounded shrink-0">
+                                <Package className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                            <span className="text-slate-600 truncate max-w-[200px]">
+                              {firstItem?.productName || '—'}
+                              {(o.items?.length ?? 0) > 1 && ` +${(o.items?.length ?? 0) - 1}`}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono font-medium text-slate-900">
+                          {formatKES(o.total)}
+                        </td>
+                        <td className="py-2 px-3">
+                          <span className={`inline-block px-2 py-0.5 rounded border text-[12px] font-medium whitespace-nowrap ${badgeCls(o.status)}`}>
+                            {o.status}
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-slate-600">{directSourceLabel(o.source)}</td>
+                        <td className="py-2 px-3 text-slate-500 whitespace-nowrap font-mono text-[12px]">
+                          {formatDate(o.createdAt)}
+                        </td>
+                        <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1">
+                            {o.status === 'Paid' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleAdvance(o, 'Awaiting Shipment')}
+                                className="bg-blue-950 hover:bg-blue-900 text-white text-[12px] font-medium px-2.5 py-1 rounded disabled:opacity-50"
+                              >
+                                Pack
+                              </button>
+                            )}
+                            {o.status === 'Awaiting Shipment' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleAdvance(o, 'Shipped')}
+                                className="bg-blue-950 hover:bg-blue-900 text-white text-[12px] font-medium px-2.5 py-1 rounded disabled:opacity-50"
+                              >
+                                Ship
+                              </button>
+                            )}
+                            {o.status === 'Shipped' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleAdvance(o, 'Delivered')}
+                                className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[12px] font-medium px-2.5 py-1 rounded disabled:opacity-50"
+                              >
+                                Delivered
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+
+      {selectedOrder && (
+        <div
+          className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-2"
+          onClick={() => setSelectedOrder(null)}
+          role="presentation"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            className="bg-white border border-slate-200 w-full max-w-2xl rounded max-h-[92vh] flex flex-col"
+          >
+            <div className="px-3 py-2 border-b border-slate-200 flex items-start justify-between gap-2 shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-[14px] font-semibold text-slate-900 truncate">
+                  Order {selectedOrder.reference}
+                </h3>
+                <p className="text-[13px] text-slate-500 mt-0.5">
+                  {selectedOrder.customerName} {selectedOrder.customerPhone ? `· ${selectedOrder.customerPhone}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                aria-label="Close"
+                className="h-7 w-7 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                  <p className="text-[12px] text-slate-500">Total</p>
+                  <p className="text-[13px] font-semibold text-slate-900 mt-0.5">{formatKES(selectedOrder.total)}</p>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                  <p className="text-[12px] text-slate-500">Status</p>
+                  <p className="text-[13px] font-semibold text-slate-900 mt-0.5">{selectedOrder.status}</p>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                  <p className="text-[12px] text-slate-500">Source</p>
+                  <p className="text-[13px] font-semibold text-slate-900 mt-0.5">{directSourceLabel(selectedOrder.source)}</p>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 rounded p-2">
+                  <p className="text-[12px] text-slate-500">Created</p>
+                  <p className="text-[13px] font-semibold text-slate-900 mt-0.5">{formatDate(selectedOrder.createdAt)}</p>
+                </div>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded overflow-hidden">
+                <div className="px-3 py-2 border-b border-slate-200 text-[13px] font-semibold text-slate-900">
+                  Items
+                </div>
+                <div className="p-2 space-y-1">
+                  {(selectedOrder.items || []).map((it, i) => (
+                    <div key={i} className="flex items-center gap-2 p-1.5 border-b border-slate-100 last:border-0">
+                      {it.image ? (
+                        <img
+                          src={it.image}
+                          alt=""
+                          loading="lazy"
+                          className="w-8 h-8 object-cover border border-slate-200 rounded shrink-0 bg-slate-50"
+                        />
+                      ) : (
+                        <span className="w-8 h-8 flex items-center justify-center bg-slate-100 border border-slate-200 text-slate-400 rounded shrink-0">
+                          <Package className="w-3.5 h-3.5" />
+                        </span>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13px] font-medium text-slate-900 truncate">{it.productName}</p>
+                        <p className="text-[12px] text-slate-500 font-mono truncate">{it.sku || '—'}</p>
+                      </div>
+                      <p className="text-[13px] text-slate-500 tabular-nums">×{it.quantity}</p>
+                      <p className="text-[13px] font-medium text-slate-900 tabular-nums">{formatKES(it.price)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {selectedOrder.notes && (
+                <div className="bg-slate-50 border border-slate-200 rounded p-2 text-[13px] text-slate-700">
+                  <span className="font-medium text-slate-900">Notes: </span>
+                  {selectedOrder.notes}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 rounded text-[13px]"
+                >
+                  Close
+                </button>
+                {(selectedOrder.status === 'New' || selectedOrder.status === 'Awaiting Payment') && (
+                  <button
+                    type="button"
+                    disabled={advancingRef === selectedOrder.reference}
+                    onClick={() => void handleAdvance(selectedOrder, 'Paid')}
+                    className="bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-50"
+                  >
+                    Mark paid
+                  </button>
+                )}
+                {selectedOrder.status === 'Paid' && (
+                  <button
+                    type="button"
+                    disabled={advancingRef === selectedOrder.reference}
+                    onClick={() => void handleAdvance(selectedOrder, 'Awaiting Shipment')}
+                    className="bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-50"
+                  >
+                    Mark packed
+                  </button>
+                )}
+                {selectedOrder.status === 'Awaiting Shipment' && (
+                  <button
+                    type="button"
+                    disabled={advancingRef === selectedOrder.reference}
+                    onClick={() => void handleAdvance(selectedOrder, 'Shipped')}
+                    className="bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-50"
+                  >
+                    Ship
+                  </button>
+                )}
+                {selectedOrder.status === 'Shipped' && (
+                  <button
+                    type="button"
+                    disabled={advancingRef === selectedOrder.reference}
+                    onClick={() => void handleAdvance(selectedOrder, 'Delivered')}
+                    className="bg-emerald-700 hover:bg-emerald-800 text-white font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-50"
+                  >
+                    Mark delivered
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function CreateDirectOrderPage({
+  onCancel,
+  onSuccess,
+}: {
+  onCancel: () => void;
+  onSuccess: (order: AdminDirectOrder) => void;
+}) {
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+  const [source, setSource] = useState<AdminDirectOrderSource>('tiktok_dm');
+  const [paymentMethod, setPaymentMethod] = useState('mpesa');
+  const [notes, setNotes] = useState('');
+  const [items, setItems] = useState<
+    Array<{
+      productId: string;
+      productName: string;
+      sku: string;
+      image: string;
+      quantity: number;
+      price: number;
+    }>
+  >([]);
+  const [productId, setProductId] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    setLoadingProducts(true);
+    adminApi.products
+      .list(ac.signal)
+      .then((list) => {
+        if (!ac.signal.aborted) setProducts(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (!ac.signal.aborted) setProducts([]);
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setLoadingProducts(false);
+      });
+    return () => ac.abort();
+  }, []);
+
+  const addItem = () => {
+    const p = products.find((x) => String(x.id) === productId);
+    if (!p) return;
+    if ((p.stock_quantity ?? 0) <= 0) {
+      setErrorMsg(`${p.name} is out of stock`);
+      return;
+    }
+    setErrorMsg(null);
+    setItems((prev) => [
+      ...prev,
+      {
+        productId: String(p.id),
+        productName: p.name,
+        sku: p.slug || '',
+        image: p.images?.[0]?.url || '',
+        quantity: 1,
+        price: Number(p.price) || 0,
+      },
+    ]);
+    setProductId('');
+  };
+
+  const updateQuantity = (idx: number, q: string) => {
+    setItems((prev) =>
+      prev.map((it, i) => (i === idx ? { ...it, quantity: Math.max(1, Number(q) || 1) } : it)),
+    );
+  };
+
+  const removeItem = (idx: number) => setItems((prev) => prev.filter((_, i) => i !== idx));
+
+  const total = items.reduce((a, it) => a + it.price * it.quantity, 0);
+
+  const handleSubmit = async () => {
+    if (!customerName.trim() || !customerPhone.trim() || items.length === 0) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const order = await adminApi.directOrders.logged.create({
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerEmail: customerEmail.trim(),
+        source,
+        status: 'New',
+        paymentMethod,
+        notes: notes.trim(),
+        items: items.map((it) => ({
+          productId: Number(it.productId) || undefined,
+          productName: it.productName,
+          sku: it.sku,
+          image: it.image,
+          qty: it.quantity,
+          price: String(it.price),
+        })),
+      });
+      onSuccess(order);
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : 'Failed to create order');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const fieldCls =
+    'w-full bg-white border border-slate-200 rounded px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900';
+
+  return (
+    <>
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-[1700px] mx-auto px-2 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-1.5 rounded text-[13px]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-[15px] font-semibold text-slate-900 truncate">New order</h1>
+              <p className="text-[13px] text-slate-500 mt-0.5 truncate">
+                Create a manual or social direct order
+              </p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-2 py-3">
+        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+          <div className="px-3 py-2 border-b border-slate-200">
+            <p className="text-[13px] font-semibold text-slate-900 flex items-center gap-1.5">
+              <ShoppingBag className="w-3.5 h-3.5 text-slate-500" />
+              Order details
+            </p>
+          </div>
+          <div className="p-3 space-y-3">
+            {errorMsg && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded flex items-center gap-2 text-[13px]">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-[13px] font-medium text-slate-700">
+                  Customer name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  className={fieldCls}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="e.g. Jane Wanjiku"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[13px] font-medium text-slate-700">
+                  Phone <span className="text-red-500">*</span>
+                </label>
+                <input
+                  className={fieldCls}
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="e.g. 0712345678"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[13px] font-medium text-slate-700">Email</label>
+                <input
+                  className={fieldCls}
+                  value={customerEmail}
+                  onChange={(e) => setCustomerEmail(e.target.value)}
+                  placeholder="customer@example.com"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[13px] font-medium text-slate-700">Source</label>
+                <select
+                  className={fieldCls}
+                  value={source}
+                  onChange={(e) => setSource(e.target.value as AdminDirectOrderSource)}
+                >
+                  <option value="tiktok_dm">TikTok DM</option>
+                  <option value="tiktok_comment">TikTok Comment</option>
+                  <option value="live">TikTok LIVE</option>
+                  <option value="video_dm">Video DM</option>
+                  <option value="bio_link">Bio Link</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="phone">Phone</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[13px] font-medium text-slate-700">Payment method</label>
+                <select
+                  className={fieldCls}
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                >
+                  <option value="mpesa">M-Pesa</option>
+                  <option value="cod">Cash on delivery</option>
+                  <option value="bank">Bank transfer</option>
+                  <option value="card">Card</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 pt-3">
+              <p className="text-[12px] font-semibold text-slate-500 uppercase mb-1.5">Items</p>
+              <div className="flex gap-2">
+                <select
+                  className={fieldCls}
+                  value={productId}
+                  onChange={(e) => setProductId(e.target.value)}
+                  disabled={loadingProducts}
+                >
+                  <option value="">{loadingProducts ? 'Loading products…' : 'Select a product…'}</option>
+                  {products.map((prod) => (
+                    <option
+                      key={String(prod.id)}
+                      value={String(prod.id)}
+                      disabled={(prod.stock_quantity ?? 0) <= 0}
+                    >
+                      {prod.name} — {formatKES(prod.price)} {(prod.stock_quantity ?? 0) <= 0 ? '(Out)' : ''}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={addItem}
+                  disabled={!productId}
+                  className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-50 shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add
+                </button>
+              </div>
+
+              <div className="space-y-1.5 mt-2">
+                {items.map((it, i) => (
+                  <div key={i} className="flex items-center gap-2 border border-slate-200 rounded p-2">
+                    {it.image ? (
+                      <img
+                        src={it.image}
+                        alt=""
+                        loading="lazy"
+                        className="w-8 h-8 object-cover border border-slate-200 rounded shrink-0 bg-slate-50"
+                      />
+                    ) : (
+                      <span className="w-8 h-8 flex items-center justify-center bg-slate-100 border border-slate-200 text-slate-400 rounded shrink-0">
+                        <Package className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-medium text-slate-900 truncate">{it.productName}</p>
+                      <p className="text-[12px] text-slate-500 tabular-nums">{formatKES(it.price)}</p>
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      value={it.quantity}
+                      onChange={(e) => updateQuantity(i, e.target.value)}
+                      className="w-16 text-right bg-white border border-slate-200 rounded px-2 py-1 text-[13px]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeItem(i)}
+                      className="h-7 w-7 rounded text-slate-500 hover:text-red-600 hover:bg-slate-100 flex items-center justify-center"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-[13px] font-medium text-slate-700">Notes</label>
+              <textarea
+                className={`${fieldCls} min-h-[70px]`}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Delivery instructions or order notes…"
+              />
+            </div>
+
+            <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+              <p className="text-[13px] text-slate-500">
+                Total: <span className="font-semibold text-slate-900">{formatKES(total)}</span>
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-1.5 rounded text-[13px]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSubmit()}
+                  disabled={!customerName.trim() || !customerPhone.trim() || items.length === 0 || submitting}
+                  className="inline-flex items-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-1.5 rounded text-[13px] disabled:opacity-50"
+                >
+                  {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                  Create order
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </>
   );
 }

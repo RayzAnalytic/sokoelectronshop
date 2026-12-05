@@ -16,6 +16,7 @@ import {
 import { adminApi } from '@/lib/admin-api';
 import { useSettings } from '@/components/admin/_settings-context';
 import type {
+  AdminDirectOrder,
   AdminPaymentConfig,
   AdminPaymentSummary,
   AdminTransaction,
@@ -39,6 +40,8 @@ export default function PaymentsOverviewPage() {
   const [config, setConfig] = useState<AdminPaymentConfig | null>(null);
   const [summary, setSummary] = useState<AdminPaymentSummary | null>(null);
   const [payments, setPayments] = useState<AdminTransaction[]>([]);
+  const [directOrders, setDirectOrders] = useState<AdminDirectOrder[]>([]);
+  const [reconcilingRef, setReconcilingRef] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,14 +58,16 @@ export default function PaymentsOverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const [cfg, sum, tx] = await Promise.all([
+      const [cfg, sum, tx, direct] = await Promise.all([
         adminApi.payments.config.get(),
         adminApi.payments.summary(),
         adminApi.payments.transactions.list({ limit: 200 }),
+        adminApi.directOrders.logged.list().catch(() => [] as AdminDirectOrder[]),
       ]);
       setConfig(cfg);
       setSummary(sum);
       setPayments(tx);
+      setDirectOrders(Array.isArray(direct) ? direct : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load payments.');
     } finally {
@@ -77,6 +82,36 @@ export default function PaymentsOverviewPage() {
   const goToReturns = (orderNumber: string) => {
     router.push(`/admin/returnsrefunds?order=${encodeURIComponent(orderNumber)}`);
   };
+
+  const handleVerifyDirectOrder = async (
+    reference: string,
+    verificationStatus: 'verified' | 'failed',
+  ) => {
+    setReconcilingRef(reference);
+    try {
+      const updated = await adminApi.directOrders.logged.reconcile(reference, verificationStatus);
+      setDirectOrders((prev) =>
+        prev.map((o) => (o.reference === reference ? updated : o)),
+      );
+      setToastMessage(
+        verificationStatus === 'verified'
+          ? `Payment verified for ${reference}`
+          : `Payment flagged failed for ${reference}`,
+      );
+    } catch (err) {
+      setToastMessage(err instanceof Error ? err.message : 'Could not update verification status.');
+    } finally {
+      setReconcilingRef(null);
+    }
+  };
+
+  const verificationQueue = directOrders.filter(
+    (o) =>
+      o.status === 'Awaiting Payment' ||
+      o.status === 'Paid' ||
+      o.status === 'New' ||
+      o.verificationStatus === 'unverified',
+  );
 
   const statusBadge = (s: AdminTransaction['status']) =>
     s === 'Success'
@@ -313,6 +348,125 @@ export default function PaymentsOverviewPage() {
                           </td>
                         </tr>
                       ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded overflow-hidden">
+              <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-[13px] font-semibold text-slate-900">
+                    Direct &amp; social payment verification
+                  </p>
+                  <p className="text-[12px] text-slate-500">
+                    Orders from TikTok, WhatsApp &amp; manual channels awaiting review
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/admin/orders?channel=direct"
+                    className="text-[12px] font-medium text-blue-950 hover:underline"
+                  >
+                    View direct orders
+                  </Link>
+                  <span className="text-[13px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                    {verificationQueue.length}
+                  </span>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[13px] min-w-[700px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                      <th className="py-2 px-3 font-medium">Order</th>
+                      <th className="py-2 px-3 font-medium">Customer</th>
+                      <th className="py-2 px-3 font-medium text-right">Amount</th>
+                      <th className="py-2 px-3 font-medium">Method</th>
+                      <th className="py-2 px-3 font-medium">Status</th>
+                      <th className="py-2 px-3 text-right w-40">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {verificationQueue.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-slate-400 text-[13px]">
+                          No direct orders awaiting payment verification.
+                        </td>
+                      </tr>
+                    ) : (
+                      verificationQueue.map((o) => {
+                        const isVerified = o.verificationStatus === 'verified' || o.status === 'Paid';
+                        const isFailed = o.verificationStatus === 'failed';
+                        const busy = reconcilingRef === o.reference;
+                        return (
+                          <tr key={o.reference} className="hover:bg-slate-50 transition-colors">
+                            <td className="py-2 px-3 font-mono font-medium text-slate-900">
+                              {o.reference}
+                            </td>
+                            <td className="py-2 px-3">
+                              <p className="font-medium text-slate-900 truncate max-w-[180px]">
+                                {o.customerName}
+                              </p>
+                              {o.customerPhone && (
+                                <p className="text-[12px] text-slate-400 font-mono">
+                                  {o.customerPhone}
+                                </p>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-right font-mono font-medium text-slate-900">
+                              {fmtKES(o.total)}
+                            </td>
+                            <td className="py-2 px-3 text-slate-600">
+                              {o.paymentMethod || '—'}
+                              {o.mpesaReference ? (
+                                <span className="ml-1.5 text-[12px] font-mono text-slate-400">
+                                  ({o.mpesaReference})
+                                </span>
+                              ) : null}
+                            </td>
+                            <td className="py-2 px-3">
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded border text-[12px] font-medium ${
+                                  isVerified
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                    : isFailed
+                                      ? 'bg-red-50 text-red-600 border-red-100'
+                                      : 'bg-amber-50 text-amber-700 border-amber-100'
+                                }`}
+                              >
+                                {isVerified ? 'Verified' : isFailed ? 'Failed' : 'Awaiting'}
+                              </span>
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <div className="inline-flex items-center gap-1">
+                                {!isVerified && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void handleVerifyDirectOrder(o.reference, 'verified')}
+                                    className="bg-blue-950 hover:bg-blue-900 text-white text-[12px] font-medium px-2 py-1 rounded disabled:opacity-50"
+                                  >
+                                    Verify
+                                  </button>
+                                )}
+                                {!isFailed && !isVerified && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void handleVerifyDirectOrder(o.reference, 'failed')}
+                                    className="bg-white border border-slate-200 hover:bg-red-50 hover:text-red-600 text-slate-700 text-[12px] font-medium px-2 py-1 rounded disabled:opacity-50"
+                                  >
+                                    Fail
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

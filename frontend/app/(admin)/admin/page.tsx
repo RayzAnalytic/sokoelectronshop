@@ -832,6 +832,14 @@ function AdminDashboardInner() {
 
   const ttLowStock = useMemo(() => [...ttProducts].filter((p) => p.stockQuantity <= (p.lowStockThreshold ?? 5)).sort((a, b) => a.stockQuantity - b.stockQuantity).slice(0, 5), [ttProducts]);
 
+  const ttStockStats = useMemo(() => {
+    const totalUnits = ttProducts.reduce((a, pr) => a + pr.stockQuantity, 0);
+    const stockValue = ttProducts.reduce((a, pr) => a + pr.stockQuantity * Number(pr.price || 0), 0);
+    const lowStockCount = ttProducts.filter((pr) => pr.stockQuantity > 0 && pr.stockQuantity <= (pr.lowStockThreshold ?? 5)).length;
+    const outOfStockCount = ttProducts.filter((pr) => pr.stockQuantity === 0).length;
+    return { totalUnits, stockValue, lowStockCount, outOfStockCount, totalProducts: ttProducts.length };
+  }, [ttProducts]);
+
   const ttActivityFeed = useMemo(() => {
     const items: Array<{ id: string; icon: React.ReactNode; title: string; detail: string; time: string }> = [];
     ttRangeOrders.slice(0, 15).forEach((o) => items.push({ id: `order-${o.reference}`, icon: <ShoppingBag className="w-3.5 h-3.5" />, title: `Order ${o.reference} created`, detail: `${o.customerName} · ${formatCurrency(o.total)}`, time: o.createdAt }));
@@ -846,14 +854,14 @@ function AdminDashboardInner() {
   const ttAlerts = useMemo(() => {
     const list: Array<{ id: string; icon: React.ReactNode; title: string; href: string }> = [];
     const unverified = ttRangeOrders.filter((o) => o.status === 'Awaiting Payment').length;
-    if (unverified > 0) list.push({ id: 'unverified', icon: <AlertCircle className="w-3.5 h-3.5 text-amber-600" />, title: `${unverified} payment${unverified > 1 ? 's' : ''} awaiting verification`, href: '/tiktok/TikTokBusiness/OrdersProductsFulfillment' });
+    if (unverified > 0) list.push({ id: 'unverified', icon: <AlertCircle className="w-3.5 h-3.5 text-amber-600" />, title: `${unverified} payment${unverified > 1 ? 's' : ''} awaiting verification`, href: '/admin/payments' });
     const toShip = ttRangeOrders.filter((o) => o.status === 'Paid' || o.status === 'Awaiting Shipment').length;
-    if (toShip > 0) list.push({ id: 'toship', icon: <Truck className="w-3.5 h-3.5 text-blue-950" />, title: `${toShip} order${toShip > 1 ? 's' : ''} awaiting shipment`, href: '/tiktok/TikTokBusiness/OrdersProductsFulfillment' });
+    if (toShip > 0) list.push({ id: 'toship', icon: <Truck className="w-3.5 h-3.5 text-blue-950" />, title: `${toShip} order${toShip > 1 ? 's' : ''} awaiting shipment`, href: '/admin/orders' });
     const oos = ttProducts.filter((p) => p.stockQuantity === 0).length;
-    if (oos > 0) list.push({ id: 'oos', icon: <Package className="w-3.5 h-3.5 text-red-600" />, title: `${oos} product${oos > 1 ? 's' : ''} out of stock`, href: '/tiktok/TikTokBusiness/OrdersProductsFulfillment' });
-    if (ttLowStock.length > 0) list.push({ id: 'lowstock', icon: <Package className="w-3.5 h-3.5 text-amber-600" />, title: `${ttLowStock.length} product${ttLowStock.length > 1 ? 's' : ''} running low`, href: '/tiktok/TikTokBusiness/OrdersProductsFulfillment' });
+    if (oos > 0) list.push({ id: 'oos', icon: <Package className="w-3.5 h-3.5 text-red-600" />, title: `${oos} product${oos > 1 ? 's' : ''} out of stock`, href: '/admin/inventory' });
+    if (ttLowStock.length > 0) list.push({ id: 'lowstock', icon: <Package className="w-3.5 h-3.5 text-amber-600" />, title: `${ttLowStock.length} product${ttLowStock.length > 1 ? 's' : ''} running low`, href: '/admin/inventory' });
     const unpaid = ttCreators.filter((c) => Number(c.commissionOwed || 0) > 0).length;
-    if (unpaid > 0) list.push({ id: 'commission', icon: <Banknote className="w-3.5 h-3.5 text-slate-600" />, title: `${unpaid} creator commission${unpaid > 1 ? 's' : ''} unpaid`, href: '/tiktok/TikTokBusiness/CreatorsAffiliates' });
+    if (unpaid > 0) list.push({ id: 'commission', icon: <Banknote className="w-3.5 h-3.5 text-slate-600" />, title: `${unpaid} creator commission${unpaid > 1 ? 's' : ''} unpaid`, href: '/admin/tiktok' });
     return list;
   }, [ttRangeOrders, ttProducts, ttLowStock, ttCreators]);
 
@@ -1863,7 +1871,7 @@ function AdminDashboardInner() {
               </AdminSectionCard>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                <AdminSectionCard title="Recent orders" subtitle="Latest direct orders in range" action={<Link href="/tiktok/TikTokBusiness/OrdersProductsFulfillment" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">View all <ChevronRight className="w-3 h-3" /></Link>}>
+                <AdminSectionCard title="Recent orders" subtitle="Latest direct orders in range" action={<Link href="/admin/orders" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">View all <ChevronRight className="w-3 h-3" /></Link>}>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-[13px] min-w-[520px]">
                       <thead>
@@ -1889,7 +1897,7 @@ function AdminDashboardInner() {
                   </div>
                 </AdminSectionCard>
 
-                <AdminSectionCard title="Top products" subtitle="Highest revenue in range" action={<Link href="/tiktok/TikTokBusiness/OrdersProductsFulfillment" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Catalogue <ChevronRight className="w-3 h-3" /></Link>}>
+                <AdminSectionCard title="Top products" subtitle="Highest revenue in range" action={<Link href="/admin/tiktok/OrdersProductsFulfillment" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Catalogue <ChevronRight className="w-3 h-3" /></Link>}>
                   {ttTopProducts.length === 0 ? <EmptyBlock icon={<Package className="w-5 h-5" />} title="No product sales" description="Product performance will appear here." /> : (
                     <div className="divide-y divide-slate-100">
                       {ttTopProducts.map((p) => (
@@ -1905,7 +1913,7 @@ function AdminDashboardInner() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                <AdminSectionCard title="Customer & lead activity" subtitle="New customers, leads, conversions" action={<Link href="/tiktok/TikTokBusiness/CustomersLeadsInbox" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Open <ChevronRight className="w-3 h-3" /></Link>}>
+                <AdminSectionCard title="Customer & lead activity" subtitle="New customers, leads, conversions" action={<Link href="/admin/customers" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Open <ChevronRight className="w-3 h-3" /></Link>}>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">New customers</p><p className="text-[15px] font-bold text-slate-900 tabular-nums">{formatNumber(ttKpis.newCustomers)}</p></div>
                     <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">Returning customers</p><p className="text-[15px] font-bold text-slate-900 tabular-nums">{formatNumber(ttKpis.returningCustomers)}</p></div>
@@ -1914,7 +1922,13 @@ function AdminDashboardInner() {
                   </div>
                 </AdminSectionCard>
 
-                <AdminSectionCard title="Low stock" subtitle="Products running low or out of stock" action={<Link href="/tiktok/TikTokBusiness/OrdersProductsFulfillment" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Fix <ChevronRight className="w-3 h-3" /></Link>}>
+                <AdminSectionCard title="Stock position & low stock" subtitle="Current inventory snapshot and alerts" action={<Link href="/admin/inventory" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Inventory <ChevronRight className="w-3 h-3" /></Link>}>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                    <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">Total units</p><p className="text-[14px] font-bold text-slate-900 tabular-nums">{formatNumber(ttStockStats.totalUnits)}</p></div>
+                    <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">Stock value</p><p className="text-[14px] font-bold text-slate-900 tabular-nums">{formatCurrency(ttStockStats.stockValue)}</p></div>
+                    <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">Low stock</p><p className="text-[14px] font-bold text-amber-700 tabular-nums">{formatNumber(ttStockStats.lowStockCount)}</p></div>
+                    <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">Out of stock</p><p className="text-[14px] font-bold text-red-600 tabular-nums">{formatNumber(ttStockStats.outOfStockCount)}</p></div>
+                  </div>
                   {ttLowStock.length === 0 ? <EmptyBlock icon={<Package className="w-5 h-5" />} title="Stock is healthy" description="No low-stock products right now." /> : (
                     <div className="divide-y divide-slate-100">
                       {ttLowStock.map((p) => (
@@ -1932,7 +1946,7 @@ function AdminDashboardInner() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                <AdminSectionCard title="Top creators" subtitle="Creator performance in range" action={<Link href="/tiktok/TikTokBusiness/CreatorsAffiliates" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Manage <ChevronRight className="w-3 h-3" /></Link>}>
+                <AdminSectionCard title="Top creators" subtitle="Creator performance in range" action={<Link href="/admin/tiktok" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Manage <ChevronRight className="w-3 h-3" /></Link>}>
                   {ttTopCreators.length === 0 ? <EmptyBlock icon={<UserRound className="w-5 h-5" />} title="No creator activity yet" description="Creator performance will appear here." /> : (
                     <div className="divide-y divide-slate-100">
                       {ttTopCreators.map((c) => (
@@ -1946,7 +1960,7 @@ function AdminDashboardInner() {
                   )}
                 </AdminSectionCard>
 
-                <AdminSectionCard title="Marketing" subtitle="Content, views, LIVE sessions" action={<Link href="/tiktok/TikTokBusiness/MarketingContentCampaigns" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Open <ChevronRight className="w-3 h-3" /></Link>}>
+                <AdminSectionCard title="Marketing" subtitle="Content, views, LIVE sessions" action={<Link href="/admin/tiktok/MarketingContentCampaigns" className="text-[12px] font-medium text-blue-950 hover:underline inline-flex items-center gap-0.5">Open <ChevronRight className="w-3 h-3" /></Link>}>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">Published content</p><p className="text-[15px] font-bold text-slate-900 tabular-nums">{formatNumber(ttContent.filter((c) => c.status === 'Posted').length)}</p></div>
                     <div className="bg-slate-50 border border-slate-200 rounded p-2"><p className="text-[12px] text-slate-500">Scheduled</p><p className="text-[15px] font-bold text-slate-900 tabular-nums">{formatNumber(ttContent.filter((c) => c.status === 'Scheduled').length)}</p></div>
@@ -1990,12 +2004,12 @@ function AdminDashboardInner() {
 
               <AdminSectionCard title="Quick actions" subtitle="Jump into a TikTok Business module">
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-                  <QuickAction href="/tiktok/TikTokBusiness/CustomersLeadsInbox" icon={<UserRound className="w-3.5 h-3.5" />} title="Record lead" />
-                  <QuickAction href="/tiktok/TikTokBusiness/OrdersProductsFulfillment" icon={<ShoppingBag className="w-3.5 h-3.5" />} title="Create order" />
-                  <QuickAction href="/tiktok/TikTokBusiness/OrdersProductsFulfillment" icon={<Package className="w-3.5 h-3.5" />} title="Add product" />
-                  <QuickAction href="/tiktok/TikTokBusiness/OrdersProductsFulfillment" icon={<Truck className="w-3.5 h-3.5" />} title="Pending orders" />
-                  <QuickAction href="/tiktok/TikTokBusiness/CustomersLeadsInbox" icon={<Users className="w-3.5 h-3.5" />} title="Inbox" />
-                  <QuickAction href="/tiktok/TikTokBusiness/CreatorsAffiliates" icon={<Banknote className="w-3.5 h-3.5" />} title="Commissions" />
+                  <QuickAction href="/admin/customers" icon={<UserRound className="w-3.5 h-3.5" />} title="Record lead" />
+                  <QuickAction href="/admin/orders?action=create" icon={<ShoppingBag className="w-3.5 h-3.5" />} title="Create order" />
+                  <QuickAction href="/admin/tiktok/OrdersProductsFulfillment" icon={<Package className="w-3.5 h-3.5" />} title="Add product" />
+                  <QuickAction href="/admin/orders" icon={<Truck className="w-3.5 h-3.5" />} title="Pending orders" />
+                  <QuickAction href="/admin/social/inbox-community" icon={<Users className="w-3.5 h-3.5" />} title="Inbox" />
+                  <QuickAction href="/admin/tiktok" icon={<Banknote className="w-3.5 h-3.5" />} title="Commissions" />
                 </div>
               </AdminSectionCard>
             </>

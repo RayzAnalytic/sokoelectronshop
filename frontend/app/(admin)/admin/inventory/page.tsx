@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import {
   Package, AlertTriangle, XCircle, Search, ChevronDown,
-  Check, X, Loader2, TrendingUp, Boxes, RefreshCw,
+  Check, X, Loader2, TrendingUp, Boxes, RefreshCw, Banknote,
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
@@ -16,6 +16,7 @@ import type {
   AdminStockMovementReason,
   AdminStockStatus,
   AdminAdjustType,
+  AdminProduct,
 } from '@/lib/admin-types';
 
 type StockStatus = AdminStockStatus;
@@ -54,6 +55,7 @@ const MOVEMENT_LABELS: Record<AdminStockMovementReason, string> = {
 export default function InventoryPage() {
   const { settings: runtimeSettings } = useSettings();
   const [items, setItems] = useState<AdminInventoryItem[]>([]);
+  const [priceMap, setPriceMap] = useState<Record<string, number>>({});
   const [movements, setMovements] = useState<AdminStockMovement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -93,12 +95,18 @@ export default function InventoryPage() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const [inv, mov] = await Promise.all([
+      const [inv, mov, prods] = await Promise.all([
         adminApi.inventory.list(signal),
         adminApi.inventory.movements(signal),
+        adminApi.products.list(signal).catch(() => [] as AdminProduct[]),
       ]);
       setItems(inv);
       setMovements(mov);
+      const pm: Record<string, number> = {};
+      for (const pr of prods) {
+        pm[String(pr.id)] = Number(pr.price) || 0;
+      }
+      setPriceMap(pm);
     } catch (err) {
       if (signal?.aborted) return;
       setLoadError(
@@ -120,6 +128,11 @@ export default function InventoryPage() {
   const totalSkus = items.length;
   const lowStockCount = items.filter((i) => i.status === 'Low Stock').length;
   const outOfStockCount = items.filter((i) => i.status === 'Out of Stock').length;
+  const totalUnits = items.reduce((sum, i) => sum + (i.currentStock || 0), 0);
+  const totalStockValue = items.reduce(
+    (sum, i) => sum + (i.currentStock || 0) * (priceMap[String(i.id)] ?? 0),
+    0,
+  );
 
   const filteredInventory = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -291,7 +304,7 @@ export default function InventoryPage() {
           <>
             {activeSection === 'stock' && (
               <>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                   {[
                     { key: 'All' as const, label: 'Total products', value: totalSkus, Icon: Package, tint: 'bg-blue-50 text-blue-950', ring: 'ring-blue-950' },
                     { key: 'Low Stock' as const, label: 'Low stock', value: lowStockCount, Icon: AlertTriangle, tint: 'bg-amber-50 text-amber-700', ring: 'ring-amber-500' },
@@ -316,13 +329,35 @@ export default function InventoryPage() {
                           <p className="text-[13px] font-medium text-slate-500 truncate">
                             {label}
                           </p>
-                          <p className="text-[15px] font-semibold text-slate-900">
+                          <p className="text-[15px] font-semibold text-slate-900 tabular-nums">
                             {value.toLocaleString()}
                           </p>
                         </div>
                       </button>
                     );
                   })}
+                  <div className="bg-white border border-slate-200 rounded p-2 flex items-center gap-2">
+                    <span className="w-8 h-8 rounded bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                      <Boxes className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-slate-500 truncate">Total units</p>
+                      <p className="text-[15px] font-semibold text-slate-900 tabular-nums">
+                        {totalUnits.toLocaleString('en-KE')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="bg-white border border-slate-200 rounded p-2 flex items-center gap-2">
+                    <span className="w-8 h-8 rounded bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Banknote className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-slate-500 truncate">Stock value</p>
+                      <p className="text-[15px] font-semibold text-slate-900 tabular-nums truncate">
+                        KES {Math.round(totalStockValue).toLocaleString('en-KE')}
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="bg-white border border-slate-200 rounded p-2">
@@ -346,6 +381,7 @@ export default function InventoryPage() {
                           <th className="py-2 px-2 font-medium">Product / SKU</th>
                           <th className="py-2 px-2 font-medium text-center">Current</th>
                           <th className="py-2 px-2 font-medium text-center">Available</th>
+                          <th className="py-2 px-2 font-medium text-right">Value</th>
                           <th className="py-2 px-2 font-medium">Status</th>
                           <th className="py-2 px-2 w-24"></th>
                         </tr>
@@ -354,7 +390,7 @@ export default function InventoryPage() {
                         {filteredInventory.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={5}
+                              colSpan={6}
                               className="py-10 text-center text-slate-400 text-[13px]"
                             >
                               {items.length === 0
@@ -400,6 +436,11 @@ export default function InventoryPage() {
                                 </td>
                                 <td className="py-2 px-2 text-center font-medium text-blue-950">
                                   {item.available}
+                                </td>
+                                <td className="py-2 px-2 text-right font-mono text-slate-900 tabular-nums">
+                                  {priceMap[String(item.id)] !== undefined
+                                    ? `KES ${Math.round(item.currentStock * priceMap[String(item.id)]).toLocaleString('en-KE')}`
+                                    : '—'}
                                 </td>
                                 <td className="py-2 px-2">
                                   <span

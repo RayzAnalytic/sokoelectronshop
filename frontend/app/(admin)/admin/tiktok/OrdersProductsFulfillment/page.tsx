@@ -3,12 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     AlertCircle,
-    Banknote,
-    Boxes,
     CheckCircle2,
-    ChevronRight,
     Clock,
-    Download,
     Layers,
     Loader2,
     Package,
@@ -18,17 +14,13 @@ import {
     ShoppingBag,
     Sparkles,
     Trash2,
-    TrendingUp,
-    Truck,
     X,
 } from 'lucide-react';
 import { adminApi } from '@/lib/admin-api';
 import type {
     AdminDirectOrder,
     AdminDirectOrderStatus,
-    AdminDirectProduct,
     AdminDirectProductStatus,
-    AdminDirectReturnRequest,
     AdminDirectProductWrite,
 } from '@/lib/admin-types';
 
@@ -73,33 +65,14 @@ const sourceLabel = (s: string | null | undefined): string => {
     return String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 };
 
-const ORDER_STATUSES: AdminDirectOrderStatus[] = [
-    'New',
-    'Awaiting Payment',
-    'Paid',
-    'Awaiting Shipment',
-    'Shipped',
-    'Delivered',
-    'Cancelled',
-    'Returned',
-];
-
 const PRODUCT_STATUS_FILTERS = ['All', 'Active', 'Draft', 'Out of stock', 'Low stock'] as const;
 const STOCK_BUCKETS = ['All', 'In stock', 'Low stock', 'Out of stock'] as const;
 
 const SECTIONS = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'orders', label: 'Orders' },
-    { id: 'create', label: 'New order' },
     { id: 'products', label: 'Catalogue' },
-    { id: 'categories', label: 'Categories' },
     { id: 'variations', label: 'Variations' },
-    { id: 'inventory', label: 'Inventory' },
     { id: 'sync', label: 'TikTok sync' },
-    { id: 'payments', label: 'Payments' },
     { id: 'fulfillment', label: 'Fulfillment' },
-    { id: 'returns', label: 'Returns' },
-    { id: 'settings', label: 'Settings' },
 ];
 
 interface CategoryRef {
@@ -249,16 +222,6 @@ function Field({ label, required, children }: { label: string; required?: boolea
     );
 }
 
-function QuickAction({ icon, title, onClick }: { icon: React.ReactNode; title: string; onClick: () => void }) {
-    return (
-        <button onClick={onClick} className="w-full text-left border border-slate-200 rounded hover:border-slate-300 hover:bg-slate-50 p-2 flex items-center gap-2 transition-colors group">
-            <span className="w-7 h-7 rounded bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 group-hover:bg-blue-950 group-hover:text-white transition-colors">{icon}</span>
-            <span className="text-[13px] font-medium text-slate-800 flex-1 truncate">{title}</span>
-            <ChevronRight className="w-3 h-3 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-        </button>
-    );
-}
-
 function MiniStat({ label, value }: { label: string; value: string }) {
     return (
         <div className="bg-slate-50 border border-slate-200 rounded p-2">
@@ -269,7 +232,7 @@ function MiniStat({ label, value }: { label: string; value: string }) {
 }
 
 export default function OrdersProductsFulfillment() {
-    const [section, setSection] = useState('overview');
+    const [section, setSection] = useState('products');
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -279,16 +242,18 @@ export default function OrdersProductsFulfillment() {
     const [products, setProducts] = useState<NormalizedProduct[]>([]);
     const [categories, setCategories] = useState<CategoryRef[]>([]);
     const [brands, setBrands] = useState<BrandRef[]>([]);
-    const [returns, setReturns] = useState<AdminDirectReturnRequest[]>([]);
 
-    const [orderStatusFilter, setOrderStatusFilter] = useState<'All' | AdminDirectOrderStatus>('All');
-    const [orderSearch, setOrderSearch] = useState('');
     const [productSearch, setProductSearch] = useState('');
     const [productStatusFilter, setProductStatusFilter] = useState<(typeof PRODUCT_STATUS_FILTERS)[number]>('All');
     const [productStockFilter, setProductStockFilter] = useState<(typeof STOCK_BUCKETS)[number]>('All');
     const [selectedOrder, setSelectedOrder] = useState<AdminDirectOrder | null>(null);
     const [showAddProduct, setShowAddProduct] = useState(false);
-    const [showAddCategory, setShowAddCategory] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const sec = new URLSearchParams(window.location.search).get('section');
+        if (sec && SECTIONS.some((s) => s.id === sec)) setSection(sec);
+    }, []);
 
     const showToast = useCallback((msg: string, variant: 'success' | 'error' = 'success') => {
         setToast({ id: Date.now(), msg, variant });
@@ -305,7 +270,6 @@ export default function OrdersProductsFulfillment() {
             adminApi.products.list(),
             adminApi.categories.refs(),
             adminApi.brands.refs(),
-            adminApi.directOrders.returns.list(),
         ]);
 
         if (results[0].status === 'fulfilled') setOrders(results[0].value || []);
@@ -333,7 +297,6 @@ export default function OrdersProductsFulfillment() {
         }
         if (results[2].status === 'fulfilled') setCategories(results[2].value || []);
         if (results[3].status === 'fulfilled') setBrands(results[3].value || []);
-        if (results[4].status === 'fulfilled') setReturns(results[4].value || []);
 
         if (results.every((r) => r.status === 'rejected')) {
             const first = results[0] as PromiseRejectedResult;
@@ -346,21 +309,6 @@ export default function OrdersProductsFulfillment() {
     useEffect(() => {
         void load(false);
     }, [load]);
-
-    const filteredOrders = useMemo(() => {
-        let list = orders;
-        if (orderStatusFilter !== 'All') list = list.filter((o) => o.status === orderStatusFilter);
-        const q = orderSearch.trim().toLowerCase();
-        if (q) {
-            list = list.filter(
-                (o) =>
-                    String(o.reference || '').toLowerCase().includes(q) ||
-                    String(o.customerName || '').toLowerCase().includes(q) ||
-                    String(o.customerPhone || '').toLowerCase().includes(q),
-            );
-        }
-        return list;
-    }, [orders, orderStatusFilter, orderSearch]);
 
     const filteredProducts = useMemo(() => {
         let list = products;
@@ -388,22 +336,7 @@ export default function OrdersProductsFulfillment() {
         return list;
     }, [products, productSearch, productStatusFilter, productStockFilter]);
 
-    const stats = useMemo(() => {
-        const revenue = orders.reduce((a, o) => a + Number(o.total || 0), 0);
-        const aov = orders.length ? revenue / orders.length : 0;
-        const byStatus: Record<string, number> = {};
-        ORDER_STATUSES.forEach((s) => {
-            byStatus[s] = 0;
-        });
-        orders.forEach((o) => {
-            if (byStatus[o.status] !== undefined) byStatus[o.status] += 1;
-        });
-        const totalStock = products.reduce((a, p) => a + p.stockQuantity, 0);
-        const stockValue = products.reduce((a, p) => a + p.stockQuantity * Number(p.price || 0), 0);
-        const lowStock = products.filter((p) => p.stockQuantity > 0 && p.stockQuantity <= p.lowStockThreshold).length;
-        const outOfStock = products.filter((p) => p.stockQuantity === 0).length;
-        return { revenue, aov, byStatus, totalStock, stockValue, lowStock, outOfStock };
-    }, [orders, products]);
+
 
     const handleAdvanceOrder = async (order: AdminDirectOrder, next: AdminDirectOrderStatus) => {
         try {
@@ -470,21 +403,7 @@ export default function OrdersProductsFulfillment() {
         }
     };
 
-    const handleExportOrders = () => {
-        const rows: Array<Array<string | number>> = [
-            ['Reference', 'Date', 'Customer', 'Total', 'Status', 'Source'],
-            ...filteredOrders.map((o) => [o.reference, o.createdAt, o.customerName, o.total, o.status, o.source]),
-        ];
-        const csv = rows.map((r) => r.join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `orders-${Date.now()}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Orders exported');
-    };
+
 
     return (
         <div className="space-y-2">
@@ -500,10 +419,10 @@ export default function OrdersProductsFulfillment() {
                     <div className="min-w-0">
                         <h2 className="text-[13px] font-semibold text-slate-900 flex items-center gap-1.5">
                             <ShoppingBag className="w-3.5 h-3.5 text-slate-400" />
-                            Orders, Products &amp; Fulfillment
+                            Catalogue &amp; Fulfillment
                         </h2>
                         <p className="text-[13px] text-slate-500 mt-0.5">
-                            Manage orders, catalogue, stock, payments, and fulfilment.
+                            Manage TikTok catalogue, variations, sync, and fulfilment.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -511,12 +430,8 @@ export default function OrdersProductsFulfillment() {
                             <RefreshCw className={cn('w-3 h-3', refreshing && 'animate-spin')} />
                             <span className="hidden sm:inline">Refresh</span>
                         </button>
-                        <button onClick={handleExportOrders} className={btnSecondary}>
-                            <Download className="w-3 h-3" />
-                            <span className="hidden sm:inline">Export</span>
-                        </button>
-                        <button onClick={() => setSection('create')} className={btnPrimary}>
-                            <Plus className="w-3 h-3" /> New order
+                        <button onClick={() => setShowAddProduct(true)} className={btnPrimary}>
+                            <Plus className="w-3 h-3" /> Add product
                         </button>
                     </div>
                 </div>
@@ -562,219 +477,6 @@ export default function OrdersProductsFulfillment() {
                 </Card>
             ) : (
                 <>
-                    {section === 'overview' && (
-                        <>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                                <Kpi icon={<ShoppingBag className="w-3.5 h-3.5" />} label="Total orders" value={NUM(orders.length)} />
-                                <Kpi icon={<Banknote className="w-3.5 h-3.5" />} label="Revenue" value={KES(stats.revenue)} />
-                                <Kpi icon={<TrendingUp className="w-3.5 h-3.5" />} label="Avg. order value" value={KES(stats.aov)} />
-                                <Kpi icon={<Package className="w-3.5 h-3.5" />} label="Products" value={NUM(products.length)} />
-                            </div>
-
-                            <Card>
-                                <CardHeader title="Order status" subtitle="Counts by status across all orders" />
-                                <div className="p-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-                                    {ORDER_STATUSES.map((s) => (
-                                        <div key={s} className="bg-slate-50 border border-slate-200 rounded p-2">
-                                            <p className="text-[13px] text-slate-500 truncate">{s}</p>
-                                            <p className="text-[15px] font-bold text-slate-900 tabular-nums">
-                                                {NUM(stats.byStatus[s] || 0)}
-                                            </p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </Card>
-
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                                <Card>
-                                    <CardHeader title="Stock position" subtitle="Current inventory snapshot" />
-                                    <div className="p-2 grid grid-cols-2 gap-2">
-                                        <div className="bg-slate-50 border border-slate-200 rounded p-2">
-                                            <p className="text-[13px] text-slate-500">Total units</p>
-                                            <p className="text-[15px] font-bold text-slate-900 tabular-nums">{NUM(stats.totalStock)}</p>
-                                        </div>
-                                        <div className="bg-slate-50 border border-slate-200 rounded p-2">
-                                            <p className="text-[13px] text-slate-500">Stock value</p>
-                                            <p className="text-[15px] font-bold text-slate-900 tabular-nums">{KES(stats.stockValue)}</p>
-                                        </div>
-                                        <div className="bg-slate-50 border border-slate-200 rounded p-2">
-                                            <p className="text-[13px] text-slate-500">Low stock</p>
-                                            <p className="text-[15px] font-bold text-amber-700 tabular-nums">{NUM(stats.lowStock)}</p>
-                                        </div>
-                                        <div className="bg-slate-50 border border-slate-200 rounded p-2">
-                                            <p className="text-[13px] text-slate-500">Out of stock</p>
-                                            <p className="text-[15px] font-bold text-red-600 tabular-nums">{NUM(stats.outOfStock)}</p>
-                                        </div>
-                                    </div>
-                                </Card>
-
-                                <Card>
-                                    <CardHeader title="Quick actions" />
-                                    <div className="p-2 grid grid-cols-2 gap-2">
-                                        <QuickAction icon={<Plus className="w-3.5 h-3.5" />} title="New order" onClick={() => setSection('create')} />
-                                        <QuickAction
-                                            icon={<Package className="w-3.5 h-3.5" />}
-                                            title="Add product"
-                                            onClick={() => {
-                                                setSection('products');
-                                                setShowAddProduct(true);
-                                            }}
-                                        />
-                                        <QuickAction icon={<Boxes className="w-3.5 h-3.5" />} title="Inventory" onClick={() => setSection('inventory')} />
-                                        <QuickAction icon={<Truck className="w-3.5 h-3.5" />} title="Fulfillment" onClick={() => setSection('fulfillment')} />
-                                    </div>
-                                </Card>
-                            </div>
-                        </>
-                    )}
-
-                    {section === 'orders' && (
-                        <Card>
-                            <CardHeader
-                                title="All orders"
-                                subtitle={`${filteredOrders.length} order${filteredOrders.length === 1 ? '' : 's'}`}
-                                action={
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <div className="relative">
-                                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
-                                            <input
-                                                value={orderSearch}
-                                                onChange={(e) => setOrderSearch(e.target.value)}
-                                                placeholder="Search orders…"
-                                                className={cn(inputCls, 'w-48 pl-7')}
-                                            />
-                                        </div>
-                                        <button onClick={() => setSection('create')} className={btnPrimary}>
-                                            <Plus className="w-3 h-3" /> New
-                                        </button>
-                                    </div>
-                                }
-                            />
-                            <div className="px-2 py-1 flex items-center gap-0.5 overflow-x-auto border-b border-slate-200">
-                                {(['All', ...ORDER_STATUSES] as const).map((s) => {
-                                    const count = s === 'All' ? orders.length : orders.filter((o) => o.status === s).length;
-                                    return (
-                                        <button
-                                            key={s}
-                                            onClick={() => setOrderStatusFilter(s)}
-                                            className={cn(
-                                                'inline-flex items-center gap-1 px-2 py-1 text-[13px] font-medium whitespace-nowrap rounded transition-colors',
-                                                orderStatusFilter === s ? 'bg-blue-950 text-white' : 'text-slate-600 hover:bg-slate-100',
-                                            )}
-                                        >
-                                            {s}
-                                            <span
-                                                className={cn(
-                                                    'inline-block px-1 py-0.5 text-[13px] font-semibold tabular-nums rounded',
-                                                    orderStatusFilter === s ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500',
-                                                )}
-                                            >
-                                                {count}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse text-[13px] min-w-[900px]">
-                                    <thead>
-                                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-[13px] uppercase">
-                                            <th className="py-2 px-2 font-medium">Reference</th>
-                                            <th className="py-2 px-2 font-medium">Customer</th>
-                                            <th className="py-2 px-2 font-medium">Items</th>
-                                            <th className="py-2 px-2 font-medium text-right">Total</th>
-                                            <th className="py-2 px-2 font-medium">Status</th>
-                                            <th className="py-2 px-2 font-medium">Source</th>
-                                            <th className="py-2 px-2 font-medium">Date</th>
-                                            <th className="py-2 px-2 w-24" />
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {filteredOrders.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={8} className="py-6 text-center text-slate-400 text-[13px]">
-                                                    No orders match your filters.
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            filteredOrders.map((o) => {
-                                                const firstItem = o.items?.[0];
-                                                return (
-                                                    <tr
-                                                        key={o.reference}
-                                                        className="hover:bg-slate-50 cursor-pointer"
-                                                        onClick={() => setSelectedOrder(o)}
-                                                    >
-                                                        <td className="py-2 px-2 font-mono font-medium text-slate-900">{o.reference}</td>
-                                                        <td className="py-2 px-2 text-slate-700 truncate max-w-[160px]">{o.customerName}</td>
-                                                        <td className="py-2 px-2">
-                                                            <div className="flex items-center gap-2 min-w-0">
-                                                                <Thumb src={firstItem?.image} className="w-7 h-7" />
-                                                                <span className="text-slate-600 truncate max-w-[200px]">
-                                                                    {firstItem?.productName || '—'}
-                                                                    {(o.items?.length ?? 0) > 1 && ` +${(o.items?.length ?? 0) - 1}`}
-                                                                </span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="py-2 px-2 text-right font-mono font-medium text-slate-900">{KES(o.total)}</td>
-                                                        <td className="py-2 px-2">
-                                                            <StatusBadge
-                                                                label={o.status}
-                                                                variant={
-                                                                    o.status === 'Delivered'
-                                                                        ? 'success'
-                                                                        : o.status === 'Cancelled' || o.status === 'Returned'
-                                                                            ? 'danger'
-                                                                            : o.status === 'Paid' || o.status === 'Shipped'
-                                                                                ? 'info'
-                                                                                : 'warning'
-                                                                }
-                                                            />
-                                                        </td>
-                                                        <td className="py-2 px-2 text-slate-600">{sourceLabel(o.source)}</td>
-                                                        <td className="py-2 px-2 text-slate-500 whitespace-nowrap">{formatDate(o.createdAt)}</td>
-                                                        <td className="py-2 px-2" onClick={(e) => e.stopPropagation()}>
-                                                            <div className="flex items-center justify-end gap-1">
-                                                                {o.status === 'Paid' && (
-                                                                    <button onClick={() => void handleAdvanceOrder(o, 'Awaiting Shipment')} className={btnPrimary}>
-                                                                        Pack
-                                                                    </button>
-                                                                )}
-                                                                {o.status === 'Awaiting Shipment' && (
-                                                                    <button onClick={() => void handleAdvanceOrder(o, 'Shipped')} className={btnPrimary}>
-                                                                        Ship
-                                                                    </button>
-                                                                )}
-                                                                {o.status === 'Shipped' && (
-                                                                    <button onClick={() => void handleAdvanceOrder(o, 'Delivered')} className={btnSecondary}>
-                                                                        Delivered
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </Card>
-                    )}
-
-                    {section === 'create' && (
-                        <CreateOrder
-                            products={products}
-                            onCancel={() => setSection('orders')}
-                            onSuccess={(order) => {
-                                setOrders((prev) => [order, ...prev]);
-                                setSection('orders');
-                                showToast(`Order ${order.reference} created`);
-                            }}
-                            onError={(msg) => showToast(msg, 'error')}
-                        />
-                    )}
-
                     {section === 'products' && (
                         <Card>
                             <CardHeader
@@ -886,37 +588,6 @@ export default function OrdersProductsFulfillment() {
                         </Card>
                     )}
 
-                    {section === 'categories' && (
-                        <Card>
-                            <CardHeader
-                                title="Categories"
-                                subtitle={`${categories.length} categories`}
-                                action={
-                                    <button onClick={() => setShowAddCategory(true)} className={btnPrimary}>
-                                        <Plus className="w-3 h-3" /> Add
-                                    </button>
-                                }
-                            />
-                            <div className="p-2 space-y-1">
-                                {categories.length === 0 ? (
-                                    <EmptyCard icon={<Layers className="w-5 h-5" />} title="No categories yet" description="Add categories to organise your catalogue." />
-                                ) : (
-                                    categories.map((c) => (
-                                        <div key={c.id} className="flex items-center justify-between gap-2 p-2 border border-slate-200 rounded">
-                                            <div className="min-w-0">
-                                                <p className="text-[13px] font-medium text-slate-900 truncate">{c.name}</p>
-                                                <p className="text-[13px] text-slate-400 truncate">{c.slug || '—'}</p>
-                                            </div>
-                                            <span className="text-[13px] text-slate-500 shrink-0">
-                                                {products.filter((p) => p.categoryId === c.id).length} products
-                                            </span>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </Card>
-                    )}
-
                     {section === 'variations' && (
                         <Card>
                             <CardHeader title="Variations" subtitle="Product variants and attributes" />
@@ -926,62 +597,6 @@ export default function OrdersProductsFulfillment() {
                                     title="No variations configured"
                                     description="Product variations (size, color, model) will appear here once defined on products."
                                 />
-                            </div>
-                        </Card>
-                    )}
-
-                    {section === 'inventory' && (
-                        <Card>
-                            <CardHeader title="Inventory" subtitle="Stock position across all products" />
-                            <div className="p-2 grid grid-cols-2 lg:grid-cols-4 gap-2">
-                                <Kpi icon={<Boxes className="w-3.5 h-3.5" />} label="Total units" value={NUM(stats.totalStock)} />
-                                <Kpi icon={<Banknote className="w-3.5 h-3.5" />} label="Stock value" value={KES(stats.stockValue)} />
-                                <Kpi icon={<Clock className="w-3.5 h-3.5" />} label="Low stock" value={NUM(stats.lowStock)} />
-                                <Kpi icon={<AlertCircle className="w-3.5 h-3.5" />} label="Out of stock" value={NUM(stats.outOfStock)} />
-                            </div>
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse text-[13px] min-w-[700px]">
-                                    <thead>
-                                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-[13px] uppercase">
-                                            <th className="py-2 px-2 font-medium">Product</th>
-                                            <th className="py-2 px-2 font-medium">SKU</th>
-                                            <th className="py-2 px-2 font-medium text-right">On hand</th>
-                                            <th className="py-2 px-2 font-medium text-right">Value</th>
-                                            <th className="py-2 px-2 font-medium">Health</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {products.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={5} className="py-6 text-center text-slate-400 text-[13px]">
-                                                    No inventory yet.
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            products.map((p) => (
-                                                <tr key={String(p.id)} className="hover:bg-slate-50">
-                                                    <td className="py-2 px-2">
-                                                        <div className="flex items-center gap-2">
-                                                            <Thumb src={p.image} className="w-7 h-7" />
-                                                            <span className="font-medium text-slate-900 truncate max-w-[220px]">{p.name}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="py-2 px-2 font-mono text-[13px] text-slate-500">{p.sku || '—'}</td>
-                                                    <td className="py-2 px-2 text-right font-mono tabular-nums">{p.stockQuantity}</td>
-                                                    <td className="py-2 px-2 text-right font-mono text-slate-900 tabular-nums">
-                                                        {KES(p.stockQuantity * Number(p.price || 0))}
-                                                    </td>
-                                                    <td className="py-2 px-2">
-                                                        <StatusBadge
-                                                            label={p.stockQuantity === 0 ? 'Out of stock' : p.stockQuantity <= p.lowStockThreshold ? 'Low' : 'Healthy'}
-                                                            variant={p.stockQuantity === 0 ? 'danger' : p.stockQuantity <= p.lowStockThreshold ? 'warning' : 'success'}
-                                                        />
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
                             </div>
                         </Card>
                     )}
@@ -1005,51 +620,6 @@ export default function OrdersProductsFulfillment() {
                                     <Kpi icon={<AlertCircle className="w-3.5 h-3.5" />} label="Failed" value="—" />
                                     <Kpi icon={<Clock className="w-3.5 h-3.5" />} label="Last sync" value="—" />
                                 </div>
-                            </div>
-                        </Card>
-                    )}
-
-                    {section === 'payments' && (
-                        <Card>
-                            <CardHeader title="Payment verification" subtitle="Transactions awaiting review" />
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse text-[13px] min-w-[700px]">
-                                    <thead>
-                                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-[13px] uppercase">
-                                            <th className="py-2 px-2 font-medium">Order</th>
-                                            <th className="py-2 px-2 font-medium">Customer</th>
-                                            <th className="py-2 px-2 font-medium text-right">Amount</th>
-                                            <th className="py-2 px-2 font-medium">Method</th>
-                                            <th className="py-2 px-2 font-medium">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {orders.filter((o) => o.status === 'Awaiting Payment' || o.status === 'Paid').length === 0 ? (
-                                            <tr>
-                                                <td colSpan={5} className="py-6 text-center text-slate-400 text-[13px]">
-                                                    No payments awaiting verification.
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            orders
-                                                .filter((o) => o.status === 'Awaiting Payment' || o.status === 'Paid')
-                                                .map((o) => (
-                                                    <tr key={o.reference} className="hover:bg-slate-50">
-                                                        <td className="py-2 px-2 font-mono font-medium text-slate-900">{o.reference}</td>
-                                                        <td className="py-2 px-2 text-slate-700 truncate max-w-[160px]">{o.customerName}</td>
-                                                        <td className="py-2 px-2 text-right font-mono font-medium">{KES(o.total)}</td>
-                                                        <td className="py-2 px-2 text-slate-600">{o.paymentMethod || '—'}</td>
-                                                        <td className="py-2 px-2">
-                                                            <StatusBadge
-                                                                label={o.status === 'Paid' ? 'Verified' : 'Awaiting'}
-                                                                variant={o.status === 'Paid' ? 'success' : 'warning'}
-                                                            />
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                        )}
-                                    </tbody>
-                                </table>
                             </div>
                         </Card>
                     )}
@@ -1093,60 +663,6 @@ export default function OrdersProductsFulfillment() {
                         </Card>
                     )}
 
-                    {section === 'returns' && (
-                        <Card>
-                            <CardHeader title="Returns & refunds" subtitle={`${returns.length} record${returns.length === 1 ? '' : 's'}`} />
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse text-[13px] min-w-[600px]">
-                                    <thead>
-                                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-[13px] uppercase">
-                                            <th className="py-2 px-2 font-medium">Reference</th>
-                                            <th className="py-2 px-2 font-medium">Order</th>
-                                            <th className="py-2 px-2 font-medium">Reason</th>
-                                            <th className="py-2 px-2 font-medium text-right">Refund</th>
-                                            <th className="py-2 px-2 font-medium">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {returns.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={5} className="py-6 text-center text-slate-400 text-[13px]">
-                                                    No returns recorded.
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            returns.map((r) => (
-                                                <tr key={r.id} className="hover:bg-slate-50">
-                                                    <td className="py-2 px-2 font-mono font-medium text-slate-900">{r.reference}</td>
-                                                    <td className="py-2 px-2 font-mono text-slate-700">{r.orderReference}</td>
-                                                    <td className="py-2 px-2 text-slate-500 truncate max-w-[200px]">{r.reasonDetail || r.reason}</td>
-                                                    <td className="py-2 px-2 text-right font-mono text-slate-900">{KES(r.refundAmount)}</td>
-                                                    <td className="py-2 px-2">
-                                                        <StatusBadge
-                                                            label={r.status}
-                                                            variant={r.status === 'Refunded' ? 'success' : r.status === 'Rejected' ? 'danger' : 'warning'}
-                                                        />
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </Card>
-                    )}
-
-                    {section === 'settings' && (
-                        <Card>
-                            <CardHeader title="Order settings" subtitle="Defaults and integrations" />
-                            <div className="p-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <Field label="Default currency"><input className={inputCls} defaultValue="KES" disabled /></Field>
-                                <Field label="Default low-stock threshold"><input className={inputCls} defaultValue="5" /></Field>
-                                <Field label="Store name"><input className={inputCls} defaultValue="TikTok Business" /></Field>
-                                <Field label="Support email"><input className={inputCls} placeholder="support@example.com" /></Field>
-                            </div>
-                        </Card>
-                    )}
                 </>
             )}
 
@@ -1206,194 +722,8 @@ export default function OrdersProductsFulfillment() {
                 />
             )}
 
-            {showAddCategory && (
-                <AddCategoryModal
-                    onClose={() => setShowAddCategory(false)}
-                    onSubmit={() => {
-                        setShowAddCategory(false);
-                        showToast('Category feature coming soon');
-                    }}
-                />
-            )}
+
         </div>
-    );
-}
-
-function CreateOrder({
-    products,
-    onCancel,
-    onSuccess,
-    onError,
-}: {
-    products: NormalizedProduct[];
-    onCancel: () => void;
-    onSuccess: (order: AdminDirectOrder) => void;
-    onError: (msg: string) => void;
-}) {
-    const [customerName, setCustomerName] = useState('');
-    const [customerPhone, setCustomerPhone] = useState('');
-    const [customerEmail, setCustomerEmail] = useState('');
-    const [source, setSource] = useState('tiktok_dm');
-    const [paymentMethod, setPaymentMethod] = useState('mpesa');
-    const [notes, setNotes] = useState('');
-    const [items, setItems] = useState<Array<{
-        productId: string;
-        productName: string;
-        sku: string;
-        image: string;
-        quantity: number;
-        price: number;
-    }>>([]);
-    const [productId, setProductId] = useState('');
-    const [submitting, setSubmitting] = useState(false);
-
-    const addItem = () => {
-        const p = products.find((x) => String(x.id) === productId);
-        if (!p) return;
-        if (p.stockQuantity <= 0) {
-            onError(`${p.name} is out of stock`);
-            return;
-        }
-        setItems((prev) => [
-            ...prev,
-            { productId: String(p.id), productName: p.name, sku: p.sku, image: p.image, quantity: 1, price: Number(p.price) || 0 },
-        ]);
-        setProductId('');
-    };
-
-    const updateQuantity = (idx: number, q: string) => {
-        setItems((prev) =>
-            prev.map((it, i) => (i === idx ? { ...it, quantity: Math.max(1, Number(q) || 1) } : it)),
-        );
-    };
-
-    const removeItem = (idx: number) => setItems((prev) => prev.filter((_, i) => i !== idx));
-
-    const total = items.reduce((a, it) => a + it.price * it.quantity, 0);
-
-    const handleSubmit = async () => {
-        if (!customerName || !customerPhone || items.length === 0) return;
-        setSubmitting(true);
-        try {
-            const order = await adminApi.directOrders.orders.create({
-                customerName,
-                customerPhone,
-                customerEmail,
-                source: source as 'tiktok_dm' | 'tiktok_comment' | 'live' | 'video_dm' | 'bio_link' | 'whatsapp' | 'phone' | 'admin',
-                status: 'New',
-                paymentMethod,
-                notes,
-                items: items.map((it) => ({
-                    productId: Number(it.productId) || undefined,
-                    productName: it.productName,
-                    sku: it.sku,
-                    image: it.image,
-                    qty: it.quantity,
-                    price: String(it.price),
-                })),
-            });
-            onSuccess(order);
-        } catch (e) {
-            onError(e instanceof Error ? e.message : 'Failed to create order');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    return (
-        <Card>
-            <CardHeader title="New order" subtitle="Create a manual order" />
-            <div className="p-2 space-y-2">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <Field label="Customer name" required>
-                        <input className={inputCls} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
-                    </Field>
-                    <Field label="Phone" required>
-                        <input className={inputCls} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
-                    </Field>
-                    <Field label="Email">
-                        <input className={inputCls} value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
-                    </Field>
-                    <Field label="Source">
-                        <select className={inputCls} value={source} onChange={(e) => setSource(e.target.value)}>
-                            <option value="tiktok_dm">TikTok DM</option>
-                            <option value="tiktok_comment">TikTok Comment</option>
-                            <option value="live">TikTok LIVE</option>
-                            <option value="whatsapp">WhatsApp</option>
-                            <option value="phone">Phone</option>
-                            <option value="bio_link">Bio Link</option>
-                        </select>
-                    </Field>
-                    <Field label="Payment method">
-                        <select className={inputCls} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
-                            <option value="mpesa">M-Pesa</option>
-                            <option value="cod">Cash on delivery</option>
-                            <option value="bank">Bank transfer</option>
-                            <option value="card">Card</option>
-                        </select>
-                    </Field>
-                </div>
-
-                <div className="border-t border-slate-200 pt-2">
-                    <p className="text-[13px] font-semibold text-slate-500 uppercase mb-1">Items</p>
-                    <div className="flex gap-2">
-                        <select className={inputCls} value={productId} onChange={(e) => setProductId(e.target.value)}>
-                            <option value="">Select a product…</option>
-                            {products.map((p) => (
-                                <option key={String(p.id)} value={String(p.id)} disabled={p.stockQuantity <= 0}>
-                                    {p.name} — {KES(p.price)} {p.stockQuantity <= 0 ? '(Out)' : ''}
-                                </option>
-                            ))}
-                        </select>
-                        <button onClick={addItem} disabled={!productId} className={btnSecondary}>
-                            <Plus className="w-3 h-3" /> Add
-                        </button>
-                    </div>
-                    <div className="space-y-1 mt-2">
-                        {items.map((it, i) => (
-                            <div key={i} className="flex items-center gap-2 border border-slate-200 rounded p-1.5">
-                                <Thumb src={it.image} className="w-8 h-8" />
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-[13px] font-medium text-slate-900 truncate">{it.productName}</p>
-                                    <p className="text-[13px] text-slate-500 tabular-nums">{KES(it.price)}</p>
-                                </div>
-                                <input
-                                    type="number"
-                                    min={1}
-                                    value={it.quantity}
-                                    onChange={(e) => updateQuantity(i, e.target.value)}
-                                    className={cn(inputCls, 'w-16 text-right')}
-                                />
-                                <button onClick={() => removeItem(i)} className={iconBtn}>
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                <Field label="Notes">
-                    <textarea className={cn(inputCls, 'min-h-[60px]')} value={notes} onChange={(e) => setNotes(e.target.value)} />
-                </Field>
-
-                <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-                    <p className="text-[13px] text-slate-500">
-                        Total: <span className="font-semibold text-slate-900">{KES(total)}</span>
-                    </p>
-                    <div className="flex items-center gap-2">
-                        <button onClick={onCancel} className={btnSecondary}>Cancel</button>
-                        <button
-                            onClick={() => void handleSubmit()}
-                            disabled={!customerName || !customerPhone || items.length === 0 || submitting}
-                            className={btnPrimary}
-                        >
-                            {submitting && <Loader2 className="w-3 h-3 animate-spin" />}
-                            <CheckCircle2 className="w-3 h-3" /> Create order
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </Card>
     );
 }
 
@@ -1497,25 +827,6 @@ function AddProductModal({
                         className={btnPrimary}
                     >
                         <CheckCircle2 className="w-3 h-3" /> Save product
-                    </button>
-                </div>
-            </div>
-        </Modal>
-    );
-}
-
-function AddCategoryModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (payload: { name: string }) => void }) {
-    const [name, setName] = useState('');
-    return (
-        <Modal onClose={onClose} title="Add category" subtitle="Create a new product category">
-            <div className="space-y-2">
-                <Field label="Name" required>
-                    <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
-                </Field>
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-                    <button onClick={onClose} className={btnSecondary}>Cancel</button>
-                    <button onClick={() => onSubmit({ name })} disabled={!name} className={btnPrimary}>
-                        Save
                     </button>
                 </div>
             </div>

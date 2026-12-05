@@ -1,0 +1,22 @@
+=== 1. PROJECT STRUCTURE (depth 4) ===
+
+=== 2. LOCATE navItems, OrdersProductsFulfillment & ADMIN FILES ===
+./dashboard/overview/views.py:296:            "href": "/admin/returnsrefunds",
+./dashboard/users/constants.py:149:    'returns-refunds': '/admin/returnsrefunds',
+./dashboard/aiautomations/tools.py:1106:        "link": {"label": "Review Returns", "href": "/admin/returnsrefunds"},
+./dashboard/aiautomations/tools.py:1136:        "link": {"label": "Open Returns", "href": "/admin/returnsrefunds"},
+./dashboard/aiautomations/tools.py:1679:            results.append({"item": "Pending returns", "count": pending_returns, "href": "/admin/returnsrefunds"})
+./dashboard/aiautomations/permissions.py:78:    "returnsrefunds": (
+./dashboard/aiautomations/permissions.py:119:    "returnsrefunds",
+./dashboard/aiautomations/permissions.py:131:    "returnsrefunds",
+./backup_before_cleanup_20261113_143700.sql:7162:10	medium	returns	3 return requests pending approval	Oldest request is 2 days old. Approve or reject to close the loop.	/admin/returnsrefunds	Review Returns	3	f	2026-10-27 11:19:39.128725+00	\N	\N	\N	\N	2026-11-03 11:19:38.999103+00	\N	\N	system	2026-10-27 11:19:39.128775+00
+./backup_before_cleanup_20261113_143700.sql:7466:12	get_attention_summary	{}	5 item(s) need attention. Unpaid orders: 64 · Open WhatsApp chats: 32 · Failed payments: 11	{"link": {"href": "/admin", "label": "Open Overview"}, "items": [{"href": "/admin/orders", "item": "Unpaid orders", "count": 64}, {"href": "/admin/whatsapp", "item": "Open WhatsApp chats", "count": 32}, {"href": "/admin/payments", "item": "Failed payments", "count": 11}, {"href": "/admin/inventory", "item": "Low-stock products", "count": 3}, {"href": "/admin/returnsrefunds", "item": "Pending returns", "count": 3}], "table": {"rows": [["Unpaid orders", "64"], ["Open WhatsApp chats", "32"], ["Failed payments", "11"], ["Low-stock products", "3"], ["Pending returns", "3"]], "headers": ["Item", "Count"]}, "summary": "5 item(s) need attention. Unpaid orders: 64 · Open WhatsApp chats: 32 · Failed payments: 11"}	5	207	ok		2026-11-06 17:57:57.934477+00	33
+./inspect_settings.txt:4038:4607:     directOrders: {
+./backup_before_cleanup_20261113_143637.sql:7162:10	medium	returns	3 return requests pending approval	Oldest request is 2 days old. Approve or reject to close the loop.	/admin/returnsrefunds	Review Returns	3	f	2026-10-27 11:19:39.128725+00	\N	\N	\N	\N	2026-11-03 11:19:38.999103+00	\N	\N	system	2026-10-27 11:19:39.128775+00
+./backup_before_cleanup_20261113_143637.sql:7466:12	get_attention_summary	{}	5 item(s) need attention. Unpaid orders: 64 · Open WhatsApp chats: 32 · Failed payments: 11	{"link": {"href": "/admin", "label": "Open Overview"}, "items": [{"href": "/admin/orders", "item": "Unpaid orders", "count": 64}, {"href": "/admin/whatsapp", "item": "Open WhatsApp chats", "count": 32}, {"href": "/admin/payments", "item": "Failed payments", "count": 11}, {"href": "/admin/inventory", "item": "Low-stock products", "count": 3}, {"href": "/admin/returnsrefunds", "item": "Pending returns", "count": 3}], "table": {"rows": [["Unpaid orders", "64"], ["Open WhatsApp chats", "32"], ["Failed payments", "11"], ["Low-stock products", "3"], ["Pending returns", "3"]], "headers": ["Item", "Count"]}, "summary": "5 item(s) need attention. Unpaid orders: 64 · Open WhatsApp chats: 32 · Failed payments: 11"}	5	207	ok		2026-11-06 17:57:57.934477+00	33
+
+=== 3. ALL FRONTEND ADMIN & API FILES ===
+
+=== 4. CONTENTS OF ADMIN PAGES, NAV, API & TYPES ===
+
+--- FRONTEND FILE: ./inspect_report.txt ---

@@ -25,6 +25,7 @@ import {
     CheckCircle2,
     Hourglass,
     Loader2,
+    ShoppingBag,
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
@@ -37,9 +38,10 @@ import type {
     AdminRefundStatus,
     AdminReturnStats,
     AdminReturnHistoryPoint,
+    AdminDirectReturnRequest,
 } from '@/lib/admin-types';
 
-type TabKey = 'requests' | 'refunds' | 'history';
+type TabKey = 'requests' | 'refunds' | 'history' | 'direct';
 
 type SortKey = 'recent' | 'oldest' | 'amount_high' | 'amount_low';
 
@@ -141,6 +143,9 @@ export default function ReturnsPage() {
     const [refunds, setRefunds] = useState<AdminRefundRecord[]>([]);
     const [stats, setStats] = useState<AdminReturnStats | null>(null);
     const [history, setHistory] = useState<AdminReturnHistoryPoint[]>([]);
+    const [directReturns, setDirectReturns] = useState<AdminDirectReturnRequest[]>([]);
+    const [directLoading, setDirectLoading] = useState(false);
+    const [directBusyId, setDirectBusyId] = useState<number | null>(null);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -206,11 +211,23 @@ export default function ReturnsPage() {
         }
     }, []);
 
+    const loadDirectReturns = useCallback(async () => {
+        setDirectLoading(true);
+        try {
+            const data = await adminApi.directOrders.returns.list();
+            setDirectReturns(Array.isArray(data) ? data : []);
+        } catch {
+        } finally {
+            setDirectLoading(false);
+        }
+    }, []);
+
 
     useEffect(() => {
         void loadStats();
         void loadRefunds();
-    }, [loadStats, loadRefunds]);
+        void loadDirectReturns();
+    }, [loadStats, loadRefunds, loadDirectReturns]);
 
     useEffect(() => {
         if (searchTimer.current) clearTimeout(searchTimer.current);
@@ -225,7 +242,8 @@ export default function ReturnsPage() {
     useEffect(() => {
         if (tab === 'history') void loadHistory();
         if (tab === 'refunds') void loadRefunds();
-    }, [tab, loadHistory, loadRefunds]);
+        if (tab === 'direct') void loadDirectReturns();
+    }, [tab, loadHistory, loadRefunds, loadDirectReturns]);
 
     const openDetail = useMemo(
         () => (openDetailId === null ? null : returns.find((r) => r.id === openDetailId) ?? null),
@@ -319,10 +337,27 @@ export default function ReturnsPage() {
         }
     }
 
+    async function handleDirectReturnStatus(
+        ret: AdminDirectReturnRequest,
+        nextStatus: AdminDirectReturnRequest['status'],
+    ) {
+        setDirectBusyId(ret.id);
+        try {
+            const updated = await adminApi.directOrders.returns.update(ret.id, { status: nextStatus });
+            setDirectReturns((prev) => prev.map((r) => (r.id === ret.id ? updated : r)));
+            flash(`Direct return ${ret.reference} marked ${nextStatus}`);
+        } catch (err) {
+            flash(err instanceof Error ? err.message : 'Could not update direct return');
+        } finally {
+            setDirectBusyId(null);
+        }
+    }
+
     const TABS: { key: TabKey; label: string; icon: typeof RotateCcw; count?: number }[] = [
         { key: 'requests', label: 'Return requests', icon: Package, count: returns.length },
         { key: 'refunds', label: 'Refunds', icon: CreditCard, count: refunds.length },
         { key: 'history', label: 'History', icon: History },
+        { key: 'direct', label: 'Direct & Social', icon: ShoppingBag, count: directReturns.length },
     ];
 
     return (
@@ -730,6 +765,135 @@ export default function ReturnsPage() {
                 )}
 
                 {tab === 'history' && <HistoryTab history={history} />}
+
+                {tab === 'direct' && (
+                    <div className="bg-white border border-slate-200 rounded overflow-hidden">
+                        <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div>
+                                <p className="text-[13px] font-semibold text-slate-900">
+                                    Direct &amp; social returns
+                                </p>
+                                <p className="text-[12px] text-slate-500">
+                                    Returns logged on TikTok, WhatsApp &amp; manual direct orders
+                                </p>
+                            </div>
+                            <span className="text-[13px] font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                                {directReturns.length}
+                            </span>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse text-[13px] min-w-[700px]">
+                                <thead>
+                                    <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                                        <th className="py-2 px-3 font-medium">Reference</th>
+                                        <th className="py-2 px-3 font-medium">Order</th>
+                                        <th className="py-2 px-3 font-medium">Reason</th>
+                                        <th className="py-2 px-3 font-medium text-right">Refund</th>
+                                        <th className="py-2 px-3 font-medium">Status</th>
+                                        <th className="py-2 px-3 font-medium">Created</th>
+                                        <th className="py-2 px-3 text-right w-48">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {directLoading && directReturns.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={7} className="py-8 text-center text-slate-400">
+                                                <Loader2 className="w-4 h-4 animate-spin inline-block mr-2" />
+                                                Loading direct returns…
+                                            </td>
+                                        </tr>
+                                    ) : directReturns.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={7} className="py-8 text-center text-slate-400">
+                                                No direct-order returns recorded.
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        directReturns.map((r) => {
+                                            const badge =
+                                                r.status === 'Refunded'
+                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                                                    : r.status === 'Rejected'
+                                                        ? 'bg-rose-50 text-rose-700 border-rose-100'
+                                                        : r.status === 'Approved' || r.status === 'Received'
+                                                            ? 'bg-blue-50 text-blue-800 border-blue-100'
+                                                            : 'bg-amber-50 text-amber-700 border-amber-100';
+                                            const busy = directBusyId === r.id;
+                                            return (
+                                                <tr key={r.id} className="hover:bg-slate-50">
+                                                    <td className="py-2 px-3 font-mono font-medium text-slate-900">
+                                                        {r.reference}
+                                                    </td>
+                                                    <td className="py-2 px-3 font-mono text-slate-700">
+                                                        {r.orderReference}
+                                                    </td>
+                                                    <td className="py-2 px-3 text-slate-600 truncate max-w-[240px]">
+                                                        {r.reasonDetail || r.reason}
+                                                    </td>
+                                                    <td className="py-2 px-3 text-right font-mono font-medium text-slate-900 tabular-nums">
+                                                        {fmtKES(r.refundAmount, activeCurrency)}
+                                                    </td>
+                                                    <td className="py-2 px-3">
+                                                        <span className={`inline-block px-2 py-0.5 rounded border text-[12px] font-medium ${badge}`}>
+                                                            {r.status}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-2 px-3 text-slate-500 whitespace-nowrap">
+                                                        {fmtDate(r.createdAt)}
+                                                    </td>
+                                                    <td className="py-2 px-3 text-right">
+                                                        <div className="inline-flex items-center gap-1">
+                                                            {r.status === 'Requested' && (
+                                                                <>
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={busy}
+                                                                        onClick={() => void handleDirectReturnStatus(r, 'Approved')}
+                                                                        className="bg-blue-950 hover:bg-blue-900 text-white text-[12px] font-medium px-2 py-1 rounded disabled:opacity-50"
+                                                                    >
+                                                                        Approve
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={busy}
+                                                                        onClick={() => void handleDirectReturnStatus(r, 'Rejected')}
+                                                                        className="bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-slate-700 text-[12px] font-medium px-2 py-1 rounded disabled:opacity-50"
+                                                                    >
+                                                                        Reject
+                                                                    </button>
+                                                                </>
+                                                            )}
+                                                            {r.status === 'Approved' && (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={busy}
+                                                                    onClick={() => void handleDirectReturnStatus(r, 'Received')}
+                                                                    className="bg-blue-950 hover:bg-blue-900 text-white text-[12px] font-medium px-2 py-1 rounded disabled:opacity-50"
+                                                                >
+                                                                    Mark received
+                                                                </button>
+                                                            )}
+                                                            {(r.status === 'Approved' || r.status === 'Received') && (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={busy}
+                                                                    onClick={() => void handleDirectReturnStatus(r, 'Refunded')}
+                                                                    className="bg-emerald-700 hover:bg-emerald-800 text-white text-[12px] font-medium px-2 py-1 rounded disabled:opacity-50"
+                                                                >
+                                                                    Refunded
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
 
 
             </main>
