@@ -3,19 +3,18 @@ import type { ReactNode } from 'react'
 import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import './globals.css'
-import SplashScreen from './SplashScreen'
 
 export const metadata: Metadata = {
   title: {
-    default: 'Razestore — Buy Phones, TVs, Laptops,,, Online',
+    default: 'RazeStore — Buy Phones, TVs, Laptops Online',
     template: '%s | RazeStore',
   },
   description:
     'Shop phones, TVs, laptops, and more. Fast delivery, secure payments, easy returns.',
-  metadataBase: new URL('https://Razestore.com'),
+  metadataBase: new URL('https://razestore.com'),
   openGraph: {
     type: 'website',
-    siteName: 'Your Store',
+    siteName: 'RazeStore',
     locale: 'en_US',
   },
   twitter: {
@@ -38,7 +37,6 @@ export default function RootLayout({ children }: RootLayoutProps) {
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col overflow-x-clip">
-        <SplashScreen />
         {children}
       </body>
     </html>
