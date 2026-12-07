@@ -436,17 +436,17 @@ function NewArrivalsPageInner() {
                 )}
 
                 {loading && products.length === 0 && !loadError && (
-                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                         {Array.from({ length: 8 }).map((_, i) => (
                             <div
                                 key={i}
-                                className="bg-white border border-slate-200 rounded overflow-hidden animate-pulse"
+                                className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
                             >
-                                <div className="aspect-[20/16] bg-slate-100" />
-                                <div className="p-2 space-y-2">
-                                    <div className="h-3 bg-slate-100 rounded w-1/2" />
+                                <div className="aspect-[4/3] bg-slate-100" />
+                                <div className="p-3 space-y-2.5">
+                                    <div className="h-3 bg-slate-100 rounded-full w-1/2" />
                                     <div className="h-4 bg-slate-100 rounded w-3/4" />
-                                    <div className="h-3 bg-slate-100 rounded w-2/3" />
+                                    <div className="h-9 bg-slate-100 rounded-full mt-2" />
                                 </div>
                             </div>
                         ))}
@@ -473,7 +473,7 @@ function NewArrivalsPageInner() {
                 )}
 
                 {!loading && !loadError && products.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                         {products.map((product) => {
                             const isSelectedForDetail =
                                 activeDetailProduct?.id === product.id;
@@ -490,28 +490,30 @@ function NewArrivalsPageInner() {
                             const stock = STOCK_STYLES[stockKind];
                             const isOutOfStock = stockKind === 'out';
                             const preview = shortText(product.description, 70);
+                            const ratingVal = toNum(product.rating);
+                            const roundedStars = Math.round(ratingVal);
 
                             return (
                                 <div
                                     key={product.id}
-                                    className={`bg-white border rounded overflow-hidden transition-all duration-200 flex flex-col justify-between ${isDull
+                                    className={`group bg-white border rounded-xl overflow-hidden transition-all duration-200 flex flex-col justify-between ${isDull
                                         ? 'opacity-40 grayscale-[20%]'
-                                        : 'border-slate-200 hover:border-blue-200 hover:shadow-md'
+                                        : 'border-slate-200 hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5'
                                         }`}
                                 >
                                     <div>
-                                        <div className="aspect-[20/16] w-full bg-slate-100 relative overflow-hidden">
+                                        <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 relative overflow-hidden p-3">
                                             <img
                                                 src={product.images[0] ?? '/placeholder.jpeg'}
                                                 alt={product.name}
-                                                className="w-full h-full object-cover"
+                                                loading="lazy"
+                                                decoding="async"
+                                                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                                             />
 
-                                            <div className="absolute top-0 left-0 w-20 h-20 sm:w-24 sm:h-24 overflow-hidden pointer-events-none z-10">
-                                                <div className="absolute transform -rotate-45 bg-blue-950 text-white font-bold text-[13px] sm:text-[10px] py-1 left-[-40px] top-[14px] sm:top-[18px] w-[140px] text-center">
-                                                    NEW
-                                                </div>
-                                            </div>
+                                            <span className="absolute top-2.5 left-2.5 z-10 bg-[#202D5B] text-white font-bold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full shadow-xs">
+                                                NEW
+                                            </span>
 
                                             <WishlistButton
                                                 variantId={product.id}
@@ -525,64 +527,76 @@ function NewArrivalsPageInner() {
                                                 stockCount={product.stockQuantity}
                                                 stock={product.stockStatus}
                                                 size="sm"
-                                                className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2 z-10"
+                                                className="absolute top-2 right-2 z-10"
                                             />
 
                                             <span
-                                                className={`absolute bottom-1.5 sm:bottom-2 left-1.5 sm:left-2 z-10 text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded ${stock.bg}`}
+                                                className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${stock.bg}`}
                                             >
                                                 {stock.label}
                                             </span>
                                         </div>
 
-                                        <div className="p-2 pb-1.5">
-                                            <div className="flex items-center justify-between mb-0.5">
-                                                <span className="text-[10px] sm:text-[12px] font-semibold text-slate-500 uppercase truncate">
+                                        <div className="p-3 pb-1.5">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                                                     {product.brand} • {product.category}
                                                 </span>
                                             </div>
 
-                                            <h3 className="text-[13px] sm:text-[15px] font-semibold text-slate-900 line-clamp-2 mb-1">
+                                            <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem]">
                                                 {product.name}
                                             </h3>
 
                                             {preview && (
-                                                <p className="hidden sm:block text-[12px] text-slate-500 leading-snug truncate mb-1.5">
+                                                <p className="hidden sm:block text-[12px] text-[#64748B] leading-snug truncate mt-1">
                                                     {preview}
                                                 </p>
                                             )}
 
-                                            {toNum(product.rating) > 0 && (
-                                                <div className="flex items-center space-x-1 mb-1.5">
-                                                    <Star className="w-3 h-3 text-amber-500 fill-current" />
-                                                    <span className="text-[11px] sm:text-[12px] font-medium text-slate-800">
-                                                        {toNum(product.rating).toFixed(1)}
-                                                    </span>
-                                                    <span className="text-[10px] sm:text-[12px] text-slate-500">
-                                                        ({product.reviewCount})
-                                                    </span>
+                                            <div
+                                                className="flex items-center gap-1 mt-1.5 min-h-[18px]"
+                                                aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}
+                                            >
+                                                <div className="flex items-center gap-0.5">
+                                                    {[1, 2, 3, 4, 5].map((star) => (
+                                                        <Star
+                                                            key={star}
+                                                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                                                                star <= roundedStars
+                                                                    ? 'text-amber-400 fill-amber-400'
+                                                                    : 'text-slate-300'
+                                                            }`}
+                                                        />
+                                                    ))}
                                                 </div>
-                                            )}
+                                                <span className="text-[11px] font-medium text-slate-700">
+                                                    {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
+                                                </span>
+                                                <span className="text-[11px] text-[#64748B]">
+                                                    ({product.reviewCount ?? 0})
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div className="p-2 sm:p-3 pt-0 mt-auto">
-                                        <div className="flex items-baseline flex-wrap gap-x-1.5 mb-1.5">
-                                            <span className="text-[12px] sm:text-xs font-bold text-slate-900">
+                                    <div className="p-3 pt-1 mt-auto">
+                                        <div className="flex items-baseline flex-wrap gap-x-2 mb-2.5">
+                                            <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B]">
                                                 {formatKES(price)}
                                             </span>
                                             {comparePrice !== null && (
-                                                <span className="text-[10px] text-slate-500 line-through">
+                                                <span className="text-[11px] text-[#64748B] line-through">
                                                     {formatKES(comparePrice)}
                                                 </span>
                                             )}
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-1 sm:gap-1.5">
+                                        <div className="grid grid-cols-2 gap-1.5">
                                             <button
                                                 type="button"
                                                 onClick={(e) => openDetailsModal(product, e)}
-                                                className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-1.5 sm:py-2 px-1.5 sm:px-2 rounded text-[12px] sm:text-[13px] transition duration-150 flex items-center justify-center"
+                                                className="bg-[#F4F6FA] hover:bg-slate-200 text-slate-800 font-medium min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors flex items-center justify-center"
                                             >
                                                 <span>Details</span>
                                             </button>
@@ -591,7 +605,7 @@ function NewArrivalsPageInner() {
                                                 type="button"
                                                 onClick={(e) => handleAddToCart(product, e)}
                                                 disabled={isAdding || isOutOfStock}
-                                                className="bg-blue-950 hover:bg-blue-900 text-white font-medium py-1.5 sm:py-2 px-1.5 sm:px-2 rounded text-[12px] sm:text-[13px] transition duration-150 disabled:opacity-50 flex items-center justify-center space-x-1"
+                                                className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                                             >
                                                 {isAdding ? (
                                                     <span>…</span>
@@ -599,8 +613,8 @@ function NewArrivalsPageInner() {
                                                     <span className="truncate">Sold Out</span>
                                                 ) : (
                                                     <>
-                                                        <ShoppingCart className="w-3 h-3" />
-                                                        <span className="hidden sm:inline">Add</span>
+                                                        <ShoppingCart className="w-3.5 h-3.5" />
+                                                        <span className="hidden sm:inline">Cart</span>
                                                     </>
                                                 )}
                                             </button>
@@ -615,7 +629,7 @@ function NewArrivalsPageInner() {
 
             {activeDetailProduct && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 bg-slate-900/60 backdrop-blur-sm">
-                    <div className="bg-white rounded max-w-2xl w-full overflow-hidden border border-slate-200 relative">
+                    <div className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden border border-slate-200 shadow-2xl relative">
                         <button
                             type="button"
                             onClick={closeDetailsModal}
@@ -634,7 +648,7 @@ function NewArrivalsPageInner() {
                                             '/placeholder.jpeg'
                                         }
                                         alt={activeDetailProduct.name}
-                                        className="w-full h-full object-cover"
+                                        className="w-full h-full object-contain p-2 bg-white"
                                     />
 
                                     <WishlistButton

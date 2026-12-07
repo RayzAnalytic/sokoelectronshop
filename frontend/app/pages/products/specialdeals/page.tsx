@@ -301,7 +301,7 @@ function SpecialDealsPageInner() {
 
       {modalProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 rounded max-w-2xl w-full overflow-hidden relative">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden relative">
             <button
               onClick={closeProductInUrl}
               className="absolute top-2.5 right-2.5 z-10 w-7 h-7 flex items-center justify-center bg-white/90 hover:bg-slate-100 text-slate-600 rounded-full border border-slate-200  transition-colors"
@@ -316,7 +316,7 @@ function SpecialDealsPageInner() {
                   <img
                     src={modalProduct.image || '/placeholder.jpeg'}
                     alt={modalProduct.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain p-2 bg-white"
                   />
 
                   <div className="absolute top-0 left-0 w-20 h-20 overflow-hidden pointer-events-none z-10">
@@ -433,7 +433,7 @@ function SpecialDealsPageInner() {
                       closeProductInUrl();
                     }}
                     disabled={!modalProduct.inStock}
-                    className="flex-1 bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 px-3 rounded text-[13px] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    className="flex-1 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[13px] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
                   >
                     <ShoppingCart className="w-3.5 h-3.5" />
                     <span>
@@ -443,7 +443,7 @@ function SpecialDealsPageInner() {
                   <button
                     type="button"
                     onClick={closeProductInUrl}
-                    className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded text-[13px] transition"
+                    className="px-4 min-h-[40px] bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-full text-[13px] transition"
                   >
                     Close
                   </button>

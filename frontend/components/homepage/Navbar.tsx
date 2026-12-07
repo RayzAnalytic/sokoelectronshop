@@ -324,7 +324,7 @@ export default function Navbar() {
                   value={searchQuery}
                   onFocus={() => setSearchFocused(true)}
                   onChange={(e) => handleSearchInputChange(e.target.value)}
-                  placeholder="Search phones, laptops, model #..."
+                  placeholder="Search phones, laptops..."
                   aria-label="Search products"
                   className="w-full pl-9 pr-9 py-2 text-[13px] bg-[#F4F6FA] border border-slate-200 rounded-full text-slate-900 placeholder-[#64748B] focus:outline-none focus:bg-white focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/20 transition-all"
                 />

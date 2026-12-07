@@ -174,17 +174,17 @@ function CategoryPageContent() {
       )}
 
       {loading && items.length === 0 && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="bg-white border border-slate-200 rounded overflow-hidden animate-pulse"
+              className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
             >
-              <div className="aspect-square bg-slate-100" />
-              <div className="p-2 space-y-2">
-                <div className="h-3 bg-slate-100 rounded w-1/3" />
+              <div className="aspect-[4/3] bg-slate-100" />
+              <div className="p-3 space-y-2.5">
+                <div className="h-3 bg-slate-100 rounded-full w-1/3" />
                 <div className="h-4 bg-slate-100 rounded w-3/4" />
-                <div className="h-3 bg-slate-100 rounded w-1/2" />
+                <div className="h-3 bg-slate-100 rounded-full w-1/2" />
               </div>
             </div>
           ))}
@@ -206,7 +206,7 @@ function CategoryPageContent() {
       )}
 
       {!loading && items.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {items.map((product) => {
             const isAdding = cartAddingId === product.id;
             const price = toNum(product.price);
@@ -215,19 +215,23 @@ function CategoryPageContent() {
                 ? toNum(product.compareAtPrice)
                 : null;
             const isOutOfStock = normalizeStock(product.stock) === 'out';
+            const ratingVal = toNum(product.rating);
+            const roundedStars = Math.round(ratingVal);
 
             return (
               <Link
                 key={product.id}
                 href={`/pages/products?open=${product.id}`}
-                className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow transition-all duration-150 flex flex-col justify-between"
+                className="group bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
-                  <div className="aspect-square w-full bg-slate-50 overflow-hidden relative">
+                  <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 overflow-hidden relative p-3">
                     <img
                       src={product.images[0] ?? '/placeholder.jpeg'}
                       alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                     />
 
                     <WishlistButton
@@ -246,40 +250,54 @@ function CategoryPageContent() {
                     />
 
                     <span
-                      className={`absolute bottom-2 left-2 z-10 text-[10px] font-semibold px-2 py-0.5 rounded ${stockBadgeClasses(product.stock)}`}
+                      className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${stockBadgeClasses(product.stock)}`}
                     >
                       {product.stock}
                     </span>
                   </div>
 
-                  <div className="p-2">
-                    <p className="text-[11px] font-medium text-slate-600 uppercase truncate">
+                  <div className="p-3 pb-1.5">
+                    <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                       {product.brand}
                     </p>
-                    <h3 className="text-sm font-semibold text-slate-900 group-hover:text-blue-950 transition-colors line-clamp-2 mt-0.5 mb-1">
+                    <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem] mt-1">
                       {product.name}
                     </h3>
 
-                    <div className="flex items-center gap-1 text-[11px] text-slate-500 mb-1">
-                      <Star className="w-3 h-3 fill-blue-950 text-blue-950" />
-                      <span className="font-medium text-slate-900">
-                        {toNum(product.rating).toFixed(1)}
+                    <div
+                      className="flex items-center gap-1 mt-1.5 min-h-[18px]"
+                      aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}
+                    >
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                              star <= roundedStars
+                                ? 'text-amber-400 fill-amber-400'
+                                : 'text-slate-300'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[11px] font-medium text-slate-700">
+                        {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
                       </span>
-                      <span className="text-slate-400">
-                        ({product.reviewCount})
+                      <span className="text-[11px] text-[#64748B]">
+                        ({product.reviewCount ?? 0})
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-2 pt-0">
-                  <div className="pt-1 border-t border-slate-100 flex items-center justify-between">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-sm font-bold text-blue-950">
+                <div className="p-3 pt-1 mt-auto">
+                  <div className="pt-2 border-t border-slate-100">
+                    <div className="flex items-baseline flex-wrap gap-x-2 mb-2.5">
+                      <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B]">
                         {formatKES(price)}
                       </span>
                       {comparePrice !== null && (
-                        <span className="text-[10px] text-slate-400 line-through">
+                        <span className="text-[11px] text-[#64748B] line-through">
                           {formatKES(comparePrice)}
                         </span>
                       )}
@@ -289,11 +307,11 @@ function CategoryPageContent() {
                       onClick={(e) => handleAddToCart(product, e)}
                       disabled={isAdding || isOutOfStock}
                       aria-label="Add to cart"
-                      className="bg-blue-950 text-white p-2 rounded hover:bg-blue-900 transition-colors disabled:opacity-50"
+                      className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-4 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                     >
                       {isAdding ? (
                         <svg
-                          className="animate-spin h-3.5 w-3.5 text-white"
+                          className="animate-spin h-4 w-4 text-white"
                           fill="none"
                           viewBox="0 0 24 24"
                         >
@@ -311,8 +329,13 @@ function CategoryPageContent() {
                             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                           />
                         </svg>
+                      ) : isOutOfStock ? (
+                        <span>Sold Out</span>
                       ) : (
-                        <ShoppingCart className="w-3.5 h-3.5" />
+                        <>
+                          <ShoppingCart className="w-3.5 h-3.5" />
+                          <span>Add to Cart</span>
+                        </>
                       )}
                     </button>
                   </div>
