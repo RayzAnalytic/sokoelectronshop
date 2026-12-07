@@ -16,3 +16,8 @@ backend/.env.bak
 backend/.env.save
 *.sql
 backend/media/
+inspect_*.txt
+audit_*.py
+cookies.txt
+*.tar.gz
+.venv/
