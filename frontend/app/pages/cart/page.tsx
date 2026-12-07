@@ -751,7 +751,7 @@ export default function CartPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       <Header />
 
-      <main className="max-w-7xl mx-auto px-3 py-3 space-y-2">
+      <main className="max-w-8xl mx-auto px-2 py-2 space-y-2">
         <nav className="flex items-center space-x-2 text-xs text-slate-500">
           <Link href="/" className="hover:text-slate-900 flex items-center space-x-1">
             <Home className="w-3.5 h-3.5" />
@@ -864,7 +864,7 @@ export default function CartPage() {
                 )}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-sm divide-y divide-slate-100">
+              <div className="bg-white border border-slate-200 rounded divide-y divide-slate-100">
                 {items.map((item) => {
                   const isLowStock = item.stockCount > 0 && item.stockCount <= 3;
                   const isBusy = busyItemId === item.id;
