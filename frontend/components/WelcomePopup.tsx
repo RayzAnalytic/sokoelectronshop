@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { X, Tag, ArrowRight, Check } from 'lucide-react'
+import { X, Tag, ArrowRight, Check, Copy } from 'lucide-react'
 import { newsletterApi } from '@/lib/api'
 
 const STORAGE_KEY = 'raze-welcome-popup'
@@ -15,6 +15,17 @@ export default function WelcomePopup() {
     const [claimed, setClaimed] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [copied, setCopied] = useState(false)
+
+    async function handleCopy() {
+        try {
+            await navigator.clipboard.writeText('RAZE10')
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        } catch {
+            // Clipboard unavailable
+        }
+    }
 
     const isExcluded =
         pathname === '/cart' ||
@@ -147,10 +158,20 @@ export default function WelcomePopup() {
                         <div className="mt-6 space-y-2">
                             <div className="flex items-center justify-center gap-1.5 text-green-600 text-[13px] font-medium">
                                 <Check className="w-3.5 h-3.5" />
-                                Your code is ready
+                                Your code is ready — apply at checkout
                             </div>
-                            <div className="rounded border border-dashed border-blue-950 bg-blue-50 px-4 py-3 text-[15px] font-mono font-semibold text-blue-950 tracking-widest">
-                                RAZE10
+                            <div className="flex items-center justify-between rounded border border-dashed border-blue-950 bg-blue-50 px-4 py-2.5">
+                                <span className="text-[15px] font-mono font-semibold text-blue-950 tracking-widest">
+                                    RAZE10
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={handleCopy}
+                                    className="inline-flex items-center gap-1 rounded bg-white border border-blue-200 px-2.5 py-1 text-[12px] font-medium text-blue-950 hover:bg-blue-100 transition-colors"
+                                >
+                                    {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
+                                    {copied ? 'Copied!' : 'Copy'}
+                                </button>
                             </div>
                         </div>
                     )}
@@ -169,7 +190,7 @@ export default function WelcomePopup() {
                         onClick={dismiss}
                         className="block mx-auto mt-4 text-[12px] text-slate-400 hover:text-slate-600 transition-colors"
                     >
-                        No thanks, I&apos;ll browse
+                        {claimed ? 'Continue shopping' : "No thanks, I'll browse"}
                     </button>
                 </div>
             </div>
