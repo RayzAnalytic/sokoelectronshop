@@ -9,8 +9,8 @@ export default function SplashScreen() {
 
     useEffect(() => {
         // Keep it brief — just long enough to avoid a white flash.
-        const fadeTimer = setTimeout(() => setFading(true), 400)
-        const hideTimer = setTimeout(() => setVisible(false), 700)
+        const fadeTimer = setTimeout(() => setFading(true), 300)
+        const hideTimer = setTimeout(() => setVisible(false), 500)
 
         return () => {
             clearTimeout(fadeTimer)
