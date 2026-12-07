@@ -22,21 +22,21 @@ export default function ErrorBoundary({
                     <AlertTriangle className="w-6 h-6" />
                 </div>
 
-                <h1 className="text-[20px] font-semibold text-slate-900 mt-1">
+                <h1 className="text-[20px] font-semibold text-slate-900 mt-4">
                     Something went wrong
                 </h1>
 
-                <p className="text-[14px] text-slate-500 mt-1 max-w-sm mx-auto">
+                <p className="text-[14px] text-slate-500 mt-1.5 max-w-sm mx-auto">
                     An unexpected error occurred. You can try again, or head back to the home page.
                 </p>
 
                 {error.digest && (
-                    <p className="text-[12px] text-slate-400 mt-1 font-mono">
+                    <p className="text-[12px] text-slate-400 mt-2 font-mono">
                         Error ID: {error.digest}
                     </p>
                 )}
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mt-4">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mt-6">
                     <button
                         type="button"
                         onClick={reset}

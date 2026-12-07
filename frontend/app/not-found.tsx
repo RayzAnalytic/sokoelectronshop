@@ -10,7 +10,7 @@ export default function NotFound() {
     return (
         <div className="min-h-screen bg-white text-slate-900 flex items-center justify-center px-4 py-12">
             <div className="w-full max-w-md text-center">
-                <p className="text-[88px] font-bold text-red-600 select-none">
+                <p className="text-[88px] font-bold text-red-600 select-none leading-none">
                     404
                 </p>
 
@@ -18,11 +18,11 @@ export default function NotFound() {
                     Page not found
                 </h1>
 
-                <p className="text-[14px] text-slate-500 mt-1 max-w-sm mx-auto">
+                <p className="text-[14px] text-slate-500 mt-1.5 max-w-sm mx-auto">
                     We couldn&rsquo;t find the page you were looking for. It may have been moved, deleted, or never existed.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mt-4">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mt-6">
                     <Link
                         href="/"
                         className="inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-5 py-2.5 rounded text-[13px] transition-colors w-full sm:w-auto"
