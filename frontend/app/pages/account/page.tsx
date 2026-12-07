@@ -166,7 +166,7 @@ export default function AccountOverview() {
     if (isLoading) {
         return (
             <div className="space-y-2">
-                <div className="bg-white border border-slate-200 rounded p-3 sm:p-2">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
                     <div className="h-3 w-24 bg-slate-200 rounded animate-pulse" />
                     <div className="h-6 w-48 bg-slate-200 rounded mt-1 animate-pulse" />
                 </div>
@@ -223,7 +223,7 @@ export default function AccountOverview() {
                 </Link>
             )}
 
-            <div className="bg-white border border-slate-200 rounded p-3 sm:p-2">
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
                 <p className="text-sm text-slate-500">Welcome back,</p>
                 <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 break-words">
                     Hi, {displayName}
@@ -240,7 +240,7 @@ export default function AccountOverview() {
                     <Link
                         key={label}
                         href={href}
-                        className="bg-white border border-slate-200 rounded p-3 sm:p-2 hover:border-blue-200 hover:shadow active:border-blue-300 transition-all"
+                        className="bg-white border border-slate-200 rounded-xl p-4 hover:border-[#202D5B]/40 hover:shadow-md transition-all"
                     >
                         <div className="flex items-center justify-between mb-1">
                             <span
@@ -259,7 +259,7 @@ export default function AccountOverview() {
                 ))}
             </div>
 
-            <div className="bg-white border border-slate-200 rounded">
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
                 <div className="flex items-center justify-between p-3 sm:p-2 border-b border-slate-100 gap-2">
                     <h2 className="text-sm font-semibold text-slate-900">
                         Recent Orders
@@ -280,7 +280,7 @@ export default function AccountOverview() {
                         </p>
                         <Link
                             href="/pages/products"
-                            className="mt-2 inline-block bg-blue-950 hover:bg-blue-900 text-white font-medium px-4 py-2 rounded-sm text-xs transition"
+                            className="mt-2 inline-block bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-5 py-2.5 rounded-full text-xs transition"
                         >
                             Browse Products
                         </Link>
@@ -298,7 +298,7 @@ export default function AccountOverview() {
                                             #{order.id}
                                         </span>
                                         <span
-                                            className={`text-[10px] font-medium px-2 py-0.5 rounded border ${statusColor(
+                                            className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${statusColor(
                                                 order.status,
                                             )}`}
                                         >
@@ -336,7 +336,7 @@ export default function AccountOverview() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                <div className="bg-white border border-slate-200 rounded p-3 sm:p-2">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
                     <div className="flex items-center justify-between mb-2 gap-2">
                         <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2 min-w-0">
                             <MapPin className="h-4 w-4 text-slate-500 shrink-0" />
@@ -385,7 +385,7 @@ export default function AccountOverview() {
                     )}
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded p-3 sm:p-2">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
                     <div className="flex items-center justify-between mb-2 gap-2">
                         <h2 className="text-sm font-semibold text-slate-900 truncate">
                             Account Details

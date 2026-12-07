@@ -688,7 +688,7 @@ function CheckoutInner() {
   if (checkoutItems.length === 0) {
     return (
       <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex items-center justify-center p-3">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded p-4 sm:p-6 text-center space-y-2">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl p-5 sm:p-6 text-center space-y-3">
           <div className="w-14 h-14 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
             <ShoppingCart className="w-6 h-6" />
           </div>
@@ -700,7 +700,7 @@ function CheckoutInner() {
           </p>
           <Link
             href="/pages/cart"
-            className="inline-block bg-blue-950 hover:bg-blue-900 text-white font-medium py-2.5 px-4 rounded text-[13px] transition"
+            className="inline-block bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold py-2.5 px-5 rounded-full text-[13px] transition"
           >
             Back to cart
           </Link>
@@ -1241,7 +1241,7 @@ function CheckoutInner() {
           <div className="lg:col-span-7 space-y-2 min-w-0">
             {step === 1 && (
               <>
-                <section className="bg-white border border-slate-200 rounded p-3 sm:p-2 space-y-2">
+                <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
                   <SectionHeader
                     icon={<User className="w-3.5 h-3.5" />}
                     title="Your details"
@@ -1287,7 +1287,7 @@ function CheckoutInner() {
                   </div>
                 </section>
 
-                <section className="bg-white border border-slate-200 rounded p-3 sm:p-2 space-y-2">
+                <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
                   <SectionHeader
                     icon={<MapPin className="w-3.5 h-3.5" />}
                     title="Delivery address"
@@ -1340,7 +1340,7 @@ function CheckoutInner() {
 
             {step === 2 && phase === "idle" && (
               <>
-                <section className="bg-white border border-slate-200 rounded p-3 sm:p-2 space-y-2">
+                <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
                   <SectionHeader
                     icon={<CreditCard className="w-3.5 h-3.5" />}
                     title="How would you like to pay?"
@@ -1356,7 +1356,7 @@ function CheckoutInner() {
                           paymentChoice: "pay-on-delivery",
                         }))
                       }
-                      className={`p-3 border rounded text-left transition flex items-start gap-2.5 ${formData.paymentChoice === "pay-on-delivery"
+                      className={`p-3.5 border rounded-xl text-left transition flex items-start gap-2.5 ${formData.paymentChoice === "pay-on-delivery"
                           ? "border-blue-950 bg-blue-50 ring-1 ring-blue-950"
                           : "border-slate-200 hover:bg-slate-50"
                         }`}
@@ -1389,7 +1389,7 @@ function CheckoutInner() {
                       onClick={() =>
                         setFormData((p) => ({ ...p, paymentChoice: "pay-now" }))
                       }
-                      className={`p-3 border rounded text-left transition flex items-start gap-2.5 ${formData.paymentChoice === "pay-now"
+                      className={`p-3.5 border rounded-xl text-left transition flex items-start gap-2.5 ${formData.paymentChoice === "pay-now"
                           ? "border-blue-950 bg-blue-50 ring-1 ring-blue-950"
                           : "border-slate-200 hover:bg-slate-50"
                         }`}
@@ -1457,7 +1457,7 @@ function CheckoutInner() {
                   )}
                 </section>
 
-                <section className="bg-white border border-slate-200 rounded-sm p-3 sm:p-2 space-y-2">
+                <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
                   <label className="flex items-start gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1532,7 +1532,7 @@ function CheckoutInner() {
                   <button
                     type="button"
                     onClick={goBack}
-                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2.5 rounded text-[13px] w-full sm:w-auto"
+                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-5 min-h-[42px] rounded-full text-[13px] w-full sm:w-auto transition"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back
@@ -1540,7 +1540,7 @@ function CheckoutInner() {
                 ) : (
                   <Link
                     href="/pages/cart"
-                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2.5 rounded text-[13px] w-full sm:w-auto"
+                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-5 min-h-[42px] rounded-full text-[13px] w-full sm:w-auto transition"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Return to cart
@@ -1551,7 +1551,7 @@ function CheckoutInner() {
                   <button
                     type="button"
                     onClick={goNext}
-                    className="inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-4 py-2.5 rounded text-[13px] transition w-full sm:w-auto"
+                    className="inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-6 min-h-[42px] rounded-full text-[13px] transition w-full sm:w-auto"
                   >
                     Continue
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1562,7 +1562,7 @@ function CheckoutInner() {
           </div>
 
           <aside className="lg:col-span-5 space-y-2 lg:sticky lg:top-16 min-w-0">
-            <div className="bg-white border border-slate-200 rounded-sm p-3 sm:p-2 space-y-2">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <h2 className="text-[15px] font-semibold text-slate-900">
                   Order summary
@@ -1586,7 +1586,7 @@ function CheckoutInner() {
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="w-11 h-11 rounded-sm object-cover border border-slate-200 shrink-0"
+                      className="w-11 h-11 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px] font-medium text-slate-900 truncate">
@@ -1645,7 +1645,7 @@ function CheckoutInner() {
                         type="button"
                         onClick={handleApplyCoupon}
                         disabled={couponChecking}
-                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2.5 rounded text-[13px] disabled:opacity-50 shrink-0 min-w-[72px] inline-flex items-center justify-center"
+                        className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-4 min-h-[40px] rounded-full text-[13px] disabled:opacity-50 shrink-0 min-w-[76px] inline-flex items-center justify-center transition"
                       >
                         {couponChecking ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1713,7 +1713,7 @@ function CheckoutInner() {
                 <button
                   type="submit"
                   disabled={!authResolved}
-                  className="w-full bg-blue-950 hover:bg-blue-900 text-white font-medium py-2.5 px-4 rounded text-[13px] transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[44px] px-5 rounded-full text-[13px] transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   {formData.paymentChoice === "pay-on-delivery"
@@ -1726,7 +1726,7 @@ function CheckoutInner() {
                 <button
                   type="button"
                   disabled
-                  className="w-full bg-blue-950 text-white font-medium py-2.5 px-4 rounded text-[13px] transition flex items-center justify-center gap-1.5 opacity-70 cursor-not-allowed"
+                  className="w-full bg-[#202D5B] text-white font-semibold min-h-[44px] px-5 rounded-full text-[13px] transition flex items-center justify-center gap-1.5 opacity-70 cursor-not-allowed"
                 >
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   {formData.paymentChoice === "pay-now"
@@ -1739,7 +1739,7 @@ function CheckoutInner() {
                 <button
                   type="button"
                   onClick={goNext}
-                  className="w-full bg-blue-950 hover:bg-blue-900 text-white font-medium py-2.5 px-4 rounded text-[13px] transition flex items-center justify-center gap-1.5"
+                  className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[44px] px-5 rounded-full text-[13px] transition flex items-center justify-center gap-1.5"
                 >
                   Continue to payment
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1768,7 +1768,7 @@ function PinWaitingScreen({
   onCancel: () => void;
 }) {
   return (
-    <section className="bg-white border border-slate-200 rounded p-4 sm:p-6 space-y-2 text-center">
+    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-3 text-center">
       <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center">
         <Smartphone className="w-6 h-6" />
       </div>
@@ -1828,7 +1828,7 @@ function PaymentFailedScreen({
   onChangeMethod: () => void;
 }) {
   return (
-    <section className="bg-white border border-slate-200 rounded p-4 sm:p-6 space-y-2 text-center">
+    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-3 text-center">
       <div className="w-14 h-14 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
         <AlertCircle className="w-6 h-6" />
       </div>
@@ -1846,7 +1846,7 @@ function PaymentFailedScreen({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-4 py-2.5 rounded text-[13px] transition w-full sm:w-auto"
+          className="inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-6 min-h-[42px] rounded-full text-[13px] transition w-full sm:w-auto"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Try again

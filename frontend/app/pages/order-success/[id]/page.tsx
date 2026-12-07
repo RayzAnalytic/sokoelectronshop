@@ -266,13 +266,13 @@ export default function OrderSuccessPage() {
           <div className="flex flex-col sm:flex-row gap-2 pt-1">
             <Link
               href="/pages/account/orders"
-              className="flex-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2 rounded text-[13px] text-center"
+              className="flex-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-4 rounded-full text-[13px] text-center transition"
             >
               My orders
             </Link>
             <Link
               href="/pages/products"
-              className="flex-1 bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 rounded text-[13px] text-center transition"
+              className="flex-1 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold py-2.5 px-4 rounded-full text-[13px] text-center transition"
             >
               Continue shopping
             </Link>
@@ -433,14 +433,14 @@ export default function OrderSuccessPage() {
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                   <Link
                     href="/pages/cart"
-                    className="inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-2 sm:py-1.5 rounded text-[13px] transition"
+                    className="inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-full text-[13px] transition"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Try again
                   </Link>
                   <Link
                     href="/pages/products"
-                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 sm:py-1.5 rounded text-[13px] transition"
+                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] transition"
                   >
                     Continue shopping
                   </Link>
@@ -466,7 +466,7 @@ export default function OrderSuccessPage() {
           )}
 
           {hasSession && (
-            <section className="bg-blue-50 border border-blue-100 rounded p-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <section className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div className="flex items-start gap-2 min-w-0">
                 <UserCircle2 className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
                 <p className="text-[13px] text-blue-950 min-w-0 break-words">
@@ -485,7 +485,7 @@ export default function OrderSuccessPage() {
           )}
 
           {!hasSession && accountExists && (
-            <section className="bg-blue-50 border border-blue-100 rounded p-2 space-y-2">
+            <section className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 space-y-2.5">
               <div className="flex items-start gap-2 min-w-0">
                 <UserCircle2 className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
                 <p className="text-[13px] text-blue-950 min-w-0 break-words">
@@ -499,14 +499,14 @@ export default function OrderSuccessPage() {
               <div className="flex flex-col sm:flex-row gap-2">
                 <Link
                   href={loginHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 px-3 rounded text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[13px] transition"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   Sign in
                 </Link>
                 <Link
                   href={registerHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2 px-3 rounded text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[40px] px-4 rounded-full text-[13px] transition"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Create a new account
@@ -521,7 +521,7 @@ export default function OrderSuccessPage() {
           )}
 
           {newCustomer && (
-            <section className="bg-blue-50 border border-blue-100 rounded p-2 space-y-2">
+            <section className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 space-y-2.5">
               <div className="flex items-start gap-2 min-w-0">
                 <UserCircle2 className="w-4 h-4 text-blue-950 shrink-0 mt-0.5" />
                 <p className="text-[13px] text-blue-950 min-w-0 break-words">
@@ -535,14 +535,14 @@ export default function OrderSuccessPage() {
               <div className="flex flex-col sm:flex-row gap-2">
                 <Link
                   href={registerHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 px-3 rounded text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[13px] transition"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Create an account
                 </Link>
                 <Link
                   href={loginHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2 px-3 rounded text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[40px] px-4 rounded-full text-[13px] transition"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   I already have an account
@@ -558,7 +558,7 @@ export default function OrderSuccessPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             <div className="md:col-span-2 space-y-2 min-w-0">
-              <section className="bg-white border border-slate-200 rounded p-2 space-y-2">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
                 <SectionHeader
                   icon={<User className="w-3.5 h-3.5" />}
                   title="Customer information"
@@ -575,7 +575,7 @@ export default function OrderSuccessPage() {
                 </div>
               </section>
 
-              <section className="bg-white border border-slate-200 rounded p-2 space-y-2">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
                 <SectionHeader
                   icon={<MapPin className="w-3.5 h-3.5" />}
                   title="Delivery information"
@@ -604,7 +604,7 @@ export default function OrderSuccessPage() {
                 </div>
               </section>
 
-              <section className="bg-white border border-slate-200 rounded p-2 space-y-2">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
                 <SectionHeader
                   icon={<Package className="w-3.5 h-3.5" />}
                   title={`Purchased products · ${order.items.length}`}
@@ -619,7 +619,7 @@ export default function OrderSuccessPage() {
                         <img
                           src={item.image}
                           alt={item.name}
-                          className="w-12 h-12 rounded object-cover border border-slate-200 shrink-0"
+                          className="w-12 h-12 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0"
                         />
                         <div className="min-w-0">
                           <p className="text-[13px] font-medium text-slate-900 truncate">
@@ -640,7 +640,7 @@ export default function OrderSuccessPage() {
             </div>
 
             <aside className="space-y-2 min-w-0">
-              <section className="bg-white border border-slate-200 rounded p-2 space-y-2">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
                 <p className="text-[15px] font-semibold text-slate-900 pb-2 border-b border-slate-100">
                   Order breakdown
                 </p>
@@ -683,7 +683,7 @@ export default function OrderSuccessPage() {
                 </div>
               </section>
 
-              <section className="bg-white border border-slate-200 rounded p-2 space-y-2">
+              <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
                 <p className="text-[15px] font-semibold text-slate-900 pb-2 border-b border-slate-100">
                   Payment
                 </p>
@@ -766,7 +766,7 @@ export default function OrderSuccessPage() {
                   {hasSession ? (
                     <Link
                       href="/pages/account"
-                      className="w-full inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 rounded text-[13px] transition"
+                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-full text-[13px] transition"
                     >
                       Go to my account
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -774,7 +774,7 @@ export default function OrderSuccessPage() {
                   ) : accountExists ? (
                     <Link
                       href={loginHref}
-                      className="w-full inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 rounded text-[13px] transition"
+                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-full text-[13px] transition"
                     >
                       <LogIn className="w-3.5 h-3.5" />
                       Sign in to my account
@@ -782,7 +782,7 @@ export default function OrderSuccessPage() {
                   ) : (
                     <Link
                       href={registerHref}
-                      className="w-full inline-flex items-center justify-center gap-1.5 bg-blue-950 hover:bg-blue-900 text-white font-medium py-2 rounded text-[13px] transition"
+                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-full text-[13px] transition"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       Create an account to track
@@ -791,7 +791,7 @@ export default function OrderSuccessPage() {
 
                   <Link
                     href="/pages/products"
-                    className="w-full inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2 rounded text-[13px]"
+                    className="w-full inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[42px] px-4 rounded-full text-[13px] transition"
                   >
                     Continue shopping
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -857,7 +857,7 @@ function StatusHeader({
   }[tone];
 
   return (
-    <section className="bg-white border border-slate-200 rounded p-4 sm:p-6 text-center space-y-2">
+    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 text-center space-y-3">
       <div
         className={`w-12 h-12 sm:w-14 sm:h-14 rounded flex items-center justify-center mx-auto border ${palette.wrap}`}
       >

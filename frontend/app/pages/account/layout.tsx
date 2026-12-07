@@ -305,7 +305,7 @@ export default function AccountLayout({
           <div className="ml-auto flex items-center gap-1.5 shrink-0">
             <Link
               href="/pages/products"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium text-blue-950 bg-blue-50 hover:bg-blue-100 border border-blue-100 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold text-[#202D5B] bg-[#202D5B]/10 hover:bg-[#202D5B]/15 transition-colors"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Shop</span>

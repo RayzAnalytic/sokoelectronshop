@@ -669,7 +669,7 @@ function OrdersInner() {
                 </div>
             )}
 
-            <div className="bg-white border border-slate-200 rounded p-3 sm:p-2 no-print">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 no-print">
                 <h1 className="text-[15px] font-semibold text-slate-900 break-words">
                     My Orders
                 </h1>
@@ -678,7 +678,7 @@ function OrdersInner() {
                 </p>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded p-3 sm:p-2 no-print">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 no-print">
                 <div className="md:hidden space-y-2">
                     <select
                         value={activeTab}
@@ -710,7 +710,7 @@ function OrdersInner() {
                                     key={tab}
                                     type="button"
                                     onClick={() => setActiveTab(tab)}
-                                    className={`px-2 py-2 rounded text-[13px] font-medium whitespace-nowrap transition-colors ${isActive
+                                    className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors ${isActive
                                         ? 'bg-blue-950 text-white'
                                         : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
                                         }`}
@@ -743,7 +743,7 @@ function OrdersInner() {
                     Loading orders…
                 </div>
             ) : filtered.length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded p-6 sm:p-8 text-center no-print">
+                <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-center no-print">
                     <ShoppingBag className="h-10 w-10 text-slate-300 mx-auto mb-1" />
                     <h2 className="text-[15px] font-semibold text-slate-900">
                         {orders.length === 0 ? 'No orders yet' : 'No orders found'}
@@ -756,7 +756,7 @@ function OrdersInner() {
                     {orders.length === 0 && (
                         <Link
                             href="/pages/products"
-                            className="mt-3 inline-block bg-blue-950 hover:bg-blue-900 active:bg-blue-950 text-white font-medium px-4 py-2.5 rounded-sm text-[13px]"
+                            className="mt-3 inline-block bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-5 py-2.5 rounded-full text-[13px] transition-colors"
                         >
                             Browse Products
                         </Link>
@@ -769,18 +769,18 @@ function OrdersInner() {
                         return (
                             <li
                                 key={order.reference}
-                                className="bg-white border border-slate-200 rounded overflow-hidden"
+                                className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-2 border-b border-slate-100 bg-slate-50">
                                     <div className="flex items-center gap-2 flex-wrap min-w-0">
                                         <span className="text-[13px] font-semibold text-slate-900 font-mono break-all">
                                             #{order.reference}
                                         </span>
-                                        <span className={`text-[13px] font-medium px-2 py-0.5 rounded border ${statusColor(order.status)}`}>
+                                        <span className={`text-[12px] font-medium px-2.5 py-0.5 rounded-full border ${statusColor(order.status)}`}>
                                             {order.status}
                                         </span>
                                         {payBadge && (
-                                            <span className={`text-[13px] font-medium px-2 py-0.5 rounded border ${payBadge}`}>
+                                            <span className={`text-[12px] font-medium px-2.5 py-0.5 rounded-full border ${payBadge}`}>
                                                 {paymentStatusLabel(order.paymentStatus)}
                                             </span>
                                         )}
@@ -798,7 +798,7 @@ function OrdersInner() {
                                                     <img
                                                         src={item.image || '/placeholder.png'}
                                                         alt={item.name}
-                                                        className="h-12 w-12 rounded object-cover border border-slate-200"
+                                                        className="h-12 w-12 rounded-lg object-contain bg-white p-0.5 border border-slate-200"
                                                     />
                                                     <div className="hidden sm:block min-w-0 max-w-[180px]">
                                                         <p className="text-[13px] font-medium text-slate-900 truncate">
@@ -833,7 +833,7 @@ function OrdersInner() {
                                     <button
                                         type="button"
                                         onClick={() => openDetail(order.reference)}
-                                        className="inline-flex items-center justify-center gap-2 bg-blue-950 hover:bg-blue-900 active:bg-blue-950 text-white font-medium px-3 py-2.5 sm:py-2 rounded-sm text-[13px] transition-colors shrink-0"
+                                        className="inline-flex items-center justify-center gap-2 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-full text-[13px] transition-colors shrink-0"
                                     >
                                         <Eye className="h-3.5 w-3.5" />
                                         Details
@@ -851,7 +851,7 @@ function OrdersInner() {
                     onClick={() => !reordering && !claiming && !rejectOpen && closeDetail()}
                 >
                     <div
-                        className="bg-white w-full max-w-3xl rounded border border-slate-200 max-h-[92vh] sm:max-h-[90vh] overflow-hidden flex flex-col shadow-xl"
+                        className="bg-white w-full max-w-3xl rounded-2xl border border-slate-200 max-h-[92vh] sm:max-h-[90vh] overflow-hidden flex flex-col shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-start sm:items-center justify-between gap-2 p-3 sm:p-2 border-b border-slate-200 bg-slate-50 shrink-0 no-print">
@@ -954,7 +954,7 @@ function OrdersInner() {
                                     )}
 
                                     {(detail.trackingNumber || detail.courier || detail.estimatedDelivery) && (
-                                        <section className="bg-slate-50 border border-slate-200 rounded p-3 sm:p-2 no-print">
+                                        <section className="bg-[#F4F6FA] border border-slate-200 rounded-xl p-3.5 sm:p-4 no-print">
                                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[13px]">
                                                 {detail.courier && (
                                                     <div className="min-w-0">
@@ -1000,7 +1000,7 @@ function OrdersInner() {
                                                     <img
                                                         src={item.image || '/placeholder.png'}
                                                         alt={item.name}
-                                                        className="h-14 w-14 rounded object-cover border border-slate-200 shrink-0"
+                                                        className="h-14 w-14 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0"
                                                     />
                                                     <div className="flex-1 min-w-0">
                                                         <p className="text-[13px] uppercase text-slate-500 font-medium truncate">
@@ -1027,7 +1027,7 @@ function OrdersInner() {
                                     </section>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 no-print">
-                                        <section className="border border-slate-200 rounded p-3 sm:p-2">
+                                        <section className="border border-slate-200 rounded-xl p-3.5 sm:p-4">
                                             <h3 className="text-[13px] font-semibold uppercase text-slate-500 mb-2 flex items-center gap-2">
                                                 <MapPin className="h-3.5 w-3.5" /> Shipping Address
                                             </h3>
@@ -1047,7 +1047,7 @@ function OrdersInner() {
                                             </p>
                                         </section>
 
-                                        <section className="border border-slate-200 rounded p-3 sm:p-2">
+                                        <section className="border border-slate-200 rounded-xl p-3.5 sm:p-4">
                                             <h3 className="text-[13px] font-semibold uppercase text-slate-500 mb-1 flex items-center gap-2">
                                                 <CreditCard className="h-3.5 w-3.5" /> Payment
                                             </h3>
@@ -1078,7 +1078,7 @@ function OrdersInner() {
                                         </section>
                                     </div>
 
-                                    <section className="border border-slate-200 rounded p-3 sm:p-2 space-y-2 text-[13px] no-print">
+                                    <section className="border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-2.5 text-[13px] no-print">
                                         <div className="flex justify-between text-slate-700 gap-2">
                                             <span>Subtotal</span>
                                             <span className="font-medium shrink-0">{formatKES(detail.subtotal)}</span>
@@ -1131,7 +1131,7 @@ function OrdersInner() {
                                                         type="button"
                                                         onClick={() => handleDownloadPdf(detail.reference)}
                                                         disabled={pdfBusy}
-                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-3 py-2.5 sm:py-2 rounded text-[13px] disabled:opacity-60 flex-1 sm:flex-initial"
+                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
                                                     >
                                                         {pdfBusy ? (
                                                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -1143,7 +1143,7 @@ function OrdersInner() {
                                                     <button
                                                         type="button"
                                                         onClick={handlePrintReceipt}
-                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-3 py-2.5 sm:py-2 rounded text-[13px] flex-1 sm:flex-initial"
+                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] flex-1 sm:flex-initial transition-colors"
                                                     >
                                                         <Printer className="h-3 w-3" />
                                                         Print
@@ -1151,7 +1151,7 @@ function OrdersInner() {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleShareReceipt(detail)}
-                                                        className="inline-flex items-center justify-center gap-2 bg-blue-950 hover:bg-blue-900 active:bg-blue-950 text-white font-medium px-3 py-2.5 sm:py-2 rounded text-[13px] flex-1 sm:flex-initial"
+                                                        className="inline-flex items-center justify-center gap-2 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-full text-[13px] flex-1 sm:flex-initial transition-colors"
                                                     >
                                                         <Share2 className="h-3 w-3" />
                                                         Share
@@ -1174,7 +1174,7 @@ function OrdersInner() {
                                 <button
                                     type="button"
                                     onClick={() => flash('Tracking link not available yet.')}
-                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-3 py-2.5 sm:py-2 rounded text-[13px] flex-1 sm:flex-initial"
+                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] flex-1 sm:flex-initial transition-colors"
                                 >
                                     <Truck className="h-3.5 w-3.5" /> Track
                                 </button>
@@ -1186,7 +1186,7 @@ function OrdersInner() {
                                     onClick={() => handleReorder(detail.reference)}
                                     disabled={reordering}
                                     aria-busy={reordering}
-                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-3 py-2.5 sm:py-2 rounded text-[13px] disabled:opacity-60 flex-1 sm:flex-initial"
+                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
                                 >
                                     {reordering ? (
                                         <>
@@ -1240,7 +1240,7 @@ function OrdersInner() {
                                 onClick={() => handleSupport(detail.reference)}
                                 disabled={supportLoading}
                                 aria-busy={supportLoading}
-                                className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-3 py-2.5 sm:py-2 rounded text-[13px] disabled:opacity-60 flex-1 sm:flex-initial"
+                                className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
                             >
                                 {supportLoading ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
