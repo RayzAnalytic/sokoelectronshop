@@ -71,6 +71,9 @@ class BannerAdminViewSet(ModelViewSet):
                 status=http.HTTP_400_BAD_REQUEST,
             )
 
+        from catalog.image_utils import optimize_image_file
+        dims = {'desktop': (1600, 900), 'tablet': (1024, 600), 'mobile': (768, 600)}.get(kind, (1600, 900))
+        f = optimize_image_file(f, max_width=dims[0], max_height=dims[1], quality=82)
         path = default_storage.save(f'banners/{kind}/{f.name}', f)
 
         try:

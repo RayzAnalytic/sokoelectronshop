@@ -739,6 +739,21 @@ if env.bool("USE_S3"):
     class B2Storage(_BaseS3Storage):
         """S3Storage subclass tuned for Backblaze B2."""
 
+        def url(self, name, parameters=None, expire=None, http_method=None):
+            if not self.querystring_auth or parameters is not None or http_method is not None:
+                return super().url(name, parameters=parameters, expire=expire, http_method=http_method)
+            import hashlib
+            from django.core.cache import cache
+            ttl = int(expire or getattr(self, "querystring_expire", 3600) or 3600)
+            digest = hashlib.md5(str(name).encode("utf-8")).hexdigest()
+            cache_key = f"b2_url:{ttl}:{digest}"
+            cached = cache.get(cache_key)
+            if cached:
+                return cached
+            signed = super().url(name, parameters=parameters, expire=expire, http_method=http_method)
+            cache.set(cache_key, signed, timeout=max(60, ttl - 300))
+            return signed
+
         def __init__(self, **settings):
             super().__init__(**settings)
 
@@ -790,6 +805,7 @@ if env.bool("USE_S3"):
         "file_overwrite": AWS_S3_FILE_OVERWRITE,
         "default_acl": AWS_DEFAULT_ACL,
         "querystring_auth": AWS_QUERYSTRING_AUTH,
+        "object_parameters": {"CacheControl": "public, max-age=31536000"},
         "client_config": Config(
             request_checksum_calculation="when_required",
             response_checksum_validation="when_required",

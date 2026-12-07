@@ -36,7 +36,13 @@ def _data_url_to_file(value, name_hint="product"):
     ext = mimetypes.guess_extension(match.group("mime")) or ".bin"
     if ext == ".jpe":
         ext = ".jpg"
-    return ContentFile(raw, name=f"{name_hint}{ext}")
+    from catalog.image_utils import optimize_image_file
+    return optimize_image_file(
+        ContentFile(raw, name=f"{name_hint}{ext}"),
+        max_width=1000,
+        max_height=1000,
+        quality=82,
+    )
 
 
 class AdminProductImageSerializer(serializers.ModelSerializer):

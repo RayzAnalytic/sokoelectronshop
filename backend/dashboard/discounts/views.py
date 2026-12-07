@@ -170,6 +170,9 @@ class DiscountAdminViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        if ctype.startswith("image/"):
+            from catalog.image_utils import optimize_image_file
+            file = optimize_image_file(file, max_width=1000, max_height=1000, quality=82)
         path = default_storage.save(f"discounts/{file.name}", file)
 
         url = default_storage.url(path)

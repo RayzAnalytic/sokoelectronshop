@@ -55,6 +55,18 @@ class PosterSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def validate_desktop_image(self, value):
+        if not value:
+            return value
+        from catalog.image_utils import optimize_image_file
+        return optimize_image_file(value, max_width=1600, max_height=900, quality=82)
+
+    def validate_mobile_image(self, value):
+        if not value:
+            return value
+        from catalog.image_utils import optimize_image_file
+        return optimize_image_file(value, max_width=768, max_height=900, quality=82)
+
     def validate(self, attrs):
         start = attrs.get("start_at", getattr(self.instance, "start_at", None))
         end = attrs.get("end_at", getattr(self.instance, "end_at", None))
