@@ -23,11 +23,12 @@ function formatRemaining(ms: number): string {
   const days = Math.floor(totalSec / 86400);
   const hours = Math.floor((totalSec % 86400) / 3600);
   const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
 
-  if (days >= 1) return days === 1 ? '1 day remaining' : `${days} days remaining`;
-  if (hours >= 1) return `${hours}hr${hours > 1 ? 's' : ''} remaining`;
-  if (minutes >= 1) return `${minutes} min${minutes > 1 ? 's' : ''} remaining`;
-  return 'Less than a minute';
+  if (days >= 1) return `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`;
+  if (hours >= 1) return `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`;
+  return `${pad(minutes)}m ${pad(seconds)}s`;
 }
 
 function urgencyClass(ms: number): string {

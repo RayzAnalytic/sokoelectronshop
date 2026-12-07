@@ -149,7 +149,7 @@ def apply_bulk_clearance(
         usage_limit=0,
         per_customer=0,
         start_date=timezone.now(),
-        end_date=None,
+        end_date=timezone.now() + timedelta(days=7),
         applies_to=AppliesTo.SPECIFIC_PRODUCTS,
         eligibility="All Customers",
         target_audience="All People & Customers",

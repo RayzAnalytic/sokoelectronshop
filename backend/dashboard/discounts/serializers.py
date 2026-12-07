@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
+from django.utils import timezone
 from rest_framework import serializers
 
 from catalog.models import (
@@ -274,6 +277,10 @@ class DiscountWriteSerializer(serializers.ModelSerializer):
 
         if validated_data.get("end_date") == "":
             validated_data["end_date"] = None
+
+        if validated_data.get("display_on_deals_page", True) and validated_data.get("end_date") is None:
+            base_start = validated_data.get("start_date") or timezone.now()
+            validated_data["end_date"] = max(base_start, timezone.now()) + timedelta(days=7)
 
         request = self.context.get("request")
         if request and request.user.is_authenticated:
