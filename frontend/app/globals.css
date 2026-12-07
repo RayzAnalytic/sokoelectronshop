@@ -2,7 +2,12 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f172a;
+  --raze-navy: #202D5B;
+  --raze-navy-deep: #17213F;
+  --raze-surface: #F4F6FA;
+  --raze-muted: #64748B;
+  --raze-success: #16A34A;
 }
 
 @theme inline {
@@ -12,13 +17,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 @theme {
   --breakpoint-xs: 375px;
 }
@@ -26,7 +24,9 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 html,
@@ -50,6 +50,7 @@ body::-webkit-scrollbar {
 .admin-no-scrollbar *::-webkit-scrollbar {
   display: none;
 }
+
 .category-carousel {
   overflow: hidden;
   transform: translate3d(0, 0, 0);
@@ -75,4 +76,15 @@ body::-webkit-scrollbar {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

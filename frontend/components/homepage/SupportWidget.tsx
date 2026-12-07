@@ -41,6 +41,40 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
     const [open, setOpen] = useState(false);
     const [tab, setTab] = useState<Tab>('ai');
     const [menuOpen, setMenuOpen] = useState(false);
+    const [launcherOpen, setLauncherOpen] = useState(false);
+    const [launcherPinned, setLauncherPinned] = useState(false);
+    const launcherRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const onOpenSupport = () => {
+            setLauncherOpen(true);
+            setLauncherPinned(true);
+        };
+        window.addEventListener('raze:open-support', onOpenSupport);
+        return () => window.removeEventListener('raze:open-support', onOpenSupport);
+    }, []);
+
+    useEffect(() => {
+        if (!launcherOpen) return;
+        const onClickOutside = (e: MouseEvent) => {
+            if (launcherRef.current && !launcherRef.current.contains(e.target as Node)) {
+                setLauncherOpen(false);
+                setLauncherPinned(false);
+            }
+        };
+        const onEsc = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setLauncherOpen(false);
+                setLauncherPinned(false);
+            }
+        };
+        document.addEventListener('mousedown', onClickOutside);
+        document.addEventListener('keydown', onEsc);
+        return () => {
+            document.removeEventListener('mousedown', onClickOutside);
+            document.removeEventListener('keydown', onEsc);
+        };
+    }, [launcherOpen]);
 
     const [waConfig, setWaConfig] = useState<WhatsapfloatConfig | null>(null);
 
@@ -200,15 +234,82 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
     return (
         <>
             {!open && (
-                <button
-                    type="button"
-                    onClick={() => setOpen(true)}
-                    className="group fixed bottom-4 right-4 z-[90] h-14 w-14 rounded-full bg-blue-950 hover:bg-blue-900 text-white shadow ring-1 ring-blue-200 flex items-center justify-center transition"
-                    aria-label="Open support"
+                <div
+                    ref={launcherRef}
+                    onMouseEnter={() => setLauncherOpen(true)}
+                    onMouseLeave={() => {
+                        if (!launcherPinned) setLauncherOpen(false);
+                    }}
+                    className="fixed bottom-4 right-4 z-[90] flex flex-col items-end gap-2.5"
                 >
-                    <MessageCircle className="w-6 h-6" />
-                    <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-white ring-1 ring-blue-950" />
-                </button>
+                    <div
+                        className={`flex flex-col items-end gap-2 transition-all duration-200 origin-bottom-right ${
+                            launcherOpen
+                                ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+                                : 'opacity-0 translate-y-2 scale-95 pointer-events-none'
+                        }`}
+                        aria-hidden={!launcherOpen}
+                    >
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setTab('whatsapp');
+                                setOpen(true);
+                                setLauncherOpen(false);
+                                setLauncherPinned(false);
+                            }}
+                            className="group flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full bg-white border border-slate-200 shadow-lg hover:border-[#16A34A] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A]"
+                            aria-label="Chat on WhatsApp"
+                        >
+                            <span className="text-[12.5px] font-semibold text-slate-800 group-hover:text-[#16A34A] whitespace-nowrap">
+                                WhatsApp
+                            </span>
+                            <span className="h-10 w-10 rounded-full bg-[#16A34A] text-white flex items-center justify-center shadow-sm">
+                                <WhatsAppIcon className="w-5 h-5" />
+                            </span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setTab('ai');
+                                setOpen(true);
+                                setLauncherOpen(false);
+                                setLauncherPinned(false);
+                            }}
+                            className="group flex items-center gap-2.5 pl-3.5 pr-2 py-1.5 rounded-full bg-white border border-slate-200 shadow-lg hover:border-[#202D5B] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202D5B]"
+                            aria-label="Open AI Assistant"
+                        >
+                            <span className="text-[12.5px] font-semibold text-slate-800 group-hover:text-[#202D5B] whitespace-nowrap">
+                                AI Assistant
+                            </span>
+                            <span className="h-10 w-10 rounded-full bg-[#202D5B] text-white flex items-center justify-center shadow-sm">
+                                <Bot className="w-5 h-5" />
+                            </span>
+                        </button>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const next = !launcherOpen;
+                            setLauncherOpen(next);
+                            setLauncherPinned(next);
+                        }}
+                        className="relative h-14 w-14 rounded-full bg-[#202D5B] hover:bg-[#17213F] text-white shadow-lg ring-2 ring-white flex items-center justify-center transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202D5B]"
+                        aria-label={launcherOpen ? 'Close support options' : 'Open support options'}
+                        aria-expanded={launcherOpen}
+                    >
+                        {launcherOpen ? (
+                            <X className="w-6 h-6" />
+                        ) : (
+                            <MessageCircle className="w-6 h-6" />
+                        )}
+                        {!launcherOpen && (
+                            <span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[#16A34A] ring-2 ring-white" />
+                        )}
+                    </button>
+                </div>
             )}
 
             {open && (
@@ -347,7 +448,7 @@ export default function SupportWidget({ shopName = 'RAZE STORE' }: Props) {
                                                                     <img
                                                                         src={p.images[0]}
                                                                         alt={p.name}
-                                                                        className="w-10 h-10 rounded object-cover border border-blue-200"
+                                                                        className="w-10 h-10 rounded object-contain bg-white p-0.5 border border-blue-200"
                                                                     />
                                                                 )}
                                                                 <div className="min-w-0 flex-1">

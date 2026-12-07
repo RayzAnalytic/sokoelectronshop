@@ -34,9 +34,9 @@ function formatRemaining(ms: number): string {
 function urgencyClass(ms: number): string {
   if (ms <= 0) return 'bg-slate-50 text-slate-500 border-slate-200';
   const hours = ms / 3_600_000;
-  if (hours < 6) return 'bg-blue-950/10 text-blue-950 border-blue-950/40';
-  if (hours < 24) return 'bg-slate-100 text-slate-700 border-slate-300';
-  return 'bg-slate-50 text-slate-500 border-slate-200';
+  if (hours < 6) return 'bg-[#202D5B]/10 text-[#202D5B] border-[#202D5B]/30';
+  if (hours < 24) return 'bg-amber-50 text-amber-800 border-amber-200';
+  return 'bg-[#F4F6FA] text-slate-700 border-slate-200';
 }
 
 type StockStatus = 'In Stock' | 'Low Stock' | 'Out of Stock';
@@ -48,9 +48,9 @@ const stockStatusFor = (deal: CatalogDealCard): StockStatus => {
 };
 
 const STOCK_BADGE_STYLES: Record<StockStatus, string> = {
-  'In Stock': 'bg-blue-950 text-white',
-  'Low Stock': 'bg-blue-900 text-white',
-  'Out of Stock': 'bg-slate-400 text-white',
+  'In Stock': 'bg-[#16A34A] text-white',
+  'Low Stock': 'bg-amber-500 text-white',
+  'Out of Stock': 'bg-slate-500 text-white',
 };
 
 const DEALS_LIMIT = 4;
@@ -137,38 +137,37 @@ export default function DealsSection() {
   );
 
   return (
-    <section className="bg-white py-3 xs:py-5 sm:py-6 lg:py-6 border-b border-slate-200">
-      <div className="max-w-8xl mx-auto px-2 xs:px-4 sm:px-5 lg:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-2 xs:mb-2 gap-1.5 sm:gap-0">
+    <section className="bg-white py-5 sm:py-8 border-b border-slate-200">
+      <div className="max-w-8xl mx-auto px-2.5 sm:px-5 lg:px-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 sm:mb-6 gap-2">
           <div className="min-w-0">
-            <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-slate-900">
-              Special <span className="text-blue-950">Deals</span> &amp; Discounts
+            <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900">
+              Special <span className="text-[#202D5B]">Deals</span> &amp; Discounts
             </h2>
-            <p className="text-[12px] xs:text-[12px] sm:text-[13px] text-slate-500 mt-1 ">
-              Save big on premium electronics with verified price drops and
-              special offers.
+            <p className="text-[12px] sm:text-[13px] md:text-[14px] text-[#64748B] mt-0.5">
+              Save big on premium electronics with verified price drops and special offers.
             </p>
           </div>
           <Link
             href="/pages/products/specialdeals"
-            className="text-[12px] xs:text-[12px] sm:text-[13px] font-medium text-slate-900 hover:text-blue-950 hover:underline mt-2 sm:mt-0 inline-flex items-center shrink-0 self-start sm:self-auto transition-colors"
+            className="text-[12px] sm:text-[13px] md:text-[14px] font-semibold text-[#202D5B] hover:underline inline-flex items-center shrink-0 self-start sm:self-auto"
           >
             View all deals →
           </Link>
         </div>
 
         {loading && activeDeals.length === 0 && (
-          <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {Array.from({ length: DEALS_LIMIT }).map((_, i) => (
               <div
                 key={i}
-                className="bg-white border border-slate-200 rounded overflow-hidden animate-pulse"
+                className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
               >
-                <div className="aspect-square bg-slate-100" />
-                <div className="p-2 space-y-2">
-                  <div className="h-3 bg-slate-100 rounded w-1/2" />
+                <div className="aspect-[4/3] bg-slate-100" />
+                <div className="p-3 space-y-2.5">
+                  <div className="h-3 bg-slate-100 rounded-full w-1/2" />
                   <div className="h-4 bg-slate-100 rounded w-3/4" />
-                  <div className="h-7 bg-slate-100 rounded mt-2" />
+                  <div className="h-10 bg-slate-100 rounded-lg mt-2" />
                 </div>
               </div>
             ))}
@@ -176,19 +175,19 @@ export default function DealsSection() {
         )}
 
         {!loading && hasLoadedOnce && (error || activeDeals.length === 0) && (
-          <div className="bg-slate-50 border border-dashed border-slate-300 rounded p-6 xs:p-8 text-center">
-            <Clock className="w-7 h-7 xs:w-8 xs:h-8 text-blue-950 mx-auto mb-1" />
-            <p className="text-[12px] xs:text-[13px] sm:text-sm font-medium text-slate-900">
+          <div className="bg-[#F4F6FA] border border-dashed border-slate-300 rounded-xl p-8 text-center">
+            <Clock className="w-8 h-8 text-[#202D5B] mx-auto mb-1.5" />
+            <p className="text-[13px] sm:text-sm font-medium text-slate-900">
               {error ?? 'No active deals right now'}
             </p>
-            <p className="text-[12px] xs:text-[12px] text-slate-500 mt-1">
+            <p className="text-[12px] text-[#64748B] mt-1">
               Check back soon for new promotions.
             </p>
           </div>
         )}
 
         {!loading && !error && activeDeals.length > 0 && (
-          <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {activeDeals.map((deal) => {
               const isAdding = cartAddingId === deal.id;
               const price = toNum(deal.price);
@@ -207,64 +206,64 @@ export default function DealsSection() {
                 <Link
                   key={deal.id}
                   href={`/pages/products/specialdeals?open=${deal.productId}`}
-                  className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow transition-all duration-150 flex flex-col justify-between"
+                  className="group bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="aspect-square w-full bg-slate-50 overflow-hidden relative">
+                    <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 overflow-hidden relative p-3">
                       {deal.image ? (
                         <img
                           src={deal.image}
                           alt={deal.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-200">
-                          <ShoppingCart className="w-7 h-7 xs:w-8 xs:h-8 text-slate-400" />
+                        <div className="w-full h-full flex items-center justify-center bg-[#F4F6FA] rounded-lg">
+                          <ShoppingCart className="w-8 h-8 text-slate-400" />
                         </div>
                       )}
 
-                      <div className="absolute top-0 left-0 w-20 h-20 xs:w-24 xs:h-24 overflow-hidden pointer-events-none z-10">
-                        <div className="absolute transform -rotate-45 bg-blue-950 text-white font-bold text-[11px] xs:text-[11px] sm:text-[12px] py-1 left-[-42px] top-[14px] xs:top-[20px] w-[150px] text-center shadow">
-                          {discountPct}% OFF
-                        </div>
-                      </div>
+                      <span className="absolute top-2.5 left-2.5 z-10 bg-[#202D5B] text-white font-bold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full shadow-xs">
+                        {discountPct}% OFF
+                      </span>
 
                       <span
-                        className={`absolute top-1 xs:top-2 right-1 xs:right-2 text-[11px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow ${STOCK_BADGE_STYLES[stockStatus]}`}
+                        className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${STOCK_BADGE_STYLES[stockStatus]}`}
                       >
                         {stockStatus}
                       </span>
                     </div>
 
-                    <div className="p-1.5 xs:p-2">
-                      <p className="text-[11px] xs:text-[11px] sm:text-[12px] font-medium text-slate-500 uppercase truncate">
+                    <div className="p-3 pb-1.5">
+                      <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                         {deal.brand}
                       </p>
 
-                      <h3 className="text-[11px] xs:text-[12px] font-semibold text-slate-900 group-hover:text-blue-950 transition-colors line-clamp-2 mt-0.5 mb-1.5 xs:mb-2">
+                      <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem] mt-1 mb-2">
                         {deal.name}
                       </h3>
 
                       {remainingLabel && remainingMs !== null && (
                         <div
-                          className={`flex items-center space-x-1 text-[10px] xs:text-[10px] sm:text-[11px] font-medium border rounded p-1 mb-1 ${urgencyClass(
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-lg px-2 py-1 ${urgencyClass(
                             remainingMs,
                           )}`}
                         >
-                          <Clock className="w-2.5 h-2.5 xs:w-3 xs:h-3 shrink-0" />
+                          <Clock className="w-3 h-3 shrink-0" />
                           <span className="truncate">{remainingLabel}</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="p-1.5 xs:p-2 pt-0">
-                    <div className="pt-1.5 xs:pt-2 border-t border-slate-200 mt-1">
-                      <div className="flex items-baseline flex-wrap gap-1 xs:gap-1.5 mb-1.5 xs:mb-2 min-w-0">
-                        <span className="text-[11px] xs:text-[12px] sm:text-sm font-bold text-slate-900 whitespace-nowrap">
+                  <div className="p-3 pt-1 mt-auto">
+                    <div className="pt-2 border-t border-slate-100 mt-1">
+                      <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 mb-2.5 min-w-0">
+                        <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B] whitespace-nowrap">
                           {formatKES(price)}
                         </span>
-                        <span className="text-[10px] xs:text-[11px] sm:text-[12px] text-slate-500 line-through whitespace-nowrap">
+                        <span className="text-[11px] text-[#64748B] line-through whitespace-nowrap">
                           {formatKES(previousPrice)}
                         </span>
                       </div>
@@ -273,12 +272,12 @@ export default function DealsSection() {
                         type="button"
                         onClick={(e) => handleAddToCart(deal, e)}
                         disabled={isAdding || stockStatus === 'Out of Stock'}
-                        className="w-full bg-blue-950 hover:bg-blue-900 text-white font-bold py-3 px-1.5 xs:px-2 rounded text-[12px] xs:text-[13px] sm:text-[13px] transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1"
+                        className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                       >
                         {isAdding ? (
                           <>
                             <svg
-                              className="animate-spin h-3 w-3 xs:h-3.5 xs:w-3.5 text-white shrink-0"
+                              className="animate-spin h-4 w-4 text-white shrink-0"
                               fill="none"
                               viewBox="0 0 24 24"
                             >
@@ -302,7 +301,7 @@ export default function DealsSection() {
                           <span className="truncate">Sold Out</span>
                         ) : (
                           <>
-                            <ShoppingCart className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0" />
+                            <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">Add to Cart</span>
                           </>
                         )}

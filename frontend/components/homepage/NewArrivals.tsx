@@ -36,10 +36,10 @@ function normalizeStock(raw: string | undefined): StockKind {
 }
 
 const STOCK_STYLES: Record<StockKind, { bg: string; label: string }> = {
-    in: { bg: 'bg-blue-950 text-white', label: 'In Stock' },
-    low: { bg: 'bg-blue-900 text-white', label: 'Low Stock' },
-    out: { bg: 'bg-slate-400 text-white', label: 'Out of Stock' },
-    unknown: { bg: 'bg-slate-300 text-slate-700', label: 'Unknown' },
+    in: { bg: 'bg-[#16A34A] text-white', label: 'In Stock' },
+    low: { bg: 'bg-amber-500 text-white', label: 'Low Stock' },
+    out: { bg: 'bg-slate-500 text-white', label: 'Out of Stock' },
+    unknown: { bg: 'bg-slate-400 text-white', label: 'Unknown' },
 };
 
 export default function NewArrivals() {
@@ -118,29 +118,29 @@ export default function NewArrivals() {
 
     if (loading && products.length === 0) {
         return (
-            <section className="bg-blue-950 py-3 xs:py-5 sm:py-6 lg:py-6 border-b border-blue-900">
-                <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-2 gap-1.5 sm:gap-2">
+            <section className="bg-[#17213F] py-6 sm:py-8 border-b border-[#202D5B]">
+                <div className="max-w-8xl mx-auto px-2.5 sm:px-5 lg:px-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 gap-2">
                         <div className="min-w-0">
-                            <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-white">
+                            <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-white">
                                 New Arrivals
                             </h2>
-                            <p className="text-[11px] xs:text-[12px] sm:text-sm text-slate-300">
+                            <p className="text-[12px] sm:text-sm text-slate-300 mt-0.5">
                                 Explore the latest electronics added to our store.
                             </p>
                         </div>
                     </div>
-                    <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 xs:gap-2.5 sm:gap-3">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                         {Array.from({ length: NEW_ARRIVALS_LIMIT }).map((_, i) => (
                             <div
                                 key={i}
-                                className="bg-white border border-slate-200 rounded overflow-hidden animate-pulse"
+                                className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
                             >
-                                <div className="aspect-[20/16] bg-slate-100" />
-                                <div className="p-2 xs:p-3 space-y-1.5 xs:space-y-2">
-                                    <div className="h-2.5 xs:h-3 bg-slate-100 rounded w-1/2" />
-                                    <div className="h-3 xs:h-4 bg-slate-100 rounded w-3/4" />
-                                    <div className="h-2.5 xs:h-3 bg-slate-100 rounded w-1/3" />
+                                <div className="aspect-[4/3] bg-slate-100" />
+                                <div className="p-3 space-y-2.5">
+                                    <div className="h-3 bg-slate-100 rounded-full w-1/2" />
+                                    <div className="h-4 bg-slate-100 rounded w-3/4" />
+                                    <div className="h-9 bg-slate-100 rounded-lg mt-2" />
                                 </div>
                             </div>
                         ))}
@@ -152,20 +152,20 @@ export default function NewArrivals() {
 
     if (hasLoadedOnce && error && products.length === 0) {
         return (
-            <section className="bg-blue-950 py-10 xs:py-12 border-b border-blue-900">
-                <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 text-center">
-                    <h2 className="text-base xs:text-lg sm:text-xl font-bold text-white mb-1">
+            <section className="bg-[#17213F] py-10 sm:py-12 border-b border-[#202D5B]">
+                <div className="max-w-8xl mx-auto px-3 sm:px-6 lg:px-8 text-center">
+                    <h2 className="text-lg sm:text-xl font-bold text-white mb-1">
                         New Arrivals
                     </h2>
-                    <p className="text-[11px] xs:text-[12px] sm:text-xs text-slate-300 mb-3">
+                    <p className="text-[12px] sm:text-sm text-slate-300 mb-3">
                         {error}
                     </p>
                     <Link
-                        href="/pages/new-arrivals"
-                        className="inline-flex items-center space-x-1 text-[12px] xs:text-[13px] sm:text-sm font-medium text-white hover:text-slate-300 hover:underline transition-colors"
+                        href="/pages/products/newarrivals"
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-white hover:text-slate-200 hover:underline transition-colors"
                     >
                         <span>Browse All Products</span>
-                        <ArrowRight className="w-3 h-3 xs:w-3.5 xs:h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                 </div>
             </section>
@@ -174,20 +174,20 @@ export default function NewArrivals() {
 
     if (hasLoadedOnce && products.length === 0) {
         return (
-            <section className="bg-blue-950 py-10 xs:py-12 border-b border-blue-900">
-                <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-6 lg:px-8 text-center">
-                    <h2 className="text-base xs:text-lg sm:text-xl font-bold text-white mb-1">
+            <section className="bg-[#17213F] py-10 sm:py-12 border-b border-[#202D5B]">
+                <div className="max-w-8xl mx-auto px-3 sm:px-6 lg:px-8 text-center">
+                    <h2 className="text-lg sm:text-xl font-bold text-white mb-1">
                         New Arrivals
                     </h2>
-                    <p className="text-[12px] xs:text-[13px] sm:text-sm text-slate-300 mb-2">
+                    <p className="text-[13px] text-slate-300 mb-2">
                         No new products are available right now.
                     </p>
                     <Link
-                        href="/pages/new-arrivals"
-                        className="inline-flex items-center space-x-1 text-[12px] xs:text-[13px] sm:text-sm font-medium text-white hover:text-slate-300 hover:underline transition-colors"
+                        href="/pages/products/newarrivals"
+                        className="inline-flex items-center gap-1 text-[13px] font-medium text-white hover:text-slate-200 hover:underline transition-colors"
                     >
                         <span>Browse All Products</span>
-                        <ArrowRight className="w-3 h-3 xs:w-3.5 xs:h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                 </div>
             </section>
@@ -195,27 +195,27 @@ export default function NewArrivals() {
     }
 
     return (
-        <section className="bg-blue-950 py-4 xs:py-5 sm:py-6 lg:py-6 border-b border-blue-900">
-            <div className="max-w-8xl mx-auto px-3 xs:px-4 sm:px-5 lg:px-6">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-3 xs:mb-4 sm:mb-5 gap-1.5 sm:gap-2">
+        <section className="bg-[#17213F] py-6 sm:py-8 border-b border-[#202D5B]">
+            <div className="max-w-8xl mx-auto px-2.5 sm:px-5 lg:px-6">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 sm:mb-6 gap-2">
                     <div className="min-w-0">
-                        <h2 className="text-base xs:text-lg sm:text-xl md:text-2xl font-bold text-white">
+                        <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-white">
                             New <span className="text-slate-300">Arrivals</span>
                         </h2>
-                        <p className="text-[11px] xs:text-[12px] sm:text-xs md:text-sm text-slate-300">
+                        <p className="text-[12px] sm:text-sm text-slate-300 mt-0.5">
                             Explore the latest electronics added to our store.
                         </p>
                     </div>
                     <Link
                         href="/pages/products/newarrivals"
-                        className="text-[11px] xs:text-[12px] sm:text-sm font-semibold text-white hover:text-slate-300 hover:underline inline-flex items-center space-x-1 shrink-0 self-start sm:self-auto transition-colors"
+                        className="text-[12px] sm:text-[13px] md:text-[14px] font-semibold text-white hover:text-slate-200 hover:underline inline-flex items-center gap-1 shrink-0 self-start sm:self-auto transition-colors"
                     >
                         <span>View All</span>
-                        <ArrowRight className="w-3 h-3 xs:w-3.5 xs:h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                 </div>
 
-                <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 xs:gap-2.5 sm:gap-3">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                     {products.map((product) => {
                         const isAdding = cartAddingId === product.id;
                         const price = toNum(product.price);
@@ -227,26 +227,28 @@ export default function NewArrivals() {
                         const stockKind = normalizeStock(product.stockStatus);
                         const stock = STOCK_STYLES[stockKind];
                         const isOutOfStock = stockKind === 'out';
+                        const ratingVal = toNum(product.rating);
+                        const roundedStars = Math.round(ratingVal);
 
                         return (
                             <Link
                                 key={product.id}
-                                href={`/pages/new-arrivals?open=${product.id}`}
-                                className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow transition-all duration-150 flex flex-col justify-between"
+                                href={`/pages/products/newarrivals?open=${product.id}`}
+                                className="group bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-white hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
                             >
                                 <div>
-                                    <div className="aspect-[20/16] w-full bg-slate-50 overflow-hidden relative">
+                                    <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 overflow-hidden relative p-3">
                                         <img
                                             src={product.images[0] ?? '/placeholder.jpeg'}
                                             alt={product.name}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                                         />
 
-                                        <div className="absolute top-0 left-0 w-20 h-20 xs:w-24 xs:h-24 overflow-hidden pointer-events-none z-10">
-                                            <div className="absolute transform -rotate-45 bg-gradient-to-br from-blue-950 via-blue-950 to-blue-900 text-white font-extrabold text-[10px] xs:text-[11px] sm:text-[13px] py-1 left-[-42px] top-[14px] xs:top-[18px] w-[150px] text-center shadow">
-                                                NEW
-                                            </div>
-                                        </div>
+                                        <span className="absolute top-2.5 left-2.5 z-10 bg-[#202D5B] text-white font-bold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full shadow-xs">
+                                            NEW
+                                        </span>
 
                                         <WishlistButton
                                             variantId={product.id}
@@ -260,46 +262,58 @@ export default function NewArrivals() {
                                             stockCount={product.stockQuantity}
                                             stock={product.stockStatus}
                                             size="sm"
-                                            className="absolute top-1 xs:top-1.5 sm:top-2 right-1 xs:right-1.5 sm:right-2 z-10"
+                                            className="absolute top-2 right-2 z-10"
                                         />
 
                                         <span
-                                            className={`absolute bottom-1 xs:bottom-1.5 sm:bottom-2 left-1 xs:left-1.5 sm:left-2 z-10 text-[10px] xs:text-[10px] sm:text-[12px] font-semibold px-1 xs:px-1.5 sm:px-2 py-0.5 rounded shadow ${stock.bg}`}
+                                            className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${stock.bg}`}
                                         >
                                             {stock.label}
                                         </span>
                                     </div>
 
-                                    <div className="p-1.5 xs:p-2 pb-1.5 xs:pb-2">
-                                        <p className="text-[10px] xs:text-[11px] sm:text-[12px] font-semibold text-slate-500 uppercase mb-0.5 xs:mb-1 truncate">
+                                    <div className="p-3 pb-1.5">
+                                        <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                                             {product.brand}
                                         </p>
 
-                                        <h3 className="text-[11px] xs:text-[12px] sm:text-sm font-semibold text-slate-900 group-hover:text-blue-950 transition-colors line-clamp-2 mb-0.5 xs:mb-1">
+                                        <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem] mt-1">
                                             {product.name}
                                         </h3>
 
-                                        {toNum(product.rating) > 0 && (
-                                            <div className="flex items-center space-x-1 mb-0.5 xs:mb-1">
-                                                <Star className="w-2.5 h-2.5 xs:w-3 xs:h-3 sm:w-3.5 sm:h-3.5 fill-blue-950 text-blue-950 shrink-0" />
-                                                <span className="text-[10px] xs:text-[11px] sm:text-xs font-medium text-slate-900">
-                                                    {toNum(product.rating).toFixed(1)}
-                                                </span>
-                                                <span className="text-[10px] xs:text-[11px] sm:text-[12px] text-slate-500 truncate">
-                                                    ({product.reviewCount})
-                                                </span>
+                                        <div
+                                            className="flex items-center gap-1 mt-1.5 min-h-[18px]"
+                                            aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}
+                                        >
+                                            <div className="flex items-center gap-0.5">
+                                                {[1, 2, 3, 4, 5].map((star) => (
+                                                    <Star
+                                                        key={star}
+                                                        className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                                                            star <= roundedStars
+                                                                ? 'text-amber-400 fill-amber-400'
+                                                                : 'text-slate-300'
+                                                        }`}
+                                                    />
+                                                ))}
                                             </div>
-                                        )}
+                                            <span className="text-[11px] font-medium text-slate-700">
+                                                {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
+                                            </span>
+                                            <span className="text-[11px] text-[#64748B]">
+                                                ({product.reviewCount ?? 0})
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div className="p-1.5 xs:p-2 sm:p-3 pt-0 mt-auto">
-                                    <div className="flex items-baseline flex-wrap gap-x-1 xs:gap-x-1.5 sm:gap-x-2 gap-y-0.5 mb-1.5 xs:mb-2 sm:mb-3 min-w-0">
-                                        <span className="text-[11px] xs:text-[12px] sm:text-sm font-bold text-slate-900 whitespace-nowrap">
+                                <div className="p-3 pt-1 mt-auto">
+                                    <div className="flex items-baseline flex-wrap gap-x-2 gap-y-0.5 mb-2.5 min-w-0">
+                                        <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B] whitespace-nowrap">
                                             {formatKES(price)}
                                         </span>
                                         {comparePrice !== null && (
-                                            <span className="text-[10px] xs:text-[11px] sm:text-[12px] text-slate-500 line-through whitespace-nowrap">
+                                            <span className="text-[11px] text-[#64748B] line-through whitespace-nowrap">
                                                 {formatKES(comparePrice)}
                                             </span>
                                         )}
@@ -309,7 +323,7 @@ export default function NewArrivals() {
                                         type="button"
                                         onClick={(e) => handleAddToCart(product, e)}
                                         disabled={isAdding || isOutOfStock}
-                                        className="w-full bg-blue-950 hover:bg-blue-900 text-white font-bold py-1.5 xs:py-2 px-1.5 xs:px-2 sm:px-3 rounded text-[10px] xs:text-[11px] sm:text-sm transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1 xs:space-x-1.5"
+                                        className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                                     >
                                         {isAdding ? (
                                             <span className="truncate">Adding...</span>
@@ -317,7 +331,7 @@ export default function NewArrivals() {
                                             <span className="truncate">Sold Out</span>
                                         ) : (
                                             <>
-                                                <ShoppingCart className="w-3 h-3 xs:w-3.5 xs:h-3.5 shrink-0" />
+                                                <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
                                                 <span className="truncate">Add to Cart</span>
                                             </>
                                         )}

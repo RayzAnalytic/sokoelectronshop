@@ -66,10 +66,10 @@ function normalizeStock(raw: string | undefined): StockKind {
 }
 
 const STOCK_STYLES: Record<StockKind, { bg: string; label: string }> = {
-    in: { bg: 'bg-green-600 text-white', label: 'In Stock' },
-    low: { bg: 'bg-orange-500 text-white', label: 'Low Stock' },
-    out: { bg: 'bg-red-600 text-white', label: 'Out of Stock' },
-    unknown: { bg: 'bg-slate-600 text-white', label: 'Unknown' },
+    in: { bg: 'bg-[#16A34A] text-white', label: 'In Stock' },
+    low: { bg: 'bg-amber-500 text-white', label: 'Low Stock' },
+    out: { bg: 'bg-slate-500 text-white', label: 'Out of Stock' },
+    unknown: { bg: 'bg-slate-500 text-white', label: 'Unknown' },
 };
 
 const SCROLLBAR_HIDE =
@@ -462,7 +462,7 @@ function ProductsPageInner() {
                         </p>
                     </div>
 
-                    <div className="bg-slate-50 border border-slate-200 rounded p-2 mb-2 space-y-2">
+                    <div className="bg-[#F4F6FA] border border-slate-200 rounded-xl p-3 sm:p-4 mb-4 space-y-3">
                         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 md:gap-3">
                             <div className="relative flex-1">
                                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -662,17 +662,18 @@ function ProductsPageInner() {
                     )}
 
                     {loading && products.length === 0 && (
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-4">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
                             {Array.from({ length: ITEMS_PER_PAGE }).map((_, i) => (
                                 <div
                                     key={i}
-                                    className="bg-white border border-slate-200 rounded overflow-hidden animate-pulse"
+                                    className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
                                 >
-                                    <div className="aspect-[20/16] bg-slate-200" />
-                                    <div className="p-2 sm:p-3 space-y-2">
-                                        <div className="h-3 bg-slate-200 rounded w-1/3" />
-                                        <div className="h-4 bg-slate-200 rounded w-3/4" />
-                                        <div className="h-3 bg-slate-200 rounded w-1/2" />
+                                    <div className="aspect-[4/3] bg-slate-100" />
+                                    <div className="p-3 sm:p-4 space-y-2.5">
+                                        <div className="h-3 bg-slate-200 rounded-full w-1/3" />
+                                        <div className="h-4 bg-slate-200 rounded w-4/5" />
+                                        <div className="h-3 bg-slate-200 rounded-full w-1/2" />
+                                        <div className="h-9 bg-slate-200 rounded-lg mt-2" />
                                     </div>
                                 </div>
                             ))}
@@ -680,7 +681,7 @@ function ProductsPageInner() {
                     )}
 
                     {!loading && products.length > 0 && (
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-4">
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
                             {products.map((product) => {
                                 const isAdding = cartAddingId === product.id;
                                 const price = toNum(product.price);
@@ -689,26 +690,33 @@ function ProductsPageInner() {
                                         ? toNum(product.compareAtPrice)
                                         : null;
                                 const discountPercentage =
-                                    product.discountPercentage ?? null;
+                                    product.discountPercentage ??
+                                    (comparePrice && comparePrice > price
+                                        ? Math.round(((comparePrice - price) / comparePrice) * 100)
+                                        : null);
 
                                 const stockKind = normalizeStock(product.stock);
                                 const stock = STOCK_STYLES[stockKind];
                                 const isOutOfStock = stockKind === 'out';
+                                const ratingVal = toNum(product.rating);
+                                const roundedStars = Math.round(ratingVal);
 
                                 return (
                                     <div
                                         key={product.id}
-                                        className="group bg-white border border-slate-200 rounded overflow-hidden hover:border-blue-950 hover:shadow-lg transition-all duration-150 flex flex-col justify-between"
+                                        className="group bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
                                     >
                                         <div>
-                                            <div className="aspect-[20/16] w-full bg-slate-50 overflow-hidden relative">
+                                            <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 overflow-hidden relative p-3">
                                                 <img
                                                     src={product.images[0] ?? '/placeholder.jpeg'}
                                                     alt={product.name}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                                                 />
                                                 {discountPercentage && (
-                                                    <span className="absolute top-1.5 sm:top-2 left-1.5 sm:left-2 z-10 bg-blue-950 text-white font-bold text-[11px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded">
+                                                    <span className="absolute top-2.5 left-2.5 z-10 bg-[#202D5B] text-white font-bold text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full shadow-xs">
                                                         -{discountPercentage}%
                                                     </span>
                                                 )}
@@ -724,60 +732,67 @@ function ProductsPageInner() {
                                                     stockCount={product.stockQuantity}
                                                     stock={product.stock}
                                                     size="sm"
-                                                    className="absolute top-1.5 sm:top-2 right-1.5 sm:right-2 z-10"
+                                                    className="absolute top-2 right-2 z-10"
                                                 />
                                                 <span
-                                                    className={`absolute bottom-1.5 sm:bottom-2 left-1.5 sm:left-2 z-10 text-[11px] sm:text-[12px] font-semibold px-1.5 sm:px-2 py-0.5 rounded ${stock.bg}`}
+                                                    className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${stock.bg}`}
                                                 >
                                                     {stock.label}
                                                 </span>
                                             </div>
 
-                                            <div className="p-2 sm:p-2 pb-1 sm:pb-2">
-                                                <div className="flex items-center justify-between gap-1">
-                                                    <p className="text-[12px] sm:text-[11px] font-medium text-slate-600 uppercase truncate">
+                                            <div className="p-3 pb-1.5">
+                                                <div className="flex items-center justify-between gap-1.5">
+                                                    <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                                                         {product.brand}
                                                     </p>
-                                                    <p className="text-[12px] sm:text-[11px] text-slate-500 truncate">
+                                                    <p className="text-[11px] text-[#64748B] truncate shrink-0">
                                                         {product.category}
                                                     </p>
                                                 </div>
-                                                <h3 className="text-[12px] sm:text-[13px] font-semibold text-slate-900 group-hover:text-blue-950 transition-colors line-clamp-2 mt-0.5 mb-1">
+                                                <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem] mt-1">
                                                     {product.name}
                                                 </h3>
-                                                {Number(product.rating) > 0 && (
-                                                    <div className="flex items-center space-x-1 mb-1">
-                                                        <div className="flex items-center text-blue-950">
-                                                            <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" />
-                                                        </div>
-                                                        <span className="text-[11px] sm:text-[12px] font-medium text-slate-900">
-                                                            {toNum(product.rating).toFixed(1)}
-                                                        </span>
-                                                        <span className="text-[12px] sm:text-[11px] text-slate-500">
-                                                            ({product.reviewCount})
-                                                        </span>
+                                                <div className="flex items-center gap-1 mt-1.5 min-h-[18px]" aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}>
+                                                    <div className="flex items-center gap-0.5">
+                                                        {[1, 2, 3, 4, 5].map((star) => (
+                                                            <Star
+                                                                key={star}
+                                                                className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                                                                    star <= roundedStars
+                                                                        ? 'text-amber-400 fill-amber-400'
+                                                                        : 'text-slate-300'
+                                                                }`}
+                                                            />
+                                                        ))}
                                                     </div>
-                                                )}
+                                                    <span className="text-[11px] font-medium text-slate-700">
+                                                        {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
+                                                    </span>
+                                                    <span className="text-[11px] text-[#64748B]">
+                                                        ({product.reviewCount ?? 0})
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
 
-                                        <div className="p-2 sm:p-2 pt-0 mt-auto">
-                                            <div className="flex items-baseline flex-wrap gap-x-1.5 mb-1">
-                                                <span className="text-[13px] sm:text-sm font-bold text-blue-950">
+                                        <div className="p-3 pt-1 mt-auto">
+                                            <div className="flex items-baseline flex-wrap gap-x-2 mb-2.5">
+                                                <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B]">
                                                     {formatKES(price)}
                                                 </span>
                                                 {comparePrice !== null && (
-                                                    <span className="text-[10px] sm:text-[11px] text-slate-400 line-through">
+                                                    <span className="text-[11px] text-[#64748B] line-through">
                                                         {formatKES(comparePrice)}
                                                     </span>
                                                 )}
                                             </div>
 
-                                            <div className="grid grid-cols-2 gap-1 sm:gap-1.5">
+                                            <div className="grid grid-cols-2 gap-1.5">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenDetails(product)}
-                                                    className="bg-slate-100 hover:bg-slate-200 text-slate-900 font-medium py-1.5 sm:py-2 px-1 rounded text-[11px] sm:text-[13px] transition duration-150 flex items-center justify-center space-x-1"
+                                                    className="bg-[#F4F6FA] hover:bg-slate-200 text-slate-900 font-medium min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1"
                                                     aria-label="View details"
                                                 >
                                                     <Eye className="w-3.5 h-3.5" />
@@ -788,31 +803,29 @@ function ProductsPageInner() {
                                                     type="button"
                                                     onClick={(e) => handleAddToCart(product, e)}
                                                     disabled={isAdding || isOutOfStock}
-                                                    className="bg-blue-950 hover:bg-blue-900 text-white font-semibold py-1.5 sm:py-2 px-1 rounded text-[11px] sm:text-[13px] transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-1"
+                                                    className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1"
                                                     aria-label="Add to cart"
                                                 >
                                                     {isAdding ? (
-                                                        <>
-                                                            <svg
-                                                                className="animate-spin h-3.5 w-3.5 text-white"
-                                                                fill="none"
-                                                                viewBox="0 0 24 24"
-                                                            >
-                                                                <circle
-                                                                    className="opacity-25"
-                                                                    cx="12"
-                                                                    cy="12"
-                                                                    r="10"
-                                                                    stroke="currentColor"
-                                                                    strokeWidth="4"
-                                                                />
-                                                                <path
-                                                                    className="opacity-75"
-                                                                    fill="currentColor"
-                                                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                                />
-                                                            </svg>
-                                                        </>
+                                                        <svg
+                                                            className="animate-spin h-4 w-4 text-white"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <circle
+                                                                className="opacity-25"
+                                                                cx="12"
+                                                                cy="12"
+                                                                r="10"
+                                                                stroke="currentColor"
+                                                                strokeWidth="4"
+                                                            />
+                                                            <path
+                                                                className="opacity-75"
+                                                                fill="currentColor"
+                                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                                            />
+                                                        </svg>
                                                     ) : isOutOfStock ? (
                                                         <span className="truncate">Sold Out</span>
                                                     ) : (
@@ -855,7 +868,7 @@ function ProductsPageInner() {
                                 type="button"
                                 onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                                 disabled={currentPage === 1}
-                                className="px-2 sm:px-3 py-2 text-[12px] sm:text-[13px] border border-slate-300 rounded font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-3.5 py-2 text-[12px] sm:text-[13px] border border-slate-300 rounded-full font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 <span className="hidden sm:inline">Previous</span>
                                 <span className="sm:hidden">Prev</span>
@@ -868,7 +881,7 @@ function ProductsPageInner() {
                                         key={pageNumber}
                                         type="button"
                                         onClick={() => setCurrentPage(pageNumber)}
-                                        className={`w-8 h-8 sm:w-9 sm:h-9 text-[12px] sm:text-[13px] rounded font-medium transition ${currentPage === pageNumber
+                                        className={`w-9 h-9 text-[12px] sm:text-[13px] rounded-full font-medium transition ${currentPage === pageNumber
                                             ? 'bg-blue-950 text-white'
                                             : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
                                             }`}
@@ -884,7 +897,7 @@ function ProductsPageInner() {
                                     setCurrentPage((p) => Math.min(p + 1, totalPages))
                                 }
                                 disabled={currentPage === totalPages}
-                                className="px-2 sm:px-3 py-2 text-[12px] sm:text-[13px] border border-slate-300 rounded font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="px-3.5 py-2 text-[12px] sm:text-[13px] border border-slate-300 rounded-full font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 Next
                             </button>
@@ -895,7 +908,7 @@ function ProductsPageInner() {
 
             {activeProductDetail && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-900/60 backdrop-blur-sm">
-                    <div className="bg-white w-full max-w-6xl rounded border border-slate-200 overflow-hidden relative max-h-[95vh] sm:max-h-[95vh] flex flex-col">
+                    <div className="bg-white w-full max-w-6xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden relative max-h-[95vh] flex flex-col">
                         <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200 bg-slate-50 shrink-0">
                             <div className="min-w-0">
                                 <span className="text-[10px] sm:text-xs font-semibold text-blue-950 uppercase truncate block">
@@ -918,7 +931,7 @@ function ProductsPageInner() {
                             <div className="p-3 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-4">
                                 <div className="space-y-3">
                                     <div
-                                        className="relative aspect-[4/3] w-full rounded bg-slate-50 overflow-hidden border border-slate-200 cursor-zoom-in"
+                                        className="relative aspect-[4/3] w-full rounded-xl bg-white overflow-hidden border border-slate-200 cursor-zoom-in p-3"
                                         onMouseEnter={() => setIsZoomed(true)}
                                         onMouseLeave={() => {
                                             setIsZoomed(false);
@@ -929,7 +942,7 @@ function ProductsPageInner() {
                                         <img
                                             src={galleryImages[currentImageIndex]}
                                             alt={activeProductDetail.name}
-                                            className="w-full h-full object-cover transition-transform duration-200 ease-out will-change-transform"
+                                            className="w-full h-full object-contain transition-transform duration-200 ease-out will-change-transform"
                                             style={{
                                                 transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
                                                 transform: isZoomed ? 'scale(1.8)' : 'scale(1)',
@@ -1000,7 +1013,7 @@ function ProductsPageInner() {
                                                     <img
                                                         src={imgUrl}
                                                         alt={`Thumbnail ${imgIdx + 1}`}
-                                                        className="w-full h-full object-cover"
+                                                        className="w-full h-full object-contain p-1 bg-white"
                                                     />
                                                 </button>
                                             ))}
