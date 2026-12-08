@@ -2106,7 +2106,7 @@ function AdminDashboardInner() {
                     {waProducts.recentlyShared.length === 0 ? <p className="text-[12px] text-slate-500">No products shared recently.</p> : (
                       <ul className="space-y-1">
                         {waProducts.recentlyShared.slice(0, 3).map((p) => (
-                          <li key={p.productId}><Link href={`/products/${encodeURIComponent(p.productId)}`} className="flex items-center gap-2 text-[12px] text-slate-700 hover:text-blue-950"><FiPackage className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="truncate">{p.name}</span><span className="flex-1" /><span className="text-[11px] text-slate-400 shrink-0">{formatRelative(p.sharedAt)}</span></Link></li>
+                          <li key={p.productId}><Link href={`/pages/products?open=${encodeURIComponent(p.productId)}`} className="flex items-center gap-2 text-[12px] text-slate-700 hover:text-blue-950"><FiPackage className="w-3.5 h-3.5 text-slate-400 shrink-0" /><span className="truncate">{p.name}</span><span className="flex-1" /><span className="text-[11px] text-slate-400 shrink-0">{formatRelative(p.sharedAt)}</span></Link></li>
                         ))}
                       </ul>
                     )}

@@ -57,7 +57,7 @@ const SORT_OPTIONS: { label: string; value: NonNullable<NewArrivalsQuery['sort_b
     { label: 'Rating', value: 'rating' },
 ];
 
-const NEW_ARRIVALS_LIMIT = 48;
+const NEW_ARRIVALS_LIMIT = 50;
 
 export default function NewArrivalsPage() {
     return (
@@ -436,17 +436,17 @@ function NewArrivalsPageInner() {
                 )}
 
                 {loading && products.length === 0 && !loadError && (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                        {Array.from({ length: 8 }).map((_, i) => (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
+                        {Array.from({ length: 10 }).map((_, i) => (
                             <div
                                 key={i}
-                                className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
+                                className="bg-white border border-slate-200 rounded-lg overflow-hidden animate-pulse"
                             >
-                                <div className="aspect-[4/3] bg-slate-100" />
-                                <div className="p-3 space-y-2.5">
+                                <div className="h-32 sm:h-36 bg-slate-100" />
+                                <div className="p-2 space-y-1.5">
                                     <div className="h-3 bg-slate-100 rounded-full w-1/2" />
                                     <div className="h-4 bg-slate-100 rounded w-3/4" />
-                                    <div className="h-9 bg-slate-100 rounded-full mt-2" />
+                                    <div className="h-8 bg-slate-100 rounded mt-1.5" />
                                 </div>
                             </div>
                         ))}
@@ -473,7 +473,7 @@ function NewArrivalsPageInner() {
                 )}
 
                 {!loading && !loadError && products.length > 0 && (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
                         {products.map((product) => {
                             const isSelectedForDetail =
                                 activeDetailProduct?.id === product.id;
@@ -496,13 +496,13 @@ function NewArrivalsPageInner() {
                             return (
                                 <div
                                     key={product.id}
-                                    className={`group bg-white border rounded-xl overflow-hidden transition-all duration-200 flex flex-col justify-between ${isDull
+                                    className={`group bg-white border rounded-lg overflow-hidden transition-all duration-200 flex flex-col justify-between ${isDull
                                         ? 'opacity-40 grayscale-[20%]'
                                         : 'border-slate-200 hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5'
                                         }`}
                                 >
                                     <div>
-                                        <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 relative overflow-hidden p-3">
+                                        <div className="h-32 sm:h-36 w-full bg-white border-b border-slate-100 relative overflow-hidden p-2">
                                             <img
                                                 src={product.images[0] ?? '/placeholder.jpeg'}
                                                 alt={product.name}
@@ -511,7 +511,7 @@ function NewArrivalsPageInner() {
                                                 className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                                             />
 
-                                            <span className="absolute top-2.5 left-2.5 z-10 bg-[#202D5B] text-white font-bold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full shadow-xs">
+                                            <span className="absolute top-1.5 left-1.5 z-10 bg-[#202D5B] text-white font-bold text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-full shadow-xs">
                                                 NEW
                                             </span>
 
@@ -527,42 +527,42 @@ function NewArrivalsPageInner() {
                                                 stockCount={product.stockQuantity}
                                                 stock={product.stockStatus}
                                                 size="sm"
-                                                className="absolute top-2 right-2 z-10"
+                                                className="absolute top-1.5 right-1.5 z-10"
                                             />
 
                                             <span
-                                                className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${stock.bg}`}
+                                                className={`absolute bottom-1.5 left-1.5 z-10 text-[9px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded-full shadow-xs ${stock.bg}`}
                                             >
                                                 {stock.label}
                                             </span>
                                         </div>
 
-                                        <div className="p-3 pb-1.5">
+                                        <div className="p-2 pb-1">
                                             <div className="flex items-center justify-between mb-1">
-                                                <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
+                                                <span className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                                                     {product.brand} • {product.category}
                                                 </span>
                                             </div>
 
-                                            <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem]">
+                                            <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem]">
                                                 {product.name}
                                             </h3>
 
                                             {preview && (
-                                                <p className="hidden sm:block text-[12px] text-[#64748B] leading-snug truncate mt-1">
+                                                <p className="hidden sm:block text-[11px] text-[#64748B] leading-tight truncate mt-0.5">
                                                     {preview}
                                                 </p>
                                             )}
 
                                             <div
-                                                className="flex items-center gap-1 mt-1.5 min-h-[18px]"
+                                                className="flex items-center gap-1 mt-1 min-h-[14px]"
                                                 aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}
                                             >
                                                 <div className="flex items-center gap-0.5">
                                                     {[1, 2, 3, 4, 5].map((star) => (
                                                         <Star
                                                             key={star}
-                                                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                                                            className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${
                                                                 star <= roundedStars
                                                                     ? 'text-amber-400 fill-amber-400'
                                                                     : 'text-slate-300'
@@ -570,23 +570,23 @@ function NewArrivalsPageInner() {
                                                         />
                                                     ))}
                                                 </div>
-                                                <span className="text-[11px] font-medium text-slate-700">
+                                                <span className="text-[10px] font-medium text-slate-700">
                                                     {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
                                                 </span>
-                                                <span className="text-[11px] text-[#64748B]">
+                                                <span className="text-[10px] text-[#64748B]">
                                                     ({product.reviewCount ?? 0})
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="p-3 pt-1 mt-auto">
+                                    <div className="p-2 pt-1 mt-auto">
                                         <div className="flex items-baseline flex-wrap gap-x-2 mb-2.5">
-                                            <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B]">
+                                            <span className="text-[13px] sm:text-[14px] font-bold text-[#202D5B]">
                                                 {formatKES(price)}
                                             </span>
                                             {comparePrice !== null && (
-                                                <span className="text-[11px] text-[#64748B] line-through">
+                                                <span className="text-[10px] text-[#64748B] line-through">
                                                     {formatKES(comparePrice)}
                                                 </span>
                                             )}

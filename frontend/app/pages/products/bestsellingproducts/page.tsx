@@ -523,17 +523,17 @@ function BestSellingPageInner() {
                 )}
 
                 {loading && products.length === 0 && !loadError && (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                        {Array.from({ length: 8 }).map((_, i) => (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
+                        {Array.from({ length: 10 }).map((_, i) => (
                             <div
                                 key={i}
-                                className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
+                                className="bg-white border border-slate-200 rounded-lg overflow-hidden animate-pulse"
                             >
-                                <div className="aspect-[4/3] bg-slate-100" />
-                                <div className="p-3 space-y-2.5">
+                                <div className="h-32 sm:h-36 bg-slate-100" />
+                                <div className="p-2 space-y-1.5">
                                     <div className="h-3 bg-slate-100 rounded-full w-1/3" />
                                     <div className="h-4 bg-slate-100 rounded w-3/4" />
-                                    <div className="h-9 bg-slate-100 rounded-full mt-2" />
+                                    <div className="h-8 bg-slate-100 rounded mt-1.5" />
                                 </div>
                             </div>
                         ))}
@@ -541,7 +541,7 @@ function BestSellingPageInner() {
                 )}
 
                 {!loading && !loadError && products.length > 0 && (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
                         {products.map((product) => {
                             const isAdding = cartAddingId === product.id;
                             const price = toNum(product.price);
@@ -556,10 +556,10 @@ function BestSellingPageInner() {
                             return (
                                 <div
                                     key={product.id}
-                                    className="group bg-white border border-slate-200 rounded-xl overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
+                                    className="group bg-white border border-slate-200 rounded-lg overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
                                 >
                                     <div>
-                                        <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 overflow-hidden relative p-3">
+                                        <div className="h-32 sm:h-36 w-full bg-white border-b border-slate-100 overflow-hidden relative p-2">
                                             <img
                                                 src={product.images[0] ?? '/placeholder.jpeg'}
                                                 alt={product.name}
@@ -568,7 +568,7 @@ function BestSellingPageInner() {
                                                 className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                                             />
 
-                                            <span className="absolute top-2.5 left-2.5 z-10 bg-[#202D5B] text-white font-semibold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full shadow-xs">
+                                            <span className="absolute top-1.5 left-1.5 z-10 bg-[#202D5B] text-white font-semibold text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-full shadow-xs">
                                                 Best Seller
                                             </span>
 
@@ -584,22 +584,22 @@ function BestSellingPageInner() {
                                                 stockCount={product.stockQuantity}
                                                 stock={product.stockStatus}
                                                 size="sm"
-                                                className="absolute top-2 right-2 z-10"
+                                                className="absolute top-1.5 right-1.5 z-10"
                                             />
 
                                             <span
-                                                className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${stockBadgeClasses(product.stockStatus)}`}
+                                                className={`absolute bottom-1.5 left-1.5 z-10 text-[9px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded-full shadow-xs ${stockBadgeClasses(product.stockStatus)}`}
                                             >
                                                 {product.stockStatus}
                                             </span>
                                         </div>
 
-                                        <div className="p-3 pb-1.5">
+                                        <div className="p-2 pb-1">
                                             <div className="flex items-center justify-between gap-1.5">
-                                                <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
+                                                <span className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                                                     {product.brand}
                                                 </span>
-                                                <span className="text-[11px] text-[#64748B] truncate shrink-0">
+                                                <span className="text-[10px] text-[#64748B] truncate shrink-0">
                                                     {product.category}
                                                 </span>
                                             </div>
@@ -609,20 +609,20 @@ function BestSellingPageInner() {
                                                 onClick={() => openModal(product)}
                                                 className="text-left w-full"
                                             >
-                                                <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem] mt-1">
+                                                <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5">
                                                     {product.name}
                                                 </h3>
                                             </button>
 
                                             <div
-                                                className="flex items-center gap-1 mt-1.5 min-h-[18px]"
+                                                className="flex items-center gap-1 mt-1 min-h-[14px]"
                                                 aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}
                                             >
                                                 <div className="flex items-center gap-0.5">
                                                     {[1, 2, 3, 4, 5].map((star) => (
                                                         <Star
                                                             key={star}
-                                                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
+                                                            className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${
                                                                 star <= roundedStars
                                                                     ? 'text-amber-400 fill-amber-400'
                                                                     : 'text-slate-300'
@@ -630,23 +630,23 @@ function BestSellingPageInner() {
                                                         />
                                                     ))}
                                                 </div>
-                                                <span className="text-[11px] font-medium text-slate-700">
+                                                <span className="text-[10px] font-medium text-slate-700">
                                                     {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
                                                 </span>
-                                                <span className="text-[11px] text-[#64748B]">
+                                                <span className="text-[10px] text-[#64748B]">
                                                     ({product.reviewCount ?? 0})
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="p-3 pt-1 mt-auto">
+                                    <div className="p-2 pt-1 mt-auto">
                                         <div className="flex items-baseline flex-wrap gap-x-2 mb-2.5">
-                                            <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B]">
+                                            <span className="text-[13px] sm:text-[14px] font-bold text-[#202D5B]">
                                                 {formatKES(price)}
                                             </span>
                                             {previousPrice !== null && (
-                                                <span className="text-[11px] text-[#64748B] line-through">
+                                                <span className="text-[10px] text-[#64748B] line-through">
                                                     {formatKES(previousPrice)}
                                                 </span>
                                             )}

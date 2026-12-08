@@ -86,7 +86,7 @@ export const SEED_BANNERS: Banner[] = [
         tablet_image: '',
         mobile_image: '',
         primary_cta_text: 'Find A Store',
-        primary_cta_href: '/stores',
+        primary_cta_href: '/pages/products',
         secondary_cta_text: 'Talk To Us',
         secondary_cta_href: '/support',
         text_alignment: 'LEFT',

@@ -713,17 +713,17 @@ function SpecialDealsPageInner() {
         )}
 
         {loading && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
               <div
                 key={n}
-                className="bg-white border border-slate-200 rounded-xl overflow-hidden animate-pulse"
+                className="bg-white border border-slate-200 rounded-lg overflow-hidden animate-pulse"
               >
-                <div className="aspect-[4/3] bg-slate-100" />
-                <div className="p-3 space-y-2.5">
+                <div className="h-32 sm:h-36 bg-slate-100" />
+                <div className="p-2 space-y-1.5">
                   <div className="h-3 bg-slate-100 rounded-full w-1/3" />
                   <div className="h-4 bg-slate-100 rounded w-3/4" />
-                  <div className="h-9 bg-slate-100 rounded-full mt-2" />
+                  <div className="h-8 bg-slate-100 rounded mt-1.5" />
                 </div>
               </div>
             ))}
@@ -775,7 +775,7 @@ function SpecialDealsPageInner() {
         )}
 
         {!loading && !hasError && deals.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-2.5">
             {deals.map((product) => {
               const stockStatus = stockStatusFor(product);
               const remainingMs =
@@ -786,10 +786,10 @@ function SpecialDealsPageInner() {
               return (
                 <div
                   key={product.id}
-                  className="group bg-white border border-slate-200 rounded-xl overflow-hidden transition-all duration-200 flex flex-col justify-between hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5"
+                  className="group bg-white border border-slate-200 rounded-lg overflow-hidden transition-all duration-200 flex flex-col justify-between hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5"
                 >
                   <div>
-                    <div className="aspect-[4/3] w-full bg-white border-b border-slate-100 overflow-hidden relative p-3">
+                    <div className="h-32 sm:h-36 w-full bg-white border-b border-slate-100 overflow-hidden relative p-2">
                       <img
                         src={product.image || '/placeholder.jpeg'}
                         alt={product.name}
@@ -798,29 +798,29 @@ function SpecialDealsPageInner() {
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       />
 
-                      <span className="absolute top-2.5 left-2.5 z-10 bg-[#202D5B] text-white font-bold text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full shadow-xs">
+                      <span className="absolute top-1.5 left-1.5 z-10 bg-[#202D5B] text-white font-bold text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-full shadow-xs">
                         {product.discountPct}% OFF
                       </span>
 
                       <span
-                        className={`absolute bottom-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs ${stockBadgeClasses(stockStatus)}`}
+                        className={`absolute bottom-1.5 left-1.5 z-10 text-[9px] sm:text-[10px] font-semibold px-1.5 py-0.5 rounded-full shadow-xs ${stockBadgeClasses(stockStatus)}`}
                       >
                         {stockStatus}
                       </span>
                     </div>
 
-                    <div className="p-3 pb-1.5">
-                      <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
+                    <div className="p-2 pb-1">
+                      <p className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                         {product.brand}
                       </p>
 
-                      <h3 className="text-[13px] sm:text-[14px] font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2.4rem] mt-1 mb-2">
+                      <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5 mb-1">
                         {product.name}
                       </h3>
 
                       {remainingMs !== null && (
                         <div
-                          className={`inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-lg px-2 py-1 mb-1 ${urgencyClass(
+                          className={`inline-flex items-center gap-1.5 text-[10px] font-medium border rounded px-1.5 py-0.5 mb-1 ${urgencyClass(
                             remainingMs,
                           )}`}
                         >
@@ -833,13 +833,13 @@ function SpecialDealsPageInner() {
                     </div>
                   </div>
 
-                  <div className="p-3 pt-1 mt-auto">
+                  <div className="p-2 pt-1 mt-auto">
                     <div className="pt-2 border-t border-slate-100">
                       <div className="flex items-baseline flex-wrap gap-x-2 mb-2.5">
-                        <span className="text-[14px] sm:text-[15px] font-bold text-[#202D5B]">
+                        <span className="text-[13px] sm:text-[14px] font-bold text-[#202D5B]">
                           {formatKES(toNum(product.price))}
                         </span>
-                        <span className="text-[11px] text-[#64748B] line-through">
+                        <span className="text-[10px] text-[#64748B] line-through">
                           {formatKES(toNum(product.originalPrice))}
                         </span>
                       </div>
