@@ -43,7 +43,7 @@ export default function WelcomePopup() {
         if (typeof window === 'undefined') return
         if (localStorage.getItem(STORAGE_KEY)) return
 
-        const t = setTimeout(() => setOpen(true), 1500)
+        const t = setTimeout(() => setOpen(true), 6000)
         return () => clearTimeout(t)
     }, [isExcluded])
 

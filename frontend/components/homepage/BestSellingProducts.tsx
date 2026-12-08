@@ -217,20 +217,21 @@ export default function BestSellingProducts() {
                         const roundedStars = Math.round(ratingVal);
 
                         return (
-                            <Link
+                            <div
                                 key={product.id}
-                                href={`/pages/products/bestsellingproducts?open=${product.id}`}
                                 className="group bg-white border border-slate-200 rounded-lg overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
                             >
                                 <div>
                                     <div className="h-32 sm:h-36 w-full bg-white border-b border-slate-100 overflow-hidden relative p-2">
-                                        <img
-                                            src={product.images[0] ?? '/placeholder.jpeg'}
-                                            alt={product.name}
-                                            loading="lazy"
-                                            decoding="async"
-                                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                                        />
+                                        <Link href={`/pages/products/bestsellingproducts?open=${product.id}`} className="block w-full h-full">
+                                            <img
+                                                src={product.images[0] ?? '/placeholder.jpeg'}
+                                                alt={product.name}
+                                                loading="lazy"
+                                                decoding="async"
+                                                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                                            />
+                                        </Link>
 
                                         <div className="absolute top-1.5 left-1.5 z-10 flex flex-col items-start gap-1">
                                             <span className="bg-[#202D5B] text-white font-bold text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-full shadow-xs">
@@ -275,9 +276,11 @@ export default function BestSellingProducts() {
                                             </p>
                                         </div>
 
-                                        <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5">
-                                            {product.name}
-                                        </h3>
+                                        <Link href={`/pages/products/bestsellingproducts?open=${product.id}`} className="block">
+                                            <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5">
+                                                {product.name}
+                                            </h3>
+                                        </Link>
 
                                         <div
                                             className="flex items-center gap-1 mt-1 min-h-[14px]"
@@ -356,7 +359,7 @@ export default function BestSellingProducts() {
                                         )}
                                     </button>
                                 </div>
-                            </Link>
+                            </div>
                         );
                     })}
                 </div>

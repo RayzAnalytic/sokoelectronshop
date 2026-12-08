@@ -66,6 +66,20 @@ function gradientFor(seed: string): string {
     return gradients[hash % gradients.length];
 }
 
+function normalizePosterHref(raw?: string | null): string {
+    if (!raw) return '/pages/products';
+    const [pathPart, queryPart] = raw.split('?');
+    const clean = pathPart.replace(/\/+$/, '') || '/';
+    const q = queryPart ? `?${queryPart}` : '';
+    if (clean === '/stores') return '/#map';
+    if (clean === '/holiday-deals') return '/pages/products/specialdeals';
+    if (clean === '/laptops') return '/pages/categories/laptops';
+    if (clean.startsWith('/smartphones')) return '/pages/categories/smartphones';
+    if (clean === '/products' || clean.startsWith('/products/')) return `/pages/products${q}`;
+    if (clean.startsWith('/categories/')) return `/pages${clean}${q}`;
+    return raw;
+}
+
 export default function PosterStrip({
     posters: initialPosters,
     className = '',
@@ -130,7 +144,7 @@ export default function PosterStrip({
     return (
         <section
             aria-label="Promotions and featured collections"
-            className={`poster-section relative overflow-hidden bg-white py-9 sm:py-12 ${className}`}
+            className={`poster-section relative overflow-hidden bg-white py-6 sm:py-8 ${className}`}
         >
             <div className="pointer-events-none absolute inset-0">
                 <div className="absolute -left-32 top-0 h-72 w-72 rounded-full bg-blue-950/10 blur-3xl" />
@@ -300,7 +314,7 @@ function PosterCard({
     return (
         <article ref={cardRef} className="w-[min(82vw,440px)] shrink-0 sm:w-[420px] lg:w-[460px]">
             <Link
-                href={poster.cta_href || '#'}
+                href={normalizePosterHref(poster.cta_href)} prefetch={false}
                 onClick={trackClick}
                 aria-label={`${poster.headline}. ${poster.cta_text || 'Explore offer'}`}
                 className="poster-card group relative block aspect-[16/9] overflow-hidden rounded-lg border border-slate-200 bg-blue-950 shadow-[0_14px_40px_rgba(11,13,16,0.16)] outline-none transition duration-300 hover:-translate-y-1 hover:border-blue-950 hover:shadow-[0_22px_55px_rgba(23,37,84,0.25)] focus-visible:ring-1 focus-visible:ring-slate-400/50"

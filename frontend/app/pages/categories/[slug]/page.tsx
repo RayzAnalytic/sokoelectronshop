@@ -219,20 +219,21 @@ function CategoryPageContent() {
             const roundedStars = Math.round(ratingVal);
 
             return (
-              <Link
+              <div
                 key={product.id}
-                href={`/pages/products?open=${product.id}`}
                 className="group bg-white border border-slate-200 rounded-lg overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <div className="h-32 sm:h-36 w-full bg-white border-b border-slate-100 overflow-hidden relative p-2">
-                    <img
-                      src={product.images[0] ?? '/placeholder.jpeg'}
-                      alt={product.name}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
+                    <Link href={`/pages/products?open=${product.id}`} className="block w-full h-full">
+                      <img
+                        src={product.images[0] ?? '/placeholder.jpeg'}
+                        alt={product.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </Link>
 
                     <WishlistButton
                       variantId={product.id}
@@ -260,9 +261,11 @@ function CategoryPageContent() {
                     <p className="text-[10px] font-semibold text-[#64748B] uppercase tracking-wide truncate">
                       {product.brand}
                     </p>
-                    <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5">
-                      {product.name}
-                    </h3>
+                    <Link href={`/pages/products?open=${product.id}`} className="block">
+                      <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5">
+                        {product.name}
+                      </h3>
+                    </Link>
 
                     <div
                       className="flex items-center gap-1 mt-1 min-h-[14px]"
@@ -340,7 +343,7 @@ function CategoryPageContent() {
                     </button>
                   </div>
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>

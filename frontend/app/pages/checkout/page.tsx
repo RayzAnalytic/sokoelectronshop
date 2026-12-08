@@ -1205,7 +1205,7 @@ function CheckoutInner() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3 py-3 space-y-2">
+      <main className="max-w-8xl mx-auto px-3 py-3 space-y-2">
         {me && (
           <div className="bg-emerald-50 border border-emerald-100 rounded p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <p className="text-[13px] text-emerald-900 min-w-0 break-words">

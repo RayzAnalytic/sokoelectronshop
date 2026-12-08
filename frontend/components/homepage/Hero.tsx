@@ -46,6 +46,20 @@ function overlayFor(slide: Banner): string {
     }
 }
 
+function normalizeHeroHref(raw?: string | null): string {
+    if (!raw) return '/pages/products';
+    const [pathPart, queryPart] = raw.split('?');
+    const clean = pathPart.replace(/\/+$/, '') || '/';
+    const q = queryPart ? `?${queryPart}` : '';
+    if (clean === '/stores') return '/#map';
+    if (clean === '/holiday-deals') return '/pages/products/specialdeals';
+    if (clean === '/laptops') return '/pages/categories/laptops';
+    if (clean.startsWith('/smartphones')) return '/pages/categories/smartphones';
+    if (clean === '/products' || clean.startsWith('/products/')) return `/pages/products${q}`;
+    if (clean.startsWith('/categories/')) return `/pages${clean}${q}`;
+    return raw;
+}
+
 export default function Hero() {
     const [slides, setSlides] = useState<Banner[]>([]);
     const [loading, setLoading] = useState(true);
@@ -115,8 +129,29 @@ export default function Hero() {
     if (loading) {
         return (
             <section className="bg-white">
-                <div className="max-w-8xl mx-auto px-2.5 xs:px-3 sm:px-6 lg:px-8 py-3 sm:py-6">
-                    <div className="rounded-2xl bg-slate-100 animate-pulse aspect-[4/5] xs:aspect-[16/10] sm:aspect-[16/7]" />
+                <div className="max-w-8xl mx-auto px-2.5 xs:px-3 sm:px-6 lg:px-8 py-3 sm:py-5">
+                    <div className="relative bg-[#17213F] overflow-hidden rounded-2xl border border-[#202D5B]/30 shadow-sm px-4 sm:px-8 md:px-10 py-8 sm:py-12">
+                        <div className="max-w-2xl space-y-3">
+                            <p className="text-[11px] sm:text-[12px] font-semibold uppercase tracking-wider text-slate-300">
+                                RAZE STORE — Feel the Quality
+                            </p>
+                            <h1 className="text-xl xs:text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight text-white">
+                                Genuine Phones, Laptops &amp; Electronics
+                            </h1>
+                            <p className="text-[13px] sm:text-sm md:text-base text-slate-200 leading-relaxed">
+                                Authentic devices backed by warranty and fast delivery across Nyeri &amp; Kenya.
+                            </p>
+                            <div className="pt-1">
+                                <Link
+                                    href="/pages/products"
+                                    className="inline-flex items-center justify-center gap-2 font-bold min-h-[44px] px-5 rounded-lg text-[13px] bg-white hover:bg-slate-100 text-[#202D5B] shadow-sm transition-colors"
+                                >
+                                    <span>Shop All Products</span>
+                                    <ArrowRight className="w-4 h-4" />
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
         );
@@ -173,7 +208,7 @@ export default function Hero() {
                                             src={resolveImageUrl(slide.desktop_image)}
                                             alt=""
                                             loading={isCurrent ? 'eager' : 'lazy'}
-                                            decoding="async"
+                                            decoding={isCurrent ? "sync" : "async"}
                                             fetchPriority={isCurrent ? 'high' : 'low'}
                                             className="w-full h-full object-cover"
                                         />
@@ -232,7 +267,7 @@ export default function Hero() {
                                 <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                                     {currentSlide.primary_cta_text && (
                                         <Link
-                                            href={currentSlide.primary_cta_href || '#'}
+                                            href={normalizeHeroHref(currentSlide.primary_cta_href)} prefetch={false}
                                             onClick={() => handleCtaClick(currentSlide.id)}
                                             className="group inline-flex items-center justify-center gap-2 font-bold min-h-[44px] px-5 rounded-lg text-[13px] bg-white hover:bg-slate-100 text-[#202D5B] shadow-sm transition-colors"
                                         >
@@ -242,7 +277,7 @@ export default function Hero() {
                                     )}
                                     {currentSlide.secondary_cta_text && (
                                         <Link
-                                            href={currentSlide.secondary_cta_href || '#'}
+                                            href={normalizeHeroHref(currentSlide.secondary_cta_href)} prefetch={false}
                                             onClick={() => handleCtaClick(currentSlide.id)}
                                             className={`inline-flex items-center justify-center font-medium min-h-[44px] px-5 rounded-lg text-[13px] border transition-colors ${
                                                 isLight
@@ -305,17 +340,21 @@ export default function Hero() {
                                         key={slide.id}
                                         type="button"
                                         onClick={() => setCurrentIndex(index)}
-                                        className={`h-1.5 rounded-full transition-all duration-300 ${
-                                            safeIndex === index
-                                                ? `w-6 sm:w-8 ${isLight ? 'bg-[#202D5B]' : 'bg-white'}`
-                                                : `w-2 sm:w-2.5 ${
-                                                      isLight
-                                                          ? 'bg-slate-900/30 hover:bg-slate-900/50'
-                                                          : 'bg-white/40 hover:bg-white/70'
-                                                  }`
-                                        }`}
+                                        className="p-2 -m-1.5 flex items-center justify-center"
                                         aria-label={`Go to slide ${index + 1}`}
-                                    />
+                                    >
+                                        <span
+                                            className={`block h-1.5 rounded-full transition-all duration-300 ${
+                                                safeIndex === index
+                                                    ? `w-6 sm:w-8 ${isLight ? 'bg-[#202D5B]' : 'bg-white'}`
+                                                    : `w-2 sm:w-2.5 ${
+                                                          isLight
+                                                              ? 'bg-slate-900/30 hover:bg-slate-900/50'
+                                                              : 'bg-white/40 hover:bg-white/70'
+                                                      }`
+                                            }`}
+                                        />
+                                    </button>
                                 ))}
                             </div>
 

@@ -171,7 +171,8 @@ export default function StoreLocator() {
 
     return (
         <section
-            className="relative w-full min-h-screen bg-cover bg-center bg-no-repeat bg-fixed"
+            id="map"
+            className="relative w-full min-h-screen bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${STORE.image1})` }}
             aria-label="RAZE STORE Company Profile and Store Location"
         >
@@ -241,6 +242,7 @@ export default function StoreLocator() {
                             <img
                                 src={STORE.image}
                                 alt={`${STORE.name} storefront`}
+                                loading="lazy"
                                 className="absolute inset-0 w-full h-full object-cover"
                             />
                             <span className="absolute top-1 left-1 bg-white text-blue-950 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded">

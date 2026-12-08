@@ -223,7 +223,7 @@ export default function Navbar() {
       <div className="bg-[#17213F] text-white text-[11px] sm:text-[12px] py-1.5 px-2 sm:px-4 lg:px-6">
         <div className="max-w-8xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
           <Link
-            href="/pages/map"
+            href="/#map"
             className="flex items-center gap-1.5 hover:text-slate-200 transition-colors shrink min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded"
           >
             <MapPin className="w-3.5 h-3.5 text-white shrink-0" />
@@ -560,7 +560,7 @@ export default function Navbar() {
               </Link>
 
               <Link
-                href="/pages/map"
+                href="/#map"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center gap-2 px-3 min-h-[44px] text-[14px] font-medium text-slate-900 hover:bg-[#F4F6FA] hover:text-[#202D5B] rounded"
               >

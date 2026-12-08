@@ -25,6 +25,7 @@ function publish(next: AuthCache) {
 }
 
 async function fetchMe(): Promise<Me | null> {
+    if (!api.getAccessToken()) return null;
     try {
         return await api.me();
     } catch (err) {

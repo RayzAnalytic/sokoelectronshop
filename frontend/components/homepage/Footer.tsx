@@ -26,26 +26,26 @@ export default function Footer() {
     }));
 
     const supportLinks = [
-        { name: 'Help Center', href: '/support' },
-        { name: 'Contact Us', href: '/contact' },
-        { name: 'Order Tracking', href: '/orders/track' },
-        { name: 'Returns & Refunds', href: '/returns' },
-        { name: 'Warranty Info', href: '/warranty' },
-        { name: 'Shipping Info', href: '/shipping' },
+        { name: 'Help Center', href: '/#map' },
+        { name: 'Contact Us', href: '/#map' },
+        { name: 'Order Tracking', href: '/pages/account/orders' },
+        { name: 'Returns & Refunds', href: '/pages/account/orders' },
+        { name: 'Warranty Info', href: '/pages/products' },
+        { name: 'Shipping Info', href: '/pages/products' },
     ];
 
     const accountLinks = [
-        { name: 'Sign In', href: '/login' },
-        { name: 'Register', href: '/register' },
-        { name: 'My Profile', href: '/account/profile' },
-        { name: 'Order History', href: '/account/orders' },
-        { name: 'Wishlist', href: '/account/wishlist' },
+        { name: 'Sign In', href: '/auth/login' },
+        { name: 'Register', href: '/auth/register' },
+        { name: 'My Profile', href: '/pages/account' },
+        { name: 'Order History', href: '/pages/account/orders' },
+        { name: 'Wishlist', href: '/pages/account/wishlist' },
     ];
 
     const legalLinks = [
-        { name: 'Terms', href: '/terms' },
-        { name: 'Privacy', href: '/privacy' },
-        { name: 'Cookies', href: '/cookies' },
+        { name: 'Terms', href: '#terms' },
+        { name: 'Privacy', href: '#privacy' },
+        { name: 'Cookies', href: '#cookies' },
     ];
 
     const socialLinks = [
@@ -77,7 +77,6 @@ export default function Footer() {
                                 alt="RAZE STORE"
                                 width={400}
                                 height={100}
-                                priority
                                 className="h-10 sm:h-12 w-auto object-contain"
                             />
                             <span className="mt-1.5 text-[10px] xs:text-[11px] uppercase text-slate-300 font-semibold">

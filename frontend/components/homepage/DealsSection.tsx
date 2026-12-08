@@ -137,9 +137,9 @@ export default function DealsSection() {
   );
 
   return (
-    <section className="bg-white py-5 sm:py-8 border-b border-slate-200">
+    <section className="bg-white py-4 sm:py-7 border-b border-slate-200">
       <div className="max-w-8xl mx-auto px-2.5 sm:px-5 lg:px-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 sm:mb-6 gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-3 sm:mb-5 gap-2">
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-slate-900">
               Special <span className="text-[#202D5B]">Deals</span> &amp; Discounts
@@ -203,26 +203,27 @@ export default function DealsSection() {
                 remainingMs !== null ? formatRemaining(remainingMs) : null;
 
               return (
-                <Link
+                <div
                   key={deal.id}
-                  href={`/pages/products/specialdeals?open=${deal.productId}`}
                   className="group bg-white border border-slate-200 rounded-lg overflow-hidden hover:border-[#202D5B]/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
                 >
                   <div>
                     <div className="h-32 sm:h-36 w-full bg-white border-b border-slate-100 overflow-hidden relative p-2">
-                      {deal.image ? (
-                        <img
-                          src={deal.image}
-                          alt={deal.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-[#F4F6FA] rounded-lg">
-                          <ShoppingCart className="w-8 h-8 text-slate-400" />
-                        </div>
-                      )}
+                      <Link href={`/pages/products/specialdeals?open=${deal.productId}`} className="block w-full h-full">
+                        {deal.image ? (
+                          <img
+                            src={deal.image}
+                            alt={deal.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-[#F4F6FA] rounded-lg">
+                            <ShoppingCart className="w-8 h-8 text-slate-400" />
+                          </div>
+                        )}
+                      </Link>
 
                       <span className="absolute top-1.5 left-1.5 z-10 bg-[#202D5B] text-white font-bold text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-full shadow-xs">
                         {discountPct}% OFF
@@ -240,9 +241,11 @@ export default function DealsSection() {
                         {deal.brand}
                       </p>
 
-                      <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5 mb-1">
-                        {deal.name}
-                      </h3>
+                      <Link href={`/pages/products/specialdeals?open=${deal.productId}`} className="block">
+                        <h3 className="text-[12px] sm:text-[12.5px] leading-snug font-semibold text-slate-900 group-hover:text-[#202D5B] transition-colors line-clamp-2 min-h-[2rem] mt-0.5 mb-1">
+                          {deal.name}
+                        </h3>
+                      </Link>
 
                       {remainingLabel && remainingMs !== null && (
                         <div
@@ -308,7 +311,7 @@ export default function DealsSection() {
                       </button>
                     </div>
                   </div>
-                </Link>
+                </div>
               );
             })}
           </div>
