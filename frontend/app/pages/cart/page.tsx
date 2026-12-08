@@ -1066,7 +1066,7 @@ export default function CartPage() {
                     <button
                       type="submit"
                       disabled={couponValidating || !couponCode.trim()}
-                      className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-full text-[13px] transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 shrink-0"
+                      className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-md text-[13px] transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5 shrink-0"
                     >
                       {couponValidating ? (
                         <>
@@ -1291,7 +1291,7 @@ export default function CartPage() {
                   type="button"
                   onClick={handleCheckout}
                   disabled={!canCheckout}
-                  className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[44px] px-5 rounded-full text-[13px] transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[44px] px-5 rounded-md text-[13px] transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span>Proceed to checkout</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1314,7 +1314,7 @@ export default function CartPage() {
                     void handleWhatsAppOrder();
                   }}
                   disabled={!canCheckout || whatsappBusy}
-                  className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-semibold min-h-[44px] px-5 rounded-full text-[13px] transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-semibold min-h-[44px] px-5 rounded-md text-[13px] transition flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {whatsappBusy ? (
                     <>

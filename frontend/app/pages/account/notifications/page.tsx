@@ -260,7 +260,7 @@ export default function NotificationsPage() {
                         key={tab}
                         type="button"
                         onClick={() => setFilter(tab)}
-                        className={`px-3 py-2 sm:py-1.5 rounded-full text-xs font-medium transition-colors ${filter === tab
+                        className={`px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium transition-colors ${filter === tab
                             ? 'bg-blue-950 text-white'
                             : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 active:bg-slate-200'
                             }`}

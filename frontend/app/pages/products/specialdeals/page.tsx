@@ -433,7 +433,7 @@ function SpecialDealsPageInner() {
                       closeProductInUrl();
                     }}
                     disabled={!modalProduct.inStock}
-                    className="flex-1 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[13px] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    className="flex-1 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-md text-[13px] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
                   >
                     <ShoppingCart className="w-3.5 h-3.5" />
                     <span>
@@ -443,7 +443,7 @@ function SpecialDealsPageInner() {
                   <button
                     type="button"
                     onClick={closeProductInUrl}
-                    className="px-4 min-h-[40px] bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-full text-[13px] transition"
+                    className="px-4 min-h-[40px] bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-medium rounded-md text-[13px] transition"
                   >
                     Close
                   </button>
@@ -766,7 +766,7 @@ function SpecialDealsPageInner() {
             {activeFilterCount > 0 && (
               <button
                 onClick={clearAllFilters}
-                className="inline-flex items-center text-xs font-semibold bg-[#202D5B] hover:bg-[#17213F] text-white px-5 py-2.5 rounded-full transition-colors"
+                className="inline-flex items-center text-xs font-semibold bg-[#202D5B] hover:bg-[#17213F] text-white px-5 py-2.5 rounded-md transition-colors"
               >
                 Clear Filters
               </button>
@@ -850,7 +850,7 @@ function SpecialDealsPageInner() {
                           onClick={() =>
                             openProductInUrl(product.productId)
                           }
-                          className="bg-[#F4F6FA] hover:bg-slate-200 text-slate-800 font-medium min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1"
+                          className="bg-[#F4F6FA] hover:bg-slate-200 text-slate-800 font-medium min-h-[38px] px-3 rounded-md text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Details</span>
@@ -860,7 +860,7 @@ function SpecialDealsPageInner() {
                           type="button"
                           onClick={() => handleAddToCart(product)}
                           disabled={!product.inStock}
-                          className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
+                          className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-3 rounded-md text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1"
                         >
                           <ShoppingCart className="w-3.5 h-3.5" />
                           <span>

@@ -307,7 +307,7 @@ function CategoryPageContent() {
                       onClick={(e) => handleAddToCart(product, e)}
                       disabled={isAdding || isOutOfStock}
                       aria-label="Add to cart"
-                      className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-4 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                      className="w-full bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-4 rounded-md text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                     >
                       {isAdding ? (
                         <svg

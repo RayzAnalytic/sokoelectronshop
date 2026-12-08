@@ -447,7 +447,7 @@ function MessageBubble({
                                 type="button"
                                 onClick={() => onChip(c)}
                                 disabled={chipsDisabled}
-                                className="text-[12px] font-medium text-slate-700 bg-white border border-blue-200 hover:bg-blue-950 hover:text-white hover:border-blue-950 px-3 py-1 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="text-[12px] font-medium text-slate-700 bg-white border border-blue-200 hover:bg-blue-950 hover:text-white hover:border-blue-950 px-3 py-1 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {c}
                             </button>

@@ -656,7 +656,7 @@ function BestSellingPageInner() {
                                             <button
                                                 type="button"
                                                 onClick={() => openModal(product)}
-                                                className="bg-[#F4F6FA] hover:bg-slate-200 text-slate-800 font-medium min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors flex items-center justify-center"
+                                                className="bg-[#F4F6FA] hover:bg-slate-200 text-slate-800 font-medium min-h-[38px] px-3 rounded-md text-[12px] sm:text-[13px] transition-colors flex items-center justify-center"
                                             >
                                                 <span>Details</span>
                                             </button>
@@ -665,7 +665,7 @@ function BestSellingPageInner() {
                                                 type="button"
                                                 onClick={(e) => handleAddToCart(product, e)}
                                                 disabled={isAdding || isOutOfStock}
-                                                className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-3 rounded-full text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                                                className="bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[38px] px-3 rounded-md text-[12px] sm:text-[13px] transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
                                             >
                                                 {isAdding ? (
                                                     <span>Adding...</span>

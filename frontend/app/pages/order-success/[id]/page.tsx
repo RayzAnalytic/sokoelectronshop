@@ -266,13 +266,13 @@ export default function OrderSuccessPage() {
           <div className="flex flex-col sm:flex-row gap-2 pt-1">
             <Link
               href="/pages/account/orders"
-              className="flex-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-4 rounded-full text-[13px] text-center transition"
+              className="flex-1 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-4 rounded-md text-[13px] text-center transition"
             >
               My orders
             </Link>
             <Link
               href="/pages/products"
-              className="flex-1 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold py-2.5 px-4 rounded-full text-[13px] text-center transition"
+              className="flex-1 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold py-2.5 px-4 rounded-md text-[13px] text-center transition"
             >
               Continue shopping
             </Link>
@@ -435,14 +435,14 @@ export default function OrderSuccessPage() {
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                   <Link
                     href="/pages/cart"
-                    className="inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-full text-[13px] transition"
+                    className="inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-md text-[13px] transition"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Try again
                   </Link>
                   <Link
                     href="/pages/products"
-                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] transition"
+                    className="inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-4 min-h-[38px] rounded-md text-[13px] transition"
                   >
                     Continue shopping
                   </Link>
@@ -501,14 +501,14 @@ export default function OrderSuccessPage() {
               <div className="flex flex-col sm:flex-row gap-2">
                 <Link
                   href={loginHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-md text-[13px] transition"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   Sign in
                 </Link>
                 <Link
                   href={registerHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[40px] px-4 rounded-full text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[40px] px-4 rounded-md text-[13px] transition"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Create a new account
@@ -537,14 +537,14 @@ export default function OrderSuccessPage() {
               <div className="flex flex-col sm:flex-row gap-2">
                 <Link
                   href={registerHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-full text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[40px] px-4 rounded-md text-[13px] transition"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   Create an account
                 </Link>
                 <Link
                   href={loginHref}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[40px] px-4 rounded-full text-[13px] transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[40px] px-4 rounded-md text-[13px] transition"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   I already have an account
@@ -768,7 +768,7 @@ export default function OrderSuccessPage() {
                   {hasSession ? (
                     <Link
                       href="/pages/account"
-                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-full text-[13px] transition"
+                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-md text-[13px] transition"
                     >
                       Go to my account
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -776,7 +776,7 @@ export default function OrderSuccessPage() {
                   ) : accountExists ? (
                     <Link
                       href={loginHref}
-                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-full text-[13px] transition"
+                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-md text-[13px] transition"
                     >
                       <LogIn className="w-3.5 h-3.5" />
                       Sign in to my account
@@ -784,7 +784,7 @@ export default function OrderSuccessPage() {
                   ) : (
                     <Link
                       href={registerHref}
-                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-full text-[13px] transition"
+                      className="w-full inline-flex items-center justify-center gap-1.5 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold min-h-[42px] px-4 rounded-md text-[13px] transition"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       Create an account to track
@@ -793,7 +793,7 @@ export default function OrderSuccessPage() {
 
                   <Link
                     href="/pages/products"
-                    className="w-full inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[42px] px-4 rounded-full text-[13px] transition"
+                    className="w-full inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium min-h-[42px] px-4 rounded-md text-[13px] transition"
                   >
                     Continue shopping
                     <ArrowRight className="w-3.5 h-3.5" />

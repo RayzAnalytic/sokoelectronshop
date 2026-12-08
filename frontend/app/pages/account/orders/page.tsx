@@ -710,7 +710,7 @@ function OrdersInner() {
                                     key={tab}
                                     type="button"
                                     onClick={() => setActiveTab(tab)}
-                                    className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors ${isActive
+                                    className={`px-3.5 py-1.5 rounded-md text-[13px] font-medium whitespace-nowrap transition-colors ${isActive
                                         ? 'bg-blue-950 text-white'
                                         : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
                                         }`}
@@ -756,7 +756,7 @@ function OrdersInner() {
                     {orders.length === 0 && (
                         <Link
                             href="/pages/products"
-                            className="mt-3 inline-block bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-5 py-2.5 rounded-full text-[13px] transition-colors"
+                            className="mt-3 inline-block bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-5 py-2.5 rounded-md text-[13px] transition-colors"
                         >
                             Browse Products
                         </Link>
@@ -833,7 +833,7 @@ function OrdersInner() {
                                     <button
                                         type="button"
                                         onClick={() => openDetail(order.reference)}
-                                        className="inline-flex items-center justify-center gap-2 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-full text-[13px] transition-colors shrink-0"
+                                        className="inline-flex items-center justify-center gap-2 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-md text-[13px] transition-colors shrink-0"
                                     >
                                         <Eye className="h-3.5 w-3.5" />
                                         Details
@@ -1131,7 +1131,7 @@ function OrdersInner() {
                                                         type="button"
                                                         onClick={() => handleDownloadPdf(detail.reference)}
                                                         disabled={pdfBusy}
-                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
+                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-4 min-h-[38px] rounded-md text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
                                                     >
                                                         {pdfBusy ? (
                                                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -1143,7 +1143,7 @@ function OrdersInner() {
                                                     <button
                                                         type="button"
                                                         onClick={handlePrintReceipt}
-                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] flex-1 sm:flex-initial transition-colors"
+                                                        className="inline-flex items-center justify-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium px-4 min-h-[38px] rounded-md text-[13px] flex-1 sm:flex-initial transition-colors"
                                                     >
                                                         <Printer className="h-3 w-3" />
                                                         Print
@@ -1151,7 +1151,7 @@ function OrdersInner() {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleShareReceipt(detail)}
-                                                        className="inline-flex items-center justify-center gap-2 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-full text-[13px] flex-1 sm:flex-initial transition-colors"
+                                                        className="inline-flex items-center justify-center gap-2 bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-4 min-h-[38px] rounded-md text-[13px] flex-1 sm:flex-initial transition-colors"
                                                     >
                                                         <Share2 className="h-3 w-3" />
                                                         Share
@@ -1174,7 +1174,7 @@ function OrdersInner() {
                                 <button
                                     type="button"
                                     onClick={() => flash('Tracking link not available yet.')}
-                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] flex-1 sm:flex-initial transition-colors"
+                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-md text-[13px] flex-1 sm:flex-initial transition-colors"
                                 >
                                     <Truck className="h-3.5 w-3.5" /> Track
                                 </button>
@@ -1186,7 +1186,7 @@ function OrdersInner() {
                                     onClick={() => handleReorder(detail.reference)}
                                     disabled={reordering}
                                     aria-busy={reordering}
-                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
+                                    className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-md text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
                                 >
                                     {reordering ? (
                                         <>
@@ -1240,7 +1240,7 @@ function OrdersInner() {
                                 onClick={() => handleSupport(detail.reference)}
                                 disabled={supportLoading}
                                 aria-busy={supportLoading}
-                                className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-full text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
+                                className="inline-flex items-center justify-center gap-2 bg-white border border-slate-300 hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium px-4 min-h-[38px] rounded-md text-[13px] disabled:opacity-60 flex-1 sm:flex-initial transition-colors"
                             >
                                 {supportLoading ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />

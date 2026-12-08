@@ -280,7 +280,7 @@ export default function AccountOverview() {
                         </p>
                         <Link
                             href="/pages/products"
-                            className="mt-2 inline-block bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-5 py-2.5 rounded-full text-xs transition"
+                            className="mt-2 inline-block bg-[#202D5B] hover:bg-[#17213F] text-white font-semibold px-5 py-2.5 rounded-md text-xs transition"
                         >
                             Browse Products
                         </Link>
