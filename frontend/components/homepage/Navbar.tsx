@@ -315,8 +315,8 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0 flex-1 md:flex-initial justify-end">
-            <div ref={searchBoxRef} className="hidden md:block relative flex-1 max-w-sm lg:w-[290px] xl:w-[360px]">
+          <div className="flex items-center gap-1 sm:gap-2 flex-1 justify-end min-w-0">
+            <div ref={searchBoxRef} className="hidden md:block relative flex-1 min-w-[180px] max-w-sm lg:flex-initial lg:w-[290px] xl:w-[360px]">
               <form onSubmit={handleSearch} className="relative flex items-center">
                 <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 pointer-events-none" />
                 <input
