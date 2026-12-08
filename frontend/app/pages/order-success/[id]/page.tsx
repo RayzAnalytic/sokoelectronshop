@@ -323,11 +323,13 @@ export default function OrderSuccessPage() {
         <header className="bg-white border-b border-slate-200">
           <div className="max-w-4xl mx-auto px-3 h-14 flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2 min-w-0">
-              <span className="w-7 h-7 rounded bg-blue-950 text-white font-semibold flex items-center justify-center text-[13px] shrink-0">
-                N
-              </span>
+              <img
+                src="/logo.jpeg"
+                alt="Raze Store"
+                className="w-7 h-7 rounded object-cover border border-slate-200 shrink-0"
+              />
               <span className="text-[13px] font-semibold text-slate-900 truncate">
-                NordicStore Kenya
+                Raze Store
               </span>
             </Link>
             <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-2 py-1 rounded text-[13px] font-medium text-slate-800 min-w-0">
@@ -806,7 +808,7 @@ export default function OrderSuccessPage() {
       <footer className="bg-white border-t border-slate-200 mt-3">
         <div className="max-w-4xl mx-auto px-3 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[13px] text-slate-500">
           <p className="text-center sm:text-left">
-            &copy; {new Date().getFullYear()} NordicStore Kenya. All rights
+            &copy; {new Date().getFullYear()} Raze Store. All rights
             reserved.
           </p>
           <div className="flex gap-3">

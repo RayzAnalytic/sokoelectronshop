@@ -24,10 +24,30 @@ import {
 import { adminApi } from "@/lib/admin-api";
 import type { AdminBrandRef, AdminCategoryRef } from "@/lib/admin-types";
 
+export type ProductModalInitialData = {
+    id?: string;
+    name: string;
+    category: string;
+    brand: string;
+    price: number | string;
+    salePrice?: number | string;
+    stock: number | string;
+    lowStockThreshold: number | string;
+    sku?: string;
+    barcode?: string;
+    shortDescription?: string;
+    description?: string;
+    status: "Published" | "Draft" | "Archived" | "published" | "draft";
+    featured?: boolean;
+    images?: string[];
+    image?: string;
+};
+
 type Props = {
     open: boolean;
     onClose: () => void;
     onSave?: (data: any) => Promise<void> | void;
+    product?: ProductModalInitialData | null;
 };
 
 const MAX_IMAGES = 10;
@@ -53,6 +73,57 @@ const EMPTY = {
     featured: false,
     images: [] as string[],
 };
+
+function toInitialForm(product?: ProductModalInitialData | null) {
+    if (!product) return EMPTY;
+
+    const rawImages =
+        Array.isArray(product.images) && product.images.length > 0
+            ? product.images
+            : product.image && product.image !== "/placeholder.png"
+                ? [product.image]
+                : [];
+
+    const normalizedStatus =
+        String(product.status).toLowerCase() === "draft" ||
+        String(product.status).toLowerCase() === "archived"
+            ? "draft"
+            : "published";
+
+    return {
+        name: product.name ?? "",
+        category: product.category ?? "",
+        brand: product.brand ?? "",
+        price:
+            product.price !== undefined && product.price !== null
+                ? String(product.price)
+                : "",
+        salePrice:
+            product.salePrice !== undefined && product.salePrice !== null
+                ? String(product.salePrice)
+                : "",
+        stock:
+            product.stock !== undefined && product.stock !== null
+                ? String(product.stock)
+                : "",
+        lowStockThreshold:
+            product.lowStockThreshold !== undefined &&
+            product.lowStockThreshold !== null
+                ? String(product.lowStockThreshold)
+                : "10",
+        sku: product.sku ?? "",
+        barcode: product.barcode ?? "",
+        shortDescription: product.shortDescription || product.description || "",
+        status: normalizedStatus as "published" | "draft",
+        featured: Boolean(product.featured),
+        images: rawImages.filter(
+            (u) =>
+                typeof u === "string" &&
+                u.trim().length > 0 &&
+                u !== "/placeholder.png",
+        ),
+    };
+}
 
 function fileToDataUrl(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -141,7 +212,13 @@ function formatMB(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function AddProductModal({ open, onClose, onSave }: Props) {
+export default function AddProductModal({
+    open,
+    onClose,
+    onSave,
+    product = null,
+}: Props) {
+    const isEdit = Boolean(product);
     const [form, setForm] = useState(EMPTY);
     const [brands, setBrands] = useState<AdminBrandRef[]>([]);
     const [categories, setCategories] = useState<AdminCategoryRef[]>([]);
@@ -206,7 +283,7 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
     useEffect(() => {
         if (!open) return;
 
-        setForm(EMPTY);
+        setForm(toInitialForm(product));
         setError("");
         setBarcodeInput("");
         stopScan();
@@ -229,7 +306,7 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
             .finally(() => {
                 setLoadingOptions(false);
             });
-    }, [open, stopScan]);
+    }, [open, product, stopScan]);
 
     useEffect(() => {
         if (!scanOpen) return;
@@ -490,10 +567,23 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
         value: b.name,
         label: b.name,
     }));
+    if (form.brand && !brandOptions.some((o) => o.value === form.brand)) {
+        brandOptions.unshift({ value: form.brand, label: form.brand });
+    }
+
     const categoryOptions = categories.map((c) => ({
         value: c.name,
         label: c.name,
     }));
+    if (
+        form.category &&
+        !categoryOptions.some((o) => o.value === form.category)
+    ) {
+        categoryOptions.unshift({
+            value: form.category,
+            label: form.category,
+        });
+    }
 
     return (
         <div
@@ -511,11 +601,12 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                         </span>
                         <div>
                             <h2 className="text-[13px] font-semibold text-slate-900">
-                                Add New Product
+                                {isEdit ? "Edit Product" : "Add New Product"}
                             </h2>
                             <p className="text-[13px] text-slate-500">
-                                Fill in the details below to add a product to
-                                your catalog
+                                {isEdit
+                                    ? "Update the product details and images below"
+                                    : "Fill in the details below to add a product to your catalog"}
                             </p>
                         </div>
                     </div>
@@ -1037,8 +1128,8 @@ export default function AddProductModal({ open, onClose, onSave }: Props) {
                                 </>
                             ) : (
                                 <>
-                                    <Plus className="h-3.5 w-3.5" />
-                                    Save product
+                                    {!isEdit && <Plus className="h-3.5 w-3.5" />}
+                                    {isEdit ? "Save changes" : "Save product"}
                                 </>
                             )}
                         </button>

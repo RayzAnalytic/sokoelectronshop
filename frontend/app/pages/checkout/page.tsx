@@ -1176,7 +1176,7 @@ function CheckoutInner() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-3 h-14 flex items-center justify-between gap-2">
+        <div className="max-w-8xl mx-auto px-3 h-14 flex items-center justify-between gap-2">
           <Link
             href="/"
             className="flex items-center gap-2 shrink-0 min-w-0"
@@ -1768,7 +1768,7 @@ function PinWaitingScreen({
   onCancel: () => void;
 }) {
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-3 text-center">
+    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-2 text-center">
       <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center">
         <Smartphone className="w-6 h-6" />
       </div>
@@ -1828,7 +1828,7 @@ function PaymentFailedScreen({
   onChangeMethod: () => void;
 }) {
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-3 text-center">
+    <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-2 text-center">
       <div className="w-14 h-14 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
         <AlertCircle className="w-6 h-6" />
       </div>
