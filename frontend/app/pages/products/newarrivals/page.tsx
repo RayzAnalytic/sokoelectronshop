@@ -554,29 +554,31 @@ function NewArrivalsPageInner() {
                                                 </p>
                                             )}
 
-                                            <div
-                                                className="flex items-center gap-1 mt-1 min-h-[14px]"
-                                                aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}
-                                            >
-                                                <div className="flex items-center gap-0.5">
-                                                    {[1, 2, 3, 4, 5].map((star) => (
-                                                        <Star
-                                                            key={star}
-                                                            className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${
-                                                                star <= roundedStars
-                                                                    ? 'text-amber-400 fill-amber-400'
-                                                                    : 'text-slate-300'
-                                                            }`}
-                                                        />
-                                                    ))}
+                                            {Number(product.reviewCount ?? 0) > 0 && (
+    <div
+                                                    className="flex items-center gap-1 mt-1 min-h-[14px]"
+                                                    aria-label={`Rated ${ratingVal.toFixed(1)} out of 5`}
+                                                >
+                                                    <div className="flex items-center gap-0.5">
+                                                        {[1, 2, 3, 4, 5].map((star) => (
+                                                            <Star
+                                                                key={star}
+                                                                className={`w-2.5 h-2.5 sm:w-3 sm:h-3 ${
+                                                                    star <= roundedStars
+                                                                        ? 'text-amber-400 fill-amber-400'
+                                                                        : 'text-slate-300'
+                                                                }`}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                    <span className="text-[10px] font-medium text-slate-700">
+                                                        {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
+                                                    </span>
+                                                    <span className="text-[10px] text-[#64748B]">
+                                                        ({product.reviewCount ?? 0})
+                                                    </span>
                                                 </div>
-                                                <span className="text-[10px] font-medium text-slate-700">
-                                                    {ratingVal > 0 ? ratingVal.toFixed(1) : 'New'}
-                                                </span>
-                                                <span className="text-[10px] text-[#64748B]">
-                                                    ({product.reviewCount ?? 0})
-                                                </span>
-                                            </div>
+                                            )}
                                         </div>
                                     </div>
 
