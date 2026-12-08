@@ -315,126 +315,7 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 sm:gap-2 flex-1 justify-end min-w-0">
-            <div ref={searchBoxRef} className="hidden md:block relative flex-1 min-w-[180px] max-w-sm lg:flex-initial lg:w-[290px] xl:w-[360px]">
-              <form onSubmit={handleSearch} className="relative flex items-center">
-                <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onFocus={() => setSearchFocused(true)}
-                  onChange={(e) => handleSearchInputChange(e.target.value)}
-                  placeholder="Search phones, laptops..."
-                  aria-label="Search products"
-                  className="w-full pl-9 pr-9 py-2 text-[13px] bg-[#F4F6FA] border border-slate-200 rounded-full text-slate-900 placeholder-[#64748B] focus:outline-none focus:bg-white focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/20 transition-all"
-                />
-                {suggestLoading ? (
-                  <Loader2 className="w-3.5 h-3.5 text-[#202D5B] animate-spin absolute right-3" />
-                ) : (
-                  searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => handleSearchInputChange("")}
-                      aria-label="Clear search"
-                      className="absolute right-2.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )
-                )}
-              </form>
-
-              {showDropdown && (
-                <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden z-[70]">
-                  {searchQuery.trim().length >= 2 ? (
-                    <div className="divide-y divide-slate-100">
-                      {suggestLoading && activeSuggestions.length === 0 ? (
-                        <div className="px-3.5 py-3 text-[12px] text-[#64748B] flex items-center gap-2">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#202D5B]" />
-                          Searching catalog...
-                        </div>
-                      ) : activeSuggestions.length > 0 ? (
-                        <>
-                          {activeSuggestions.map((item) => (
-                            <Link
-                              key={item.id}
-                              href={`/pages/products?open=${item.id}`}
-                              onClick={() => {
-                                saveRecentSearch(item.name);
-                                setSearchFocused(false);
-                              }}
-                              className="flex items-center gap-2.5 px-3 py-2 hover:bg-[#F4F6FA] transition-colors"
-                            >
-                              <img
-                                src={item.images?.[0] ?? "/placeholder.jpeg"}
-                                alt={item.name}
-                                className="w-9 h-9 rounded object-contain bg-white border border-slate-200 shrink-0 p-0.5"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <p className="text-[12.5px] font-medium text-slate-900 truncate">
-                                  {item.name}
-                                </p>
-                                <p className="text-[11px] text-[#64748B] truncate">
-                                  {item.brand} · KES {Number(item.price).toLocaleString("en-KE")}
-                                </p>
-                              </div>
-                              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            </Link>
-                          ))}
-                          <button
-                            type="button"
-                            onClick={() => navigateToSearch(searchQuery)}
-                            className="w-full text-left px-3.5 py-2 text-[12px] font-semibold text-[#202D5B] bg-[#F4F6FA] hover:bg-slate-200/70 transition-colors"
-                          >
-                            View all results for &ldquo;{searchQuery.trim()}&rdquo; →
-                          </button>
-                        </>
-                      ) : (
-                        <div className="px-3.5 py-3 text-[12px] text-[#64748B]">
-                          No quick matches. Press Enter to search all products.
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    recentSearches.length > 0 && (
-                      <div className="p-2">
-                        <div className="flex items-center justify-between px-2 py-1">
-                          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-                            Recent searches
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setRecentSearches([]);
-                              try {
-                                window.localStorage.removeItem(RECENT_SEARCHES_KEY);
-                              } catch {
-                                // ignore
-                              }
-                            }}
-                            className="text-[11px] text-[#202D5B] hover:underline"
-                          >
-                            Clear
-                          </button>
-                        </div>
-                        {recentSearches.map((term) => (
-                          <button
-                            key={term}
-                            type="button"
-                            onClick={() => navigateToSearch(term)}
-                            className="w-full flex items-center gap-2 px-2 py-1.5 text-[12.5px] text-slate-700 hover:bg-[#F4F6FA] hover:text-[#202D5B] rounded text-left"
-                          >
-                            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span className="truncate">{term}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )
-                  )}
-                </div>
-              )}
-            </div>
-
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 justify-end">
             <Link
               href={accountHref}
               className="inline-flex items-center gap-1.5 min-h-[44px] px-2 sm:px-2.5 text-[13px] font-medium text-slate-900 hover:text-[#202D5B] rounded hover:bg-[#F4F6FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202D5B]"
@@ -472,27 +353,126 @@ export default function Navbar() {
           </div>
         </div>
 
-        <form onSubmit={handleSearch} className="md:hidden pb-2.5 relative">
-          <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => handleSearchInputChange(e.target.value)}
-            placeholder="Search phones, laptops..."
-            aria-label="Search products"
-            className="w-full pl-9 pr-9 py-2 text-[13px] bg-[#F4F6FA] border border-slate-200 rounded-full text-slate-900 placeholder-[#64748B] focus:outline-none focus:bg-white focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/20"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => handleSearchInputChange("")}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1.5 p-1 text-slate-400 hover:text-slate-700"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </form>
+        <div className="border-t border-slate-100 py-2">
+          <div ref={searchBoxRef} className="relative w-full">
+            <form onSubmit={handleSearch} className="relative flex items-center">
+              <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onChange={(e) => handleSearchInputChange(e.target.value)}
+                placeholder="Search phones, laptops..."
+                aria-label="Search products"
+                className="w-full pl-9 pr-9 py-2 text-[13px] bg-[#F4F6FA] border border-slate-200 rounded-full text-slate-900 placeholder-[#64748B] focus:outline-none focus:bg-white focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/20 transition-all"
+              />
+              {suggestLoading ? (
+                <Loader2 className="w-3.5 h-3.5 text-[#202D5B] animate-spin absolute right-3" />
+              ) : (
+                searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => handleSearchInputChange("")}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/60"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )
+              )}
+            </form>
+
+            {showDropdown && (
+              <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-lg shadow-xl overflow-hidden z-[70]">
+                {searchQuery.trim().length >= 2 ? (
+                  <div className="divide-y divide-slate-100">
+                    {suggestLoading && activeSuggestions.length === 0 ? (
+                      <div className="px-3.5 py-3 text-[12px] text-[#64748B] flex items-center gap-2">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#202D5B]" />
+                        Searching catalog...
+                      </div>
+                    ) : activeSuggestions.length > 0 ? (
+                      <>
+                        {activeSuggestions.map((item) => (
+                          <Link
+                            key={item.id}
+                            href={`/pages/products?open=${item.id}`}
+                            onClick={() => {
+                              saveRecentSearch(item.name);
+                              setSearchFocused(false);
+                            }}
+                            className="flex items-center gap-2.5 px-3 py-2 hover:bg-[#F4F6FA] transition-colors"
+                          >
+                            <img
+                              src={item.images?.[0] ?? "/placeholder.jpeg"}
+                              alt={item.name}
+                              className="w-9 h-9 rounded object-contain bg-white border border-slate-200 shrink-0 p-0.5"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[12.5px] font-medium text-slate-900 truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-[11px] text-[#64748B] truncate">
+                                {item.brand} · KES {Number(item.price).toLocaleString("en-KE")}
+                              </p>
+                            </div>
+                            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          </Link>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => navigateToSearch(searchQuery)}
+                          className="w-full text-left px-3.5 py-2 text-[12px] font-semibold text-[#202D5B] bg-[#F4F6FA] hover:bg-slate-200/70 transition-colors"
+                        >
+                          View all results for &ldquo;{searchQuery.trim()}&rdquo; →
+                        </button>
+                      </>
+                    ) : (
+                      <div className="px-3.5 py-3 text-[12px] text-[#64748B]">
+                        No quick matches. Press Enter to search all products.
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  recentSearches.length > 0 && (
+                    <div className="p-2">
+                      <div className="flex items-center justify-between px-2 py-1">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                          Recent searches
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRecentSearches([]);
+                            try {
+                              window.localStorage.removeItem(RECENT_SEARCHES_KEY);
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className="text-[11px] text-[#202D5B] hover:underline"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      {recentSearches.map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => navigateToSearch(term)}
+                          className="w-full flex items-center gap-2 px-2 py-1.5 text-[12.5px] text-slate-700 hover:bg-[#F4F6FA] hover:text-[#202D5B] rounded text-left"
+                        >
+                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <span className="truncate">{term}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </nav>
 
       {mobileMenuOpen && (
