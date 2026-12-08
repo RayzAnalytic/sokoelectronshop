@@ -43,7 +43,7 @@ function formatKES(amount: number): string {
     })}`;
 }
 
-const ITEMS_PER_PAGE = 8;
+const ITEMS_PER_PAGE = 10;
 
 const PRICE_RANGES = [
     { label: 'All Prices', value: 'All' },
