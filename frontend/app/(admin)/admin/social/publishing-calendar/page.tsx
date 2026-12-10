@@ -979,6 +979,7 @@ function MonthGrid({
                     );
                 })}
             </div>
+            </div>
         </div>
     );
 }
@@ -1043,6 +1044,7 @@ function WeekGrid({
                         </div>
                     );
                 })}
+            </div>
             </div>
         </div>
     );
