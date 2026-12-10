@@ -698,10 +698,16 @@ export default function UsersAndRolesPage() {
     setSaving(true);
     try {
       await adminApi.users.remove(userToDelete.id);
+      const deletedRole = userToDelete.role;
       setUsers((prev) => prev.filter((u) => u.id !== userToDelete.id));
+      setRoles((prev) =>
+        prev.map((r) =>
+          r.name === deletedRole ? { ...r, userCount: Math.max(0, r.userCount - 1) } : r,
+        ),
+      );
       setDeleteOpen(false);
       setUserToDelete(null);
-      toast('User removed');
+      toast('Staff account deleted');
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Failed to remove user');
     } finally {
@@ -978,11 +984,16 @@ export default function UsersAndRolesPage() {
                               </button>
                               <button
                                 onClick={() => {
+                                  if (usr.role === 'Administrator') {
+                                    toast('The primary administrator cannot be deleted');
+                                    return;
+                                  }
                                   setUserToDelete(usr);
                                   setDeleteOpen(true);
                                 }}
-                                className="p-2 rounded bg-white border border-red-200 text-red-600 hover:bg-red-50 active:bg-red-100 transition shrink-0"
-                                title="Delete user"
+                                disabled={usr.role === 'Administrator'}
+                                className="p-2 rounded bg-white border border-red-200 text-red-600 hover:bg-red-50 active:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0"
+                                title={usr.role === 'Administrator' ? 'Primary administrator cannot be deleted' : 'Delete staff user'}
                                 aria-label="Delete user"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />

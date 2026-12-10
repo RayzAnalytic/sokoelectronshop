@@ -153,42 +153,65 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsStaff, IsAdminOrManager]
 
     def perform_destroy(self, instance):
-        if instance.is_administrator:
+        if instance.is_administrator or getattr(instance.user, "is_superuser", False):
             raise PermissionDenied(
                 "The primary administrator cannot be deleted."
             )
+        if self.request and self.request.user and instance.user_id == self.request.user.id:
+            raise PermissionDenied(
+                "You cannot delete your own account."
+            )
 
+        from checkout.models import Order
         from customers.models import CustomerProfile
-        from django.db import IntegrityError
+        from dashboard.pos.models import PosCashMovement, PosCashier, PosSale, PosShift
+        from dashboard.pos.services import get_or_create_cashier
 
         user_id = instance.user_id
+        user_email = getattr(instance.user, "email", "") or ""
+
+        admin_profile = (
+            StaffProfile.objects.select_related("user")
+            .filter(role=ROLE_ADMIN)
+            .exclude(user_id=user_id)
+            .first()
+        )
+        fallback_admin = admin_profile.user if admin_profile else self.request.user
 
         try:
             with transaction.atomic():
-                User.objects.filter(pk=user_id).delete()
-        except IntegrityError as exc:
-            logger.exception(
-                "IntegrityError deleting user %s — cleaning orphan CustomerProfile and retrying",
-                user_id,
-            )
-            try:
+                # 1. Reassign protected POS records (PosShift has on_delete=PROTECT)
+                target_cashier = PosCashier.objects.filter(user_id=user_id).first()
+                if target_cashier is not None:
+                    has_pos_refs = (
+                        PosShift.objects.filter(cashier=target_cashier).exists()
+                        or PosSale.objects.filter(cashier=target_cashier).exists()
+                        or PosCashMovement.objects.filter(cashier=target_cashier).exists()
+                    )
+                    if has_pos_refs and fallback_admin and fallback_admin.pk != user_id:
+                        admin_cashier = get_or_create_cashier(fallback_admin)
+                        PosShift.objects.filter(cashier=target_cashier).update(cashier=admin_cashier)
+                        PosSale.objects.filter(cashier=target_cashier).update(cashier=admin_cashier)
+                        PosCashMovement.objects.filter(cashier=target_cashier).update(cashier=admin_cashier)
+                    PosCashier.objects.filter(pk=target_cashier.pk).delete()
+
+                # 2. Preserve orders & detach user FK so protected order FKs never block delete
+                Order.objects.filter(user_id=user_id).update(user=None)
+
+                # 3. Clean up any customer profile and staff invites
                 CustomerProfile.objects.filter(user_id=user_id).delete()
-                with transaction.atomic():
-                    User.objects.filter(pk=user_id).delete()
-            except Exception as retry_exc:
-                logger.exception(
-                    "Retry delete failed for user %s", user_id,
-                )
-                raise ValidationError(
-                    {"detail": f"Cannot delete this user: {retry_exc}"}
-                )
+                if user_email:
+                    StaffInvite.objects.filter(email__iexact=user_email).delete()
+                StaffInvite.objects.filter(invited_by_id=user_id).update(invited_by=None)
+                StaffInvite.objects.filter(accepted_by_id=user_id).update(accepted_by=None)
+
+                # 4. Delete StaffProfile & Auth User
+                User.objects.filter(pk=user_id).delete()
         except Exception as exc:
-            logger.exception("Failed to delete user %s", user_id)
+            logger.exception("Failed to delete staff user %s", user_id)
             raise ValidationError(
                 {"detail": f"Cannot delete this user: {exc}"}
             )
-
-        CustomerProfile.objects.filter(user_id=user_id).delete()
 
 
 @api_view(["POST"])
