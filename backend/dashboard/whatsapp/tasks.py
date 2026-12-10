@@ -1528,13 +1528,26 @@ def _wa_execute_extra_tool(name: str, args: dict, conv: WhatsAppConversation, fr
 
 def _run_whatsapp_ai_reply(conv: WhatsAppConversation, inbound_body: str) -> str:
     import json as _json
+    import time as _time
     from django.core.cache import cache
     from openai import OpenAI, RateLimitError, APIError
     from ai import services as ai_services
 
+    admin_cfg = ai_services._admin_ai_settings()
+    if admin_cfg is not None and not admin_cfg.enabled:
+        logger.info("WHATSAPP_BOT: disabled via Admin AISettings")
+        return "bot:disabled_by_admin"
+
+    active_provider = "groq"
+    base_url = "https://api.groq.com/openai/v1"
     api_key = getattr(settings, "GROQ_API_KEY", "") or ""
+    if admin_cfg is not None and admin_cfg.resolved_api_key():
+        active_provider = (admin_cfg.provider or "groq").lower()
+        api_key = admin_cfg.resolved_api_key()
+        base_url = admin_cfg.resolved_base_url() or base_url
+
     if not api_key:
-        logger.warning("WHATSAPP_BOT: GROQ_API_KEY is empty; skipping AI reply")
+        logger.warning("WHATSAPP_BOT: AI API key is empty; skipping AI reply")
         return "bot:no_groq_key"
 
     rl_secs = int(getattr(settings, "WHATSAPP_BOT_RATE_LIMIT_SECONDS", 5) or 0)
@@ -1581,7 +1594,13 @@ def _run_whatsapp_ai_reply(conv: WhatsAppConversation, inbound_body: str) -> str
         messages.append({"role": role, "content": hm.body})
     messages.append({"role": "user", "content": inbound_body})
 
-    client = OpenAI(api_key=api_key, base_url="https://api.groq.com/openai/v1")
+    if admin_cfg is not None and admin_cfg.model and not getattr(settings, "WHATSAPP_BOT_MODEL", ""):
+        model_name = admin_cfg.model
+    _wa_started = _time.monotonic()
+    _wa_tokens_in = 0
+    _wa_tokens_out = 0
+
+    client = OpenAI(api_key=api_key, base_url=base_url)
     tools = ai_services.build_tool_schemas(is_authenticated=False) + _wa_extra_tool_schemas()
     reply_text = ""
 
@@ -1589,7 +1608,7 @@ def _run_whatsapp_ai_reply(conv: WhatsAppConversation, inbound_body: str) -> str
         kwargs = {
             "model": model_name,
             "messages": messages,
-            "temperature": 0.3,
+            "temperature": float(admin_cfg.temperature) if (admin_cfg and admin_cfg.temperature is not None) else 0.3,
             "max_tokens": 900,
             "parallel_tool_calls": False,
             "tools": tools,
@@ -1604,6 +1623,10 @@ def _run_whatsapp_ai_reply(conv: WhatsAppConversation, inbound_body: str) -> str
             else:
                 raise
 
+        usage = getattr(resp, "usage", None)
+        if usage is not None:
+            _wa_tokens_in += int(getattr(usage, "prompt_tokens", 0) or 0)
+            _wa_tokens_out += int(getattr(usage, "completion_tokens", 0) or 0)
         choice = resp.choices[0].message
         tool_calls = getattr(choice, "tool_calls", None) or []
         if not tool_calls:
@@ -1652,6 +1675,25 @@ def _run_whatsapp_ai_reply(conv: WhatsAppConversation, inbound_body: str) -> str
         reply_text = f"Hi! Welcome to {shop_name}. How can I help you with products, comparisons, or delivery today?"
 
     reply_text = reply_text.replace("**", "*")
+
+    try:
+        from dashboard.aiautomations.models import AIUsageLog
+
+        if _wa_tokens_in == 0 and _wa_tokens_out == 0:
+            _wa_tokens_in = max(1, sum(len(str(m.get("content", ""))) for m in messages) // 4)
+            _wa_tokens_out = max(1, len(reply_text) // 4)
+        AIUsageLog.objects.create(
+            feature="automation",
+            model=model_name,
+            provider=active_provider,
+            tokens_in=_wa_tokens_in,
+            tokens_out=_wa_tokens_out,
+            cost_kes=round((_wa_tokens_in / 1_000_000) * 18.0 + (_wa_tokens_out / 1_000_000) * 40.0, 4),
+            request_id=f"wa:{conv.pk}",
+            latency_ms=int((_time.monotonic() - _wa_started) * 1000),
+        )
+    except Exception:
+        logger.debug("Skipped AIUsageLog write for WhatsApp bot", exc_info=True)
 
     _send_via_meta(
         contact=conv.contact,

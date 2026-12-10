@@ -89,6 +89,8 @@ class AISettings(models.Model):
         return obj
 
     def resolved_api_key(self) -> str:
+        import os
+
         env_map = {
             "groq": "GROQ_API_KEY",
             "openai": "OPENAI_API_KEY",
@@ -97,7 +99,7 @@ class AISettings(models.Model):
             "anthropic": "ANTHROPIC_API_KEY",
         }
         env_name = env_map.get(self.provider)
-        env_val = getattr(settings, env_name, "") if env_name else ""
+        env_val = (getattr(settings, env_name, "") or os.getenv(env_name, "")) if env_name else ""
         return self.api_key or env_val or ""
 
     def resolved_base_url(self) -> str:
@@ -107,7 +109,7 @@ class AISettings(models.Model):
             "groq": "https://api.groq.com/openai/v1",
             "openai": "https://api.openai.com/v1",
             "openrouter": "https://openrouter.ai/api/v1",
-            "gemini": "https://generativelanguage.googleapis.com/v1beta",
+            "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/",
             "anthropic": "https://api.anthropic.com/v1",
         }
         return defaults.get(self.provider, "")

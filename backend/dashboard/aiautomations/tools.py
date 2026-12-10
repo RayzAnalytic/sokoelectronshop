@@ -212,6 +212,14 @@ def _settings_model():
     return _find_model("core.Setting", "core.StoreSetting", "settings.Setting")
 
 
+def _chat_session_model():
+    return _find_model("ai.ChatSession")
+
+
+def _chat_message_model():
+    return _find_model("ai.ChatMessage")
+
+
 def _fields(model) -> set[str]:
     return {f.name for f in model._meta.get_fields()}
 
@@ -1678,6 +1686,21 @@ def tool_attention_summary() -> dict:
         if pending_returns:
             results.append({"item": "Pending returns", "count": pending_returns, "href": "/admin/returnsrefunds"})
 
+    ChatMsg = _chat_message_model()
+    if ChatMsg is not None:
+        cutoff = timezone.now() - timedelta(days=7)
+        unanswered = ChatMsg.objects.filter(
+            role="assistant",
+            created_at__gte=cutoff,
+            content__icontains="having trouble finding",
+        ).count()
+        if unanswered:
+            results.append({
+                "item": "Unanswered customer AI queries (7d)",
+                "count": unanswered,
+                "href": "/admin",
+            })
+
     results.sort(key=lambda x: x["count"], reverse=True)
 
     if not results:
@@ -2852,6 +2875,123 @@ def tool_compare_periods(days: int = 7) -> dict:
     }
 
 
+def tool_customer_ai_summary(days: int = 7) -> dict:
+    ChatSession = _chat_session_model()
+    ChatMessage = _chat_message_model()
+    if ChatSession is None or ChatMessage is None:
+        return _empty("Customer AI app is not installed.")
+
+    cutoff = timezone.now() - timedelta(days=max(1, int(days)))
+    sessions_qs = ChatSession.objects.filter(created_at__gte=cutoff)
+    msgs_qs = ChatMessage.objects.filter(created_at__gte=cutoff)
+
+    total_sessions = ChatSession.objects.count()
+    recent_sessions = sessions_qs.count()
+    auth_sessions = sessions_qs.filter(user__isnull=False).count()
+    anon_sessions = recent_sessions - auth_sessions
+    user_msgs = msgs_qs.filter(role="user").count()
+    assistant_msgs = msgs_qs.filter(role="assistant").count()
+    with_products = sum(1 for m in msgs_qs.filter(role="assistant").only("products") if m.products)
+
+    return {
+        "days": days,
+        "totalSessionsAllTime": total_sessions,
+        "recentSessions": recent_sessions,
+        "authenticatedSessions": auth_sessions,
+        "anonymousSessions": anon_sessions,
+        "userMessages": user_msgs,
+        "assistantReplies": assistant_msgs,
+        "repliesWithProducts": with_products,
+        "table": {
+            "headers": ["Metric", "Value"],
+            "rows": [
+                [f"Customer AI sessions ({days}d)", str(recent_sessions)],
+                ["Signed-in / Guest", f"{auth_sessions} / {anon_sessions}"],
+                ["Customer questions", str(user_msgs)],
+                ["Replies with product cards", str(with_products)],
+                ["All-time sessions", str(total_sessions)],
+            ],
+        },
+        "summary": (
+            f"Customer AI handled {recent_sessions} session(s) and {user_msgs} question(s) "
+            f"in the last {days} days ({with_products} replies included product cards)."
+        ),
+    }
+
+
+def tool_customer_ai_recent_chats(limit: int = 15) -> dict:
+    ChatSession = _chat_session_model()
+    if ChatSession is None:
+        return _empty("Customer AI app is not installed.")
+
+    mask = _masking_enabled()
+    sessions = list(ChatSession.objects.select_related("user").order_by("-updated_at")[: max(1, min(int(limit), 50))])
+    rows = []
+    for s in sessions:
+        last_user = s.messages.filter(role="user").order_by("-created_at").first()
+        who = "Guest"
+        if s.user:
+            raw = getattr(s.user, "email", None) or getattr(s.user, "username", str(s.user_id))
+            who = _mask(str(raw), mask) if mask else str(raw)
+        rows.append({
+            "session_id": str(s.id),
+            "customer": who,
+            "title": s.title or (last_user.content[:60] if last_user else "(empty)"),
+            "last_question": (last_user.content[:100] if last_user else ""),
+            "message_count": s.messages.count(),
+            "updated_at": _date_label(s.updated_at),
+        })
+
+    if not rows:
+        return _empty("No customer AI chat sessions found yet.")
+
+    return {
+        "items": rows,
+        "table": {
+            "headers": ["Customer", "Last Question", "Msgs", "Updated"],
+            "rows": [[r["customer"], r["last_question"][:50], str(r["message_count"]), r["updated_at"]] for r in rows],
+        },
+        "summary": f"Found {len(rows)} recent customer AI chat session(s).",
+    }
+
+
+def tool_customer_ai_unanswered_queries(days: int = 7, limit: int = 20) -> dict:
+    ChatMessage = _chat_message_model()
+    if ChatMessage is None:
+        return _empty("Customer AI app is not installed.")
+
+    cutoff = timezone.now() - timedelta(days=max(1, int(days)))
+    misses = list(
+        ChatMessage.objects.select_related("session")
+        .filter(role="assistant", created_at__gte=cutoff, content__icontains="having trouble finding")
+        .order_by("-created_at")[: max(1, min(int(limit), 50))]
+    )
+    rows = []
+    for m in misses:
+        prev_q = (
+            ChatMessage.objects.filter(session=m.session, role="user", created_at__lte=m.created_at)
+            .order_by("-created_at")
+            .first()
+        )
+        rows.append({
+            "session_id": str(m.session_id),
+            "query": prev_q.content[:120] if prev_q else "",
+            "created_at": _date_label(m.created_at),
+        })
+
+    if not rows:
+        return {"items": [], "summary": f"No unanswered customer AI queries in the last {days} days."}
+
+    return {
+        "items": rows,
+        "table": {
+            "headers": ["Customer Query", "Date"],
+            "rows": [[r["query"], r["created_at"]] for r in rows],
+        },
+        "summary": f"{len(rows)} customer AI query(s) could not find matching products in the last {days} days.",
+    }
+
+
 TOOL_REGISTRY: dict[str, Callable[..., dict]] = {
     "diagnose_models": tool_diagnose_models,
     "get_daily_digest": tool_daily_digest,
@@ -2920,6 +3060,9 @@ TOOL_REGISTRY: dict[str, Callable[..., dict]] = {
     "list_recent_reports": tool_recent_reports,
     "explain_last_export": tool_explain_last_export,
     "compare_periods": tool_compare_periods,
+    "get_customer_ai_summary": tool_customer_ai_summary,
+    "get_customer_ai_recent_chats": tool_customer_ai_recent_chats,
+    "get_customer_ai_unanswered_queries": tool_customer_ai_unanswered_queries,
 }
 
 
@@ -3372,6 +3515,28 @@ TOOL_SCHEMAS: list[dict] = [
         "description": "Compare revenue and order count vs the previous N-day window.",
         "parameters": {"type": "object", "properties": {
             "days": {"type": "integer", "default": 7},
+        }},
+    }},
+    {"type": "function", "function": {
+        "name": "get_customer_ai_summary",
+        "description": "Customer-side storefront AI usage summary (sessions, questions, product recommendations).",
+        "parameters": {"type": "object", "properties": {
+            "days": {"type": "integer", "default": 7},
+        }},
+    }},
+    {"type": "function", "function": {
+        "name": "get_customer_ai_recent_chats",
+        "description": "List recent customer-side storefront AI chat sessions and last questions.",
+        "parameters": {"type": "object", "properties": {
+            "limit": {"type": "integer", "default": 15},
+        }},
+    }},
+    {"type": "function", "function": {
+        "name": "get_customer_ai_unanswered_queries",
+        "description": "Customer-side AI questions that failed to find products (catalog/demand gaps).",
+        "parameters": {"type": "object", "properties": {
+            "days": {"type": "integer", "default": 7},
+            "limit": {"type": "integer", "default": 20},
         }},
     }},
 ]

@@ -68,7 +68,23 @@ PROVIDERS = {
 }
 
 
+def _admin_ai_settings():
+    """Return the shared AISettings row (pk=1) if it exists in DB."""
+    try:
+        from dashboard.aiautomations.models import AISettings
+
+        return AISettings.objects.filter(pk=1).first()
+    except Exception:
+        return None
+
+
 def _active_provider() -> str:
+    admin_cfg = _admin_ai_settings()
+    if admin_cfg and admin_cfg.provider:
+        admin_prov = admin_cfg.provider.lower()
+        if admin_prov in PROVIDERS or admin_prov in ("openai", "custom"):
+            return admin_prov
+
     name = (
         getattr(settings, "AI_PROVIDER", "")
         or os.getenv("AI_PROVIDER", "groq")
@@ -82,6 +98,22 @@ def _active_provider() -> str:
 
 
 def _provider_config(provider: str) -> dict:
+    admin_cfg = _admin_ai_settings()
+    if admin_cfg and (admin_cfg.provider or "").lower() == provider:
+        key = admin_cfg.resolved_api_key()
+        base_url = admin_cfg.resolved_base_url()
+        model = admin_cfg.model or (PROVIDERS.get(provider, {}).get("default_model") or "")
+        if key:
+            return {
+                "base_url": base_url,
+                "model": model,
+                "key": key,
+                "key_env": f"AISettings({provider})",
+                "provider": provider,
+                "temperature": float(admin_cfg.temperature if admin_cfg.temperature is not None else 0.3),
+                "max_tokens": int(admin_cfg.max_output_tokens or 1200),
+            }
+
     cfg = PROVIDERS[provider]
 
     model = (
@@ -107,6 +139,8 @@ def _provider_config(provider: str) -> dict:
         "key": key,
         "key_env": cfg["key_env"],
         "provider": provider,
+        "temperature": 0.3,
+        "max_tokens": 1200,
     }
 
 
@@ -150,8 +184,8 @@ def call_model(messages: list[dict], tools: list[dict]):
     kwargs = {
         "model": cfg["model"],
         "messages": messages,
-        "temperature": 0.3,
-        "max_tokens": 1200,
+        "temperature": cfg.get("temperature", 0.3),
+        "max_tokens": cfg.get("max_tokens", 1200),
         "parallel_tool_calls": False,
     }
 
@@ -845,16 +879,93 @@ def _derive_chips(tools_called: list[str]) -> list[str]:
     return seen[:3]
 
 
+def _check_admin_ai_guards() -> None:
+    admin_cfg = _admin_ai_settings()
+    if admin_cfg is None:
+        return
+    if not admin_cfg.enabled:
+        raise AIConfigurationError("AI assistant is currently disabled by administrator.")
+    if admin_cfg.monthly_token_cap and admin_cfg.monthly_token_cap > 0:
+        try:
+            from django.db.models import Sum
+            from dashboard.aiautomations.models import AIUsageLog
+
+            month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            agg = AIUsageLog.objects.filter(created_at__gte=month_start).aggregate(
+                ti=Sum("tokens_in"), to=Sum("tokens_out")
+            )
+            used = int(agg["ti"] or 0) + int(agg["to"] or 0)
+            if used >= admin_cfg.monthly_token_cap:
+                raise AIRateLimitError("Monthly AI token budget reached. Please try again later.")
+        except AIRateLimitError:
+            raise
+        except Exception:
+            pass
+
+
+def _record_customer_ai_usage(
+    *,
+    session: ChatSession,
+    user,
+    tokens_in: int,
+    tokens_out: int,
+    latency_ms: int,
+) -> None:
+    try:
+        from dashboard.aiautomations.models import AIUsageLog
+
+        provider = _active_provider()
+        cfg = _provider_config(provider)
+        cost_kes = round((tokens_in / 1_000_000) * 18.0 + (tokens_out / 1_000_000) * 40.0, 4)
+        AIUsageLog.objects.create(
+            feature="search",
+            model=cfg.get("model", ""),
+            provider=provider,
+            tokens_in=max(0, int(tokens_in)),
+            tokens_out=max(0, int(tokens_out)),
+            cost_kes=cost_kes,
+            user=user if (user and getattr(user, "is_authenticated", False)) else None,
+            request_id=str(session.id)[:64],
+            latency_ms=max(0, int(latency_ms)),
+        )
+    except Exception:
+        logger.debug("Skipped AIUsageLog write for customer AI", exc_info=True)
+
+
 def run_chat_turn(session: ChatSession, user_message: str, request) -> ChatTurnResult:
+    import time
+
+    _check_admin_ai_guards()
+    started = time.monotonic()
+
     is_authenticated = bool(
         request
         and getattr(request, "user", None)
         and request.user.is_authenticated
     )
+    user_obj = request.user if is_authenticated else None
+
+    if not session.title and user_message:
+        session.title = user_message.strip()[:120]
+        session.save(update_fields=["title", "updated_at"])
+
+    is_first_turn = not session.messages.exists()
 
     ChatMessage.objects.create(
         session=session, role=ChatMessage.ROLE_USER, content=user_message,
     )
+
+    if is_first_turn:
+        try:
+            from dashboard.aiautomations.services import dispatch
+
+            dispatch(
+                "customer.first_message",
+                {"session_id": str(session.id), "message": user_message[:200]},
+                dedupe_key=f"ai_first:{session.id}",
+            )
+        except Exception:
+            pass
 
     messages: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
     messages.extend(build_history(session))
@@ -867,9 +978,15 @@ def run_chat_turn(session: ChatSession, user_message: str, request) -> ChatTurnR
     tools_called: list[str] = []
     requires_auth = False
     final_text = ""
+    total_in = 0
+    total_out = 0
 
     for _ in range(MAX_TOOL_ITERATIONS):
         response = call_model(messages, tools)
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            total_in += int(getattr(usage, "prompt_tokens", 0) or 0)
+            total_out += int(getattr(usage, "completion_tokens", 0) or 0)
         choice = response.choices[0].message
         tool_calls = getattr(choice, "tool_calls", None) or []
 
@@ -933,15 +1050,33 @@ def run_chat_turn(session: ChatSession, user_message: str, request) -> ChatTurnR
 
     products = [collected_products_by_id[pid] for pid in collected_product_ids[:6]]
 
+    chips = _derive_chips(tools_called)
     ChatMessage.objects.create(
-        session=session, role=ChatMessage.ROLE_ASSISTANT, content=final_text,
+        session=session,
+        role=ChatMessage.ROLE_ASSISTANT,
+        content=final_text,
+        products=products,
+        chips=chips,
+        metadata={"tools_called": tools_called, "requires_auth": requires_auth},
     )
     session.save(update_fields=["updated_at"])
+
+    if total_in == 0 and total_out == 0:
+        total_in = max(1, sum(len(str(m.get("content", ""))) for m in messages) // 4)
+        total_out = max(1, len(final_text) // 4)
+
+    _record_customer_ai_usage(
+        session=session,
+        user=user_obj,
+        tokens_in=total_in,
+        tokens_out=total_out,
+        latency_ms=int((time.monotonic() - started) * 1000),
+    )
 
     return ChatTurnResult(
         session=session,
         text=final_text,
         products=products,
-        chips=_derive_chips(tools_called),
+        chips=chips,
         requires_auth=requires_auth,
     )

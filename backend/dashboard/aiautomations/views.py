@@ -190,9 +190,25 @@ def overview(request):
     budget = float(cfg.monthly_budget_kes or 0)
     budget_used_pct = int(round((cost / budget) * 100)) if budget else 0
 
+    customer_sessions_total = 0
+    customer_sessions_today = 0
+    customer_messages_today = 0
+    try:
+        from ai.models import ChatMessage as CustomerChatMessage, ChatSession as CustomerChatSession
+
+        today = now.date()
+        customer_sessions_total = CustomerChatSession.objects.count()
+        customer_sessions_today = CustomerChatSession.objects.filter(created_at__date=today).count()
+        customer_messages_today = CustomerChatMessage.objects.filter(created_at__date=today, role="user").count()
+    except Exception:
+        pass
+
     return Response(
         {
             "assistantStatus": "Active" if cfg.enabled else "Inactive",
+            "customerSessionsTotal": customer_sessions_total,
+            "customerSessionsToday": customer_sessions_today,
+            "customerMessagesToday": customer_messages_today,
             "activeAutomations": AIAutomation.objects.filter(status="Active").count(),
             "totalAutomations": AIAutomation.objects.count(),
             "automationsEnabled": AIAutomation.objects.filter(is_enabled=True).count(),
@@ -260,6 +276,14 @@ def digest(request):
         severity="medium", is_dismissed=False, acknowledged_at__isnull=True
     ).count()
 
+    customer_chats_today = 0
+    try:
+        from ai.models import ChatSession as CustomerChatSession
+
+        customer_chats_today = CustomerChatSession.objects.filter(created_at__date=today).count()
+    except Exception:
+        pass
+
     return Response(
         {
             "items": [
@@ -283,6 +307,11 @@ def digest(request):
                     "label": "Warnings",
                     "value": str(medium_alerts),
                     "tone": "amber" if medium_alerts else "slate",
+                },
+                {
+                    "label": "Customer AI chats today",
+                    "value": str(customer_chats_today),
+                    "tone": "violet",
                 },
             ],
             "generatedAt": now.isoformat(),
@@ -973,32 +1002,97 @@ def content_bulk(request):
     return Response({"jobId": job_id, "count": len(ser.validated_data["product_ids"])})
 
 
+_SEARCH_CFG_CACHE_KEY = "aiautomations:search_config"
+
+
 @api_view(["GET", "PATCH"])
 @permission_classes([IsAdminUser])
 def search_config(request):
+    from django.core.cache import cache
+
     cfg = AISettings.get_solo()
+    defaults = {
+        "natural_language": True,
+        "personalized": True,
+        "explain": False,
+        "cross_sell": True,
+    }
+    stored = cache.get(_SEARCH_CFG_CACHE_KEY) or defaults
     if request.method == "GET":
+        return Response({"enabled": cfg.enabled, **defaults, **stored})
+
+    if not CanEditAISettings().has_permission(request, None):
         return Response(
-            {
-                "enabled": cfg.enabled,
-                "natural_language": True,
-                "personalized": True,
-                "explain": False,
-                "cross_sell": True,
-            }
+            {"detail": "You do not have permission to change AI search config."},
+            status=status.HTTP_403_FORBIDDEN,
         )
-    return Response({"detail": "ok"})
+
+    data = request.data or {}
+    if "enabled" in data:
+        cfg.enabled = bool(data["enabled"])
+        cfg.updated_by = request.user
+        cfg.save(update_fields=["enabled", "updated_by", "updated_at"])
+
+    updated = {**defaults, **stored}
+    for k in defaults:
+        if k in data:
+            updated[k] = bool(data[k])
+    cache.set(_SEARCH_CFG_CACHE_KEY, updated, timeout=None)
+    _audit(request, "settings_update", args={"search_config": updated, "enabled": cfg.enabled})
+    return Response({"enabled": cfg.enabled, **updated})
 
 
 @api_view(["GET"])
 @permission_classes([IsAdminUser])
 def search_analytics(request):
+    from collections import Counter
+
+    top_searches = []
+    zero_result_searches = []
+    ai_conversions = 0
+    rate = 0.0
+    try:
+        from ai.models import ChatMessage as CustomerChatMessage
+
+        cutoff = timezone.now() - timedelta(days=30)
+        user_msgs = list(
+            CustomerChatMessage.objects.filter(role="user", created_at__gte=cutoff)
+            .values_list("content", flat=True)[:500]
+        )
+        counts = Counter(m.strip()[:80] for m in user_msgs if m and m.strip())
+        top_searches = [{"query": q, "count": c} for q, c in counts.most_common(10)]
+
+        assistant_msgs = list(
+            CustomerChatMessage.objects.filter(role="assistant", created_at__gte=cutoff)
+            .select_related("session")
+            .order_by("-created_at")[:500]
+        )
+        with_cards = 0
+        for am in assistant_msgs:
+            if am.products:
+                with_cards += 1
+            elif "having trouble finding" in (am.content or "").lower():
+                pq = (
+                    CustomerChatMessage.objects.filter(
+                        session=am.session, role="user", created_at__lte=am.created_at
+                    )
+                    .order_by("-created_at")
+                    .first()
+                )
+                if pq and pq.content:
+                    zero_result_searches.append({"query": pq.content.strip()[:80]})
+        ai_conversions = with_cards
+        total_a = len(assistant_msgs)
+        rate = round((with_cards / total_a) * 100, 1) if total_a else 0.0
+    except Exception:
+        pass
+
     return Response(
         {
-            "top_searches": [],
-            "zero_result_searches": [],
-            "ai_conversions": 0,
-            "search_to_cart_rate": 0,
+            "top_searches": top_searches,
+            "zero_result_searches": zero_result_searches[:10],
+            "ai_conversions": ai_conversions,
+            "search_to_cart_rate": rate,
         }
     )
 
@@ -1006,11 +1100,28 @@ def search_analytics(request):
 @api_view(["GET"])
 @permission_classes([IsAdminUser])
 def search_data_quality(request):
+    attr_pct = 0
+    content_pct = 0
+    keywords = 0
+    try:
+        from catalog.models import Product
+
+        prods = list(Product.objects.all()[:1000])
+        n = len(prods)
+        if n:
+            with_brand_cat = sum(1 for p in prods if getattr(p, "brand_id", None) and getattr(p, "category_id", None))
+            with_desc = sum(1 for p in prods if len((getattr(p, "description", "") or "").strip()) >= 20)
+            attr_pct = int(round((with_brand_cat / n) * 100))
+            content_pct = int(round((with_desc / n) * 100))
+            keywords = sum(len((getattr(p, "name", "") or "").split()) for p in prods)
+    except Exception:
+        pass
+
     return Response(
         {
-            "attribute_completeness": 72,
-            "content_quality": 81,
-            "aeo_keywords": 148,
+            "attribute_completeness": attr_pct,
+            "content_quality": content_pct,
+            "aeo_keywords": keywords,
         }
     )
 
