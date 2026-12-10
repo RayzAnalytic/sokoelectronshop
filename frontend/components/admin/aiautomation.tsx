@@ -988,7 +988,14 @@ export default function AIAutomationCopilot({
             const retryDepth = opts._retryDepth ?? 0;
             if (retryDepth === 0 && isThinking) return;
 
-            const convId = await ensureConversation();
+            let convId: string;
+            try {
+                convId = await ensureConversation();
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : 'Could not start AI conversation.';
+                pushToast({ type: 'error', message: msg });
+                return;
+            }
             const useAttachments = opts.attachmentsOverride ?? attachments;
 
             const setMessagesForConv = (updater: (prev: ChatMessage[]) => ChatMessage[]) => {

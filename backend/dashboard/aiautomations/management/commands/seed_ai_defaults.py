@@ -65,19 +65,22 @@ class Command(BaseCommand):
     help = "Seed default AIAutomations and generate initial alerts/insights."
 
     def handle(self, *args, **options):
-        cfg = AISettings.get_solo()
-        if not cfg.enabled:
-            cfg.enabled = True
-            cfg.save(update_fields=["enabled", "updated_at"])
+        cfg, cfg_created = AISettings.objects.get_or_create(
+            pk=1,
+            defaults={"enabled": True},
+        )
+        if cfg_created:
+            self.stdout.write("Created AISettings(pk=1) with enabled=True")
 
         created = 0
-        for row in DEFAULTS:
-            _, was_created = AIAutomation.objects.get_or_create(
-                name=row["name"],
-                defaults=row,
-            )
-            if was_created:
-                created += 1
+        if not AIAutomation.objects.exists():
+            for row in DEFAULTS:
+                _, was_created = AIAutomation.objects.get_or_create(
+                    name=row["name"],
+                    defaults=row,
+                )
+                if was_created:
+                    created += 1
 
         res = generate_insights()
         self.stdout.write(

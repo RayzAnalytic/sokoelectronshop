@@ -1,5 +1,7 @@
 export const API_BASE = (() => {
-    const env = process.env.NEXT_PUBLIC_API_BASE_URL;
+    const env =
+        process.env.NEXT_PUBLIC_API_BASE_URL ||
+        process.env.NEXT_PUBLIC_API_URL;
     if (env) return env.replace(/\/$/, '');
     if (
         typeof window !== 'undefined' &&
