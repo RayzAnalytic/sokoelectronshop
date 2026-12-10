@@ -238,6 +238,16 @@ const PrintStyles = () => (
         page-break-after: auto;
         break-after: auto;
       }
+      .thermal-receipt {
+        width: ${THERMAL_LABEL_WIDTH_MM}mm;
+        padding: 3mm 4mm;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        color: #000000;
+        background: #ffffff;
+        font-family: 'Courier New', ui-monospace, monospace;
+      }
       .thermal-divider {
         border-top: 1pt dashed #000000;
         margin: 1.5mm 0;
@@ -914,7 +924,7 @@ function OrderDetailPage({
 
   const [newNote, setNewNote] = useState('');
 
-  const [printMode, setPrintMode] = useState<'labels' | null>(null);
+  const [printMode, setPrintMode] = useState<'labels' | 'receipt' | null>(null);
   const [labelPrintBusy, setLabelPrintBusy] = useState(false);
 
   const receiptRef = useRef<HTMLDivElement | null>(null);
@@ -1065,8 +1075,14 @@ function OrderDetailPage({
     setPrintMode('labels');
   };
 
+  const handlePrintThermalReceipt = () => {
+    if (!order || labelPrintBusy) return;
+    setLabelPrintBusy(true);
+    setPrintMode('receipt');
+  };
+
   useEffect(() => {
-    if (printMode !== 'labels' || !order) return;
+    if (!printMode || !order) return;
 
     let cancelled = false;
     const printRef = order.reference;
@@ -1082,13 +1098,14 @@ function OrderDetailPage({
       setPrintMode(null);
       setLabelPrintBusy(false);
 
+      const actionLabel =
+        printMode === 'receipt'
+          ? `[System] Printed thermal receipt · ${new Date().toISOString()}`
+          : `[System] Printed ${itemCount} thermal warranty label${itemCount === 1 ? '' : 's'} · ${new Date().toISOString()}`;
       adminApi.orders
-        .addNote(
-          printRef,
-          `[System] Printed ${itemCount} thermal warranty label${itemCount === 1 ? '' : 's'} · ${new Date().toISOString()}`,
-        )
-        .then(() => flash('Labels printed'))
-        .catch(() => flash('Labels printed · audit log failed'));
+        .addNote(printRef, actionLabel)
+        .then(() => flash(printMode === 'receipt' ? 'Receipt printed' : 'Labels printed'))
+        .catch(() => flash(printMode === 'receipt' ? 'Receipt printed' : 'Labels printed · audit log failed'));
 
       window.removeEventListener('afterprint', onAfterPrint);
     };
@@ -1230,9 +1247,13 @@ function OrderDetailPage({
         </div>
       )}
 
-      {printMode === 'labels' && (
+      {printMode && (
         <div className="thermal-page">
-          <ThermalSticker order={order} shop={shop} />
+          {printMode === 'receipt' ? (
+            <ThermalOrderReceipt order={order} mpesaRef={mpesaRef} qrValue={receiptQrValue} shop={shop} vatRate={vatRate} />
+          ) : (
+            <ThermalSticker order={order} shop={shop} />
+          )}
         </div>
       )}
 
@@ -1281,12 +1302,25 @@ function OrderDetailPage({
               <span className="hidden sm:inline">Receipt PDF</span>
             </button>
             <button
+              onClick={handlePrintThermalReceipt}
+              disabled={labelPrintBusy || actionBusy}
+              title="Prints 80mm thermal receipt"
+              className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-2 rounded text-[13px] disabled:opacity-60"
+            >
+              {labelPrintBusy && printMode === 'receipt' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Printer className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">Print Receipt</span>
+            </button>
+            <button
               onClick={handlePrintLabels}
               disabled={labelPrintBusy || actionBusy}
               title={`Prints one ${THERMAL_LABEL_WIDTH_MM}×${THERMAL_LABEL_HEIGHT_MM}mm warranty sticker listing all items`}
               className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2.5 py-2 rounded text-[13px] disabled:opacity-60"
             >
-              {labelPrintBusy ? (
+              {labelPrintBusy && printMode === 'labels' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
                 <Printer className="w-3.5 h-3.5" />
@@ -1770,6 +1804,70 @@ function OrderDetailPage({
   );
 }
 
+function ThermalOrderReceipt({
+  order,
+  mpesaRef,
+  qrValue,
+  shop = SHOP,
+  vatRate = '16',
+}: {
+  order: AdminOrderDetail;
+  mpesaRef: string;
+  qrValue: string;
+  shop?: ShopInfo;
+  vatRate?: string;
+}) {
+  return (
+    <div className="thermal-receipt">
+      <div className="thermal-header">
+        <div className="thermal-header-title">{shop.displayName}</div>
+        <div className="thermal-header-sub">{shop.address}</div>
+        <div className="thermal-header-sub">{shop.phone} · PIN: {shop.vatPin}</div>
+      </div>
+      <div className="thermal-divider" />
+      <div>
+        <div className="thermal-row"><span className="thermal-label">ORDER:</span><span className="thermal-value thermal-value-mono">#{order.reference}</span></div>
+        <div className="thermal-row"><span className="thermal-label">DATE:</span><span className="thermal-value">{formatDate(order.created_at)}</span></div>
+        <div className="thermal-row"><span className="thermal-label">CUSTOMER:</span><span className="thermal-value">{order.customer_name || 'Walk-in'}</span></div>
+        <div className="thermal-row"><span className="thermal-label">PAYMENT:</span><span className="thermal-value">{order.payment_method}</span></div>
+        {mpesaRef && mpesaRef !== '—' && <div className="thermal-row"><span className="thermal-label">M-PESA REF:</span><span className="thermal-value thermal-value-mono">{mpesaRef}</span></div>}
+      </div>
+      <div className="thermal-divider" />
+      <div className="thermal-products">
+        {order.items.map((item) => (
+          <div key={item.id} className="thermal-product-item">
+            <span className="thermal-product-name">
+              {item.name}
+              <div style={{ fontSize: '7pt' }}>{item.quantity} × {formatKES(item.price)}</div>
+            </span>
+            <span className="thermal-product-qty">{formatKES(item.subtotal)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="thermal-divider" />
+      <div>
+        <div className="thermal-row"><span>Subtotal</span><span className="thermal-value">{formatKES(order.subtotal)}</span></div>
+        {parseFloat(order.discount) > 0 && <div className="thermal-row"><span>Discount</span><span className="thermal-value">-{formatKES(order.discount)}</span></div>}
+        {parseFloat(order.shipping) > 0 && <div className="thermal-row"><span>Shipping</span><span className="thermal-value">{formatKES(order.shipping)}</span></div>}
+        <div className="thermal-row"><span>VAT ({vatRate}%)</span><span className="thermal-value">{formatKES(order.tax)}</span></div>
+        <div className="thermal-row" style={{ fontWeight: 700, borderTop: '1pt solid #000', paddingTop: '1mm', marginTop: '1mm' }}>
+          <span>TOTAL</span><span className="thermal-value">{formatKES(order.total)}</span>
+        </div>
+      </div>
+      <div className="thermal-divider" />
+      <div className="thermal-qr">
+        <QRCodeSVG value={qrValue} size={110} level="M" bgColor="#ffffff" fgColor="#000000" />
+      </div>
+      <div className="thermal-divider" />
+      <div className="thermal-footer" style={{ textAlign: 'center' }}>
+        <div>{shop.warranty}</div>
+        <div>Thank you for shopping with {shop.name}!</div>
+        <div>{shop.website} · {shop.email}</div>
+      </div>
+    </div>
+  );
+}
+
 function ThermalSticker({ order, shop = SHOP }: { order: AdminOrderDetail; shop?: ShopInfo }) {
   const qrValue = JSON.stringify({
     ref: order.reference,
@@ -1788,6 +1886,7 @@ function ThermalSticker({ order, shop = SHOP }: { order: AdminOrderDetail; shop?
     <div className="thermal-sticker">
       <div className="thermal-header">
         <div className="thermal-header-title">{shop.displayName}</div>
+        <div className="thermal-header-sub">{shop.address} · {shop.phone}</div>
         <div className="thermal-header-sub">Official Warranty Sticker</div>
       </div>
       <div className="thermal-divider" />

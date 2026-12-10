@@ -7116,8 +7116,14 @@ export const adminApi = {
                     { signal },
                 ),
 
+            getReceipt: (id: string, signal?: AbortSignal) =>
+                request<{ receiptData: any }>(
+                    `/api/v1/dashboard/pos/transactions/${encodeURIComponent(id)}/reprint/`,
+                    { signal },
+                ),
+
             reprint: (id: string) =>
-                request<{ receipt: string; url: string }>(
+                request<{ receipt: string; url: string; receiptData?: any }>(
                     `/api/v1/dashboard/pos/transactions/${encodeURIComponent(id)}/reprint/`,
                     { method: 'POST' },
                 ),

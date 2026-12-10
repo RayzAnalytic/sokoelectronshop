@@ -43,8 +43,9 @@ type CashierInfo = {
     shiftStartedAt: string | null;
 };
 
-const POS_NAV: PosNavItem[] = [ 
-    { key: 'sales', label: 'Sales', shortLabel: 'Sales', href: '/admin/pos', icon: FiShoppingCart },  
+const POS_NAV: PosNavItem[] = [
+    { key: 'sales', label: 'Sales', shortLabel: 'Sales', href: '/admin/pos', icon: FiShoppingCart, exact: true },
+    { key: 'receipts', label: 'Receipts & Print', shortLabel: 'Receipts', href: '/admin/pos/receipts', icon: FiFileText },
 ];
 
 const DEFAULT_CASHIER: CashierInfo = {

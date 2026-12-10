@@ -935,13 +935,25 @@ class PosQrLookupView(APIView):
 class PosReprintView(APIView):
     permission_classes = [IsAdminUser]
 
-    def post(self, request, pk):
-        sale = PosSale.objects.filter(receipt_number__iexact=pk).first()
+    def _resolve_sale(self, pk: str):
+        sale = PosSale.objects.prefetch_related("items").filter(receipt_number__iexact=pk).first()
+        if not sale:
+            sale = PosSale.objects.prefetch_related("items").filter(order__reference__iexact=pk).first()
         if not sale:
             try:
-                sale = PosSale.objects.filter(pk=pk).first()
+                sale = PosSale.objects.prefetch_related("items").filter(pk=pk).first()
             except Exception:
                 sale = None
+        return sale
+
+    def get(self, request, pk):
+        sale = self._resolve_sale(pk)
+        if not sale:
+            return Response({"detail": "Transaction not found."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({"receiptData": PosReceiptSerializer(sale).data})
+
+    def post(self, request, pk):
+        sale = self._resolve_sale(pk)
         if not sale:
             return Response({"detail": "Transaction not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -955,7 +967,8 @@ class PosReprintView(APIView):
         return Response(
             {
                 "receipt": sale.receipt_number,
-                "url": f"/admin/pos/transactions?receipt={sale.receipt_number}",
+                "url": f"/admin/pos/receipts?receipt={sale.receipt_number}",
+                "receiptData": PosReceiptSerializer(sale).data,
             }
         )
 

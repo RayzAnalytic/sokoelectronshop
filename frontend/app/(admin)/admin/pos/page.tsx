@@ -327,6 +327,7 @@ function PosThermalSticker({
         <div className="thermal-sticker">
             <div className="thermal-header">
                 <div className="thermal-header-title">{shop.displayName}</div>
+                <div className="thermal-header-sub">{shop.address} · {shop.phone}</div>
                 <div className="thermal-header-sub">Official Warranty Sticker</div>
             </div>
             <div className="thermal-divider" />
@@ -666,6 +667,7 @@ function PosSalesContent() {
     const [receipt, setReceipt] = useState<ReceiptData | null>(null);
     const [printMode, setPrintMode] = useState<PrintMode>(null);
     const [printBusy, setPrintBusy] = useState(false);
+    const [modalPreview, setModalPreview] = useState<'receipt' | 'sticker'>('receipt');
 
     const [cartPanelOpen, setCartPanelOpen] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
@@ -1263,7 +1265,7 @@ function PosSalesContent() {
             total: receipt.total,
             verify: receiptUrl || `https://${shop.website}/verify/${receipt.receiptNumber}`,
         });
-    }, [receipt, receiptUrl]);
+    }, [receipt, receiptUrl, shop.website]);
 
     const triggerPrint = useCallback(
         (mode: Exclude<PrintMode, null>) => {
@@ -1336,9 +1338,14 @@ function PosSalesContent() {
             {printMode && receipt && (
                 <div className="thermal-page">
                     {printMode === 'sticker' ? (
-                        <PosThermalSticker receipt={receipt} qrValue={stickerQrValue} />
+                        <PosThermalSticker receipt={receipt} qrValue={stickerQrValue} shop={shop} />
                     ) : (
-                        <PosThermalReceipt receipt={receipt} qrValue={receiptUrl || stickerQrValue} />
+                        <PosThermalReceipt
+                            receipt={receipt}
+                            qrValue={receiptUrl || stickerQrValue}
+                            shop={shop}
+                            footerNote={posConfig?.receiptFooter}
+                        />
                     )}
                 </div>
             )}
@@ -1367,6 +1374,13 @@ function PosSalesContent() {
                         <FiRotateCcw className="w-4 h-4" />
                         New Sale
                     </button>
+                    <Link
+                        href="/admin/pos/receipts"
+                        className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[13px] font-medium"
+                    >
+                        <FiPrinter className="w-4 h-4" />
+                        Receipts &amp; Print
+                    </Link>
                     <Link
                         href="/admin/transactions?tab=pos"
                         className="inline-flex items-center gap-2 px-3 py-3 rounded bg-blue-950 hover:bg-blue-900 text-white text-[13px] font-medium"
@@ -1723,6 +1737,55 @@ function PosSalesContent() {
                                 </div>
                             </div>
 
+                            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded">
+                                <button
+                                    type="button"
+                                    onClick={() => setModalPreview('receipt')}
+                                    className={`flex-1 py-1.5 rounded text-[12px] font-medium transition ${modalPreview === 'receipt' ? 'bg-white text-blue-950 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                >
+                                    Receipt Preview
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setModalPreview('sticker')}
+                                    className={`flex-1 py-1.5 rounded text-[12px] font-medium transition ${modalPreview === 'sticker' ? 'bg-white text-blue-950 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                >
+                                    Warranty Sticker Preview
+                                </button>
+                            </div>
+
+                            {modalPreview === 'sticker' ? (
+                            <div className="bg-white border border-dashed border-slate-300 rounded p-3 font-mono text-[11px] text-slate-900 space-y-2">
+                                <div className="text-center">
+                                    <p className="text-[13px] font-bold">{shop.displayName}</p>
+                                    <p className="text-[11px] text-slate-600">{shop.address} · {shop.phone}</p>
+                                    <p className="text-[11px] font-semibold">Official Warranty Sticker</p>
+                                </div>
+                                <div className="border-t border-dashed border-slate-300 pt-2 space-y-1">
+                                    <div className="flex justify-between"><span className="font-bold">RECEIPT:</span><span>#{receipt.receiptNumber}</span></div>
+                                    <div className="flex justify-between"><span className="font-bold">CUSTOMER:</span><span>{receipt.customerName || 'Walk-in'}</span></div>
+                                    <div className="flex justify-between"><span className="font-bold">DATE BOUGHT:</span><span>{dateShort(receipt.createdAt)}</span></div>
+                                    <div className="flex justify-between"><span className="font-bold">TOTAL:</span><span>{money(receipt.total)}</span></div>
+                                </div>
+                                <div className="border-t border-dashed border-slate-300 pt-2 space-y-1">
+                                    <p className="font-bold">PRODUCTS ({receipt.items.reduce((s, it) => s + it.quantity, 0)}):</p>
+                                    {receipt.items.map((item, idx) => (
+                                        <div key={idx} className="flex justify-between gap-2">
+                                            <span className="truncate">{item.name}{item.sku ? ` · ${item.sku}` : ''}</span>
+                                            <span className="font-bold shrink-0">×{item.quantity}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="border-t border-dashed border-slate-300 pt-2 flex justify-center">
+                                    <QRCodeSVG value={stickerQrValue} size={110} level="M" bgColor="#ffffff" fgColor="#000000" />
+                                </div>
+                                <div className="border-t border-dashed border-slate-300 pt-2 text-[10px] space-y-0.5">
+                                    <p><strong>WARRANTY:</strong> {shop.warranty}</p>
+                                    <p><strong>SECURITY:</strong> {shop.security}</p>
+                                    <p><strong>SUPPORT:</strong> {shop.email}</p>
+                                </div>
+                            </div>
+                            ) : (
                             <div className="bg-white border border-slate-200 rounded p-2 space-y-2">
                                 <div className="text-center">
                                     <p className="text-[13px] font-semibold text-slate-900">{shop.displayName}</p>
@@ -1805,6 +1868,7 @@ function PosSalesContent() {
                                     </p>
                                 </div>
                             </div>
+                            )}
 
                             <div className="grid grid-cols-2 gap-2">
                                 <button
