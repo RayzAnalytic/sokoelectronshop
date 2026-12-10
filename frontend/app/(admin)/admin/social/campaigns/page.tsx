@@ -843,8 +843,8 @@ function CampaignsPageContent() {
 
     return (
         <div className="min-h-screen bg-slate-50">
-            <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
-                <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="max-w-[1700px] mx-auto px-2 sm:px-3 py-2 sm:py-3 space-y-2">
+                <header className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1">
                         <h1 className="text-[20px] font-semibold text-slate-900">Campaigns &amp; Promotions</h1>
                         <p className="text-[13px] text-slate-500 max-w-2xl">
@@ -856,7 +856,7 @@ function CampaignsPageContent() {
                         <button
                             type="button"
                             onClick={() => setComparisonOpen(true)}
-                            className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition"
+                            className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-2 py-2 rounded text-[13px] transition"
                         >
                             <BarChart3 className="w-3.5 h-3.5" /> Compare
                         </button>
@@ -923,7 +923,7 @@ function CampaignsPageContent() {
                             </section>
                         )}
 
-                        <section className="bg-white border border-slate-200 rounded p-3 space-y-2">
+                        <section className="bg-white border border-slate-200 rounded p-2 space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
                                 <div className="relative flex-1 min-w-[200px]">
                                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -968,7 +968,7 @@ function CampaignsPageContent() {
                                 <select
                                     value={ownerFilter}
                                     onChange={(e) => setOwnerFilter(e.target.value)}
-                                    className="bg-white border border-slate-200 rounded px-2 py-2 text-[12px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-950/20"
+                                    className="bg-white border border-slate-200 rounded px-2 py-2 text-[12px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-950/20"
                                 >
                                     <option value="all">All owners</option>
                                     {staffList.map((s) => (
@@ -980,14 +980,14 @@ function CampaignsPageContent() {
                                         type="date"
                                         value={dateFrom}
                                         onChange={(e) => setDateFrom(e.target.value)}
-                                        className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-950/20"
+                                        className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-950/20"
                                     />
                                     <span className="text-[11px] text-slate-400">to</span>
                                     <input
                                         type="date"
                                         value={dateTo}
                                         onChange={(e) => setDateTo(e.target.value)}
-                                        className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-950/20"
+                                        className="bg-white border border-slate-200 rounded px-2 py-1.5 text-[12px] text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-950/20"
                                     />
                                 </div>
                             </div>
@@ -1011,7 +1011,7 @@ function CampaignsPageContent() {
                                         aria-label="Expand campaigns list"
                                     >
                                         <Menu className="w-5 h-5" />
-                                        <span className="text-[11px] font-medium tracking-wide [writing-mode:vertical-rl]">
+                                        <span className="text-[11px] font-medium [writing-mode:vertical-rl]">
                                             Campaigns
                                         </span>
                                     </button>
@@ -1130,7 +1130,7 @@ function CampaignsPageContent() {
 
                                     {selected && !detailLoading && (
                                         <div className="flex flex-col h-full">
-                                            <div className="px-3 py-2.5 border-b border-slate-200 space-y-2">
+                                            <div className="px-3 py-2 border-b border-slate-200 space-y-2">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="min-w-0">
                                                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -1203,7 +1203,7 @@ function CampaignsPageContent() {
                                                 )}
                                             </div>
 
-                                            <div className="flex-1 overflow-y-auto px-3 py-2 space-y-3">
+                                            <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
                                                 <DetailSection title="Financials">
                                                     <div className="grid grid-cols-2 gap-2 text-[12px]">
                                                         <DetailRow label="Planned budget" value={formatMoney(selected.budget?.planned_budget, selected.budget?.currency)} />
@@ -1346,16 +1346,16 @@ function CampaignsPageContent() {
                     </div>
 
                 {createOpen && (
-                    <div className="fixed inset-0 z-40 bg-slate-900/40 flex items-start justify-center p-3 sm:p-6 overflow-y-auto">
-                        <form onSubmit={submitCreate} className="w-full max-w-3xl bg-white border border-slate-200 rounded shadow-lg">
-                            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+                    <div className="fixed inset-0 z-40 bg-slate-900/40 flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+                        <form onSubmit={submitCreate} className="w-full max-w-3xl bg-white border border-slate-200 rounded shadow">
+                            <div className="flex items-center justify-between px-2 py-3 border-b border-slate-200">
                                 <h2 className="text-[15px] font-semibold text-slate-900">Create campaign</h2>
                                 <button type="button" onClick={closeCreate} disabled={creating} className="text-slate-400 hover:text-slate-700 disabled:opacity-50">
                                     <X className="w-4 h-4" />
                                 </button>
                             </div>
 
-                            <div className="px-4 py-3 space-y-4 max-h-[75vh] overflow-y-auto">
+                            <div className="px-3 py-2 space-y-2 max-h-[75vh] overflow-y-auto">
                                 {createError && (
                                     <div className="bg-rose-50 border border-rose-200 rounded px-3 py-2 text-[12px] text-rose-700">{createError}</div>
                                 )}
@@ -1541,7 +1541,7 @@ function CampaignsPageContent() {
                                 )}
 
                                 <SectionHeading title="Promotion" />
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <Field label="Discount">
                                         <select
                                             value={draft.discount_id}
@@ -1649,7 +1649,7 @@ function CampaignsPageContent() {
                                 )}
 
                                 <SectionHeading title="Budget & advertising" />
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     <Field label={draft.type === 'paid_advertising' ? 'Planned budget (required)' : 'Planned budget'}>
                                         <input
                                             type="number"
@@ -1716,7 +1716,7 @@ function CampaignsPageContent() {
                                 </p>
                             </div>
 
-                            <div className="px-4 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
+                            <div className="px-3 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
                                 <button
                                     type="button"
                                     onClick={closeCreate}
@@ -1739,15 +1739,15 @@ function CampaignsPageContent() {
                 )}
 
             {comparisonOpen && (
-                <div className="fixed inset-0 z-40 bg-slate-900/40 flex items-start justify-center p-3 sm:p-6 overflow-y-auto">
-                    <div className="w-full max-w-4xl bg-white border border-slate-200 rounded shadow-lg">
+                <div className="fixed inset-0 z-40 bg-slate-900/40 flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+                    <div className="w-full max-w-4xl bg-white border border-slate-200 rounded shadow">
                         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
                             <h2 className="text-[15px] font-semibold text-slate-900">Campaign comparison</h2>
                             <button type="button" onClick={() => setComparisonOpen(false)} className="text-slate-400 hover:text-slate-700">
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
-                        <div className="px-4 py-3 max-h-[75vh] overflow-y-auto">
+                        <div className="px-3 py-3 max-h-[75vh] overflow-y-auto">
                             <ComparisonTable campaigns={filteredCampaigns} />
                         </div>
                     </div>
@@ -1771,7 +1771,7 @@ function KpiCard({ label, value, tone }: { label: string; value: string; tone?: 
 function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
     return (
         <section className="space-y-1.5">
-            <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">{title}</h3>
+            <h3 className="text-[12px] font-semibold text-slate-500 uppercase tracking-wide">{title}</h3>
             <div>{children}</div>
         </section>
     );
@@ -1780,8 +1780,8 @@ function DetailSection({ title, children }: { title: string; children: React.Rea
 function DetailRow({ label, value }: { label: string; value: string }) {
     return (
         <div>
-            <p className="text-[10px] text-slate-500">{label}</p>
-            <p className="text-[12px] text-slate-800">{value}</p>
+            <p className="text-[12px] text-slate-500">{label}</p>
+            <p className="text-[14px] text-slate-800">{value}</p>
         </div>
     );
 }
@@ -1789,14 +1789,14 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 function PerfRow({ label, value }: { label: string; value: string }) {
     return (
         <div className="flex items-center justify-between">
-            <span className="text-[11px] text-slate-500">{label}</span>
-            <span className="text-[11px] text-slate-800 font-medium">{value}</span>
+            <span className="text-[12px] text-slate-500">{label}</span>
+            <span className="text-[14px] text-slate-800 font-medium">{value}</span>
         </div>
     );
 }
 
 function SectionHeading({ title }: { title: string }) {
-    return <h3 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide pt-1">{title}</h3>;
+    return <h3 className="text-[12px] font-semibold text-slate-500 uppercase pt-1">{title}</h3>;
 }
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
