@@ -131,7 +131,7 @@ export default function PaymentsOverviewPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16 relative">
 
       {toastMessage && (
-        <div className="fixed bottom-3 right-3 z-[110] bg-slate-900 text-white px-3 py-2 rounded flex items-center gap-2 text-[13px]">
+        <div className="fixed bottom-3 left-3 right-3 sm:left-auto z-[110] bg-slate-900 text-white px-3 py-2 rounded flex items-center gap-2 text-[13px] max-w-full sm:max-w-md">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
           <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-white">
@@ -141,8 +141,8 @@ export default function PaymentsOverviewPage() {
       )}
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-[1700px] mx-auto px-2 py-3 flex items-center justify-between gap-2">
-          <div>
+        <div className="max-w-[1700px] mx-auto px-2 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="min-w-0">
             <h1 className="text-[15px] font-semibold text-slate-900">Payments</h1>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Track M-Pesa payments from your customers
@@ -151,7 +151,7 @@ export default function PaymentsOverviewPage() {
               )}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
           <Link
             href="/admin/settings?tab=payments"
             className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition"
@@ -279,7 +279,7 @@ export default function PaymentsOverviewPage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-[13px]">
+                <table className="w-full text-left border-collapse text-[13px] min-w-[640px]">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                       <th className="py-2 px-3 font-medium">Order</th>
@@ -355,8 +355,8 @@ export default function PaymentsOverviewPage() {
             </div>
 
             <div className="bg-white border border-slate-200 rounded overflow-hidden">
-              <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
-                <div>
+              <div className="px-3 py-2 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-slate-900">
                     Direct &amp; social payment verification
                   </p>
@@ -364,7 +364,7 @@ export default function PaymentsOverviewPage() {
                     Orders from TikTok, WhatsApp &amp; manual channels awaiting review
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <Link
                     href="/admin/orders?channel=direct"
                     className="text-[12px] font-medium text-blue-950 hover:underline"

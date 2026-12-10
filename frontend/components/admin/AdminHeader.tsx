@@ -485,7 +485,7 @@ export default function AdminHeader() {
 
   return (
     <>
-      <header className="relative h-14 bg-white border-b border-slate-200 flex items-center justify-between px-3 gap-2 sticky top-0 z-50 isolate">
+      <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-3 gap-2 sticky top-0 z-[75]">
         <div className="flex items-center gap-2 min-w-0 shrink-0">
           <button
             type="button"
@@ -609,7 +609,7 @@ export default function AdminHeader() {
             </button>
           )}
 
-          <div ref={notifRef} className="relative">
+          <div ref={notifRef} className="sm:relative">
             <button
               type="button"
               onClick={() => setNotifOpen((v) => !v)}
@@ -628,7 +628,7 @@ export default function AdminHeader() {
             </button>
 
             {notifOpen && (
-              <div className="absolute top-full mt-1 right-0 w-[min(20rem,calc(100vw-1rem))] bg-white border border-slate-200 rounded shadow-lg z-[60] flex flex-col max-h-[480px]">
+              <div className="absolute top-full mt-1 left-2 right-2 sm:left-auto sm:right-0 sm:w-80 bg-white border border-slate-200 rounded shadow-lg z-[80] flex flex-col max-h-[calc(100dvh-4.5rem)] sm:max-h-[480px]">
                 <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between shrink-0">
                   <p className="text-[13px] font-semibold text-slate-900">
                     Notifications

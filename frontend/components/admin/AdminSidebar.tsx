@@ -581,14 +581,14 @@ export default function AdminSidebar() {
     <>
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-[70] bg-black/40"
+          className="lg:hidden fixed inset-0 z-[85] bg-black/40"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`lg:hidden fixed top-0 left-0 z-[80] h-dvh w-60 bg-[#1A2E5A] border-r border-[#0F2340] flex flex-col justify-between text-white/85 select-none transform transition-transform duration-200 ease-in-out ${mobileOpen ? "translate-x-0" : "-translate-x-full"
+        className={`lg:hidden fixed top-0 left-0 z-[90] h-dvh w-60 bg-[#1A2E5A] border-r border-[#0F2340] flex flex-col justify-between text-white/85 select-none transform transition-transform duration-200 ease-in-out ${mobileOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         {renderSidebar(false)}

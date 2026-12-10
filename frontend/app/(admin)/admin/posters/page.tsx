@@ -279,7 +279,7 @@ function PosterRow({
     const thumb = resolveMediaUrl(poster.desktop_image || poster.mobile_image || '');
     return (
         <div className="rounded border border-slate-200 bg-white p-2 space-y-2">
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                 <div className="flex flex-col space-y-1">
                     <button
                         type="button"
@@ -308,7 +308,7 @@ function PosterRow({
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center space-x-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-sm font-semibold text-blue-950 truncate">
                             {poster.headline || 'Untitled'}
                         </h3>
@@ -337,7 +337,7 @@ function PosterRow({
                     </div>
                 </div>
 
-                <div className="flex items-center space-x-1">
+                <div className="flex items-center space-x-1 w-full sm:w-auto justify-end pt-1 sm:pt-0 border-t border-slate-100 sm:border-t-0">
                     <button
                         type="button"
                         onClick={onEdit}
@@ -448,7 +448,7 @@ function PosterEditor({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 z-[100] flex">
             <div className="flex-1 bg-black/40" onClick={onClose} aria-hidden="true" />
             <aside className="w-full max-w-xl h-full overflow-y-auto bg-white border-l border-slate-200 flex flex-col">
                 <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between space-x-2">
@@ -494,7 +494,7 @@ function PosterEditor({
                         />
                     </Field>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <Field label="Brand name">
                             <input
                                 value={draft.brand_name}
@@ -511,7 +511,7 @@ function PosterEditor({
                         </Field>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <Field label="CTA text">
                             <input
                                 value={draft.cta_text}
@@ -529,7 +529,7 @@ function PosterEditor({
                         </Field>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <ImageField
                             label="Desktop image"
                             file={draft.desktopFile}
@@ -552,7 +552,7 @@ function PosterEditor({
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <Field label="Start date">
                             <input
                                 type="datetime-local"
@@ -571,7 +571,7 @@ function PosterEditor({
                         </Field>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <Field label="Order">
                             <input
                                 type="number"
@@ -749,7 +749,7 @@ export default function AdminPostersPage() {
                         </div>
                     </div>
 
-                    <div className="flex items-center space-x-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
                         <div className="relative flex-1 min-w-[200px]">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                             <input
@@ -760,7 +760,7 @@ export default function AdminPostersPage() {
                             />
                         </div>
 
-                        <div className="flex items-center space-x-1 rounded border border-slate-200 bg-white p-1">
+                        <div className="flex items-center space-x-1 rounded border border-slate-200 bg-white p-1 max-w-full overflow-x-auto">
                             {(['ALL', 'ACTIVE', 'SCHEDULED', 'PAUSED', 'EXPIRED'] as const).map(
                                 (s) => (
                                     <button
