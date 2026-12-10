@@ -783,9 +783,14 @@ export default function AIAutomationCopilot({
     useEffect(() => {
         const persisted = loadPersisted();
         if (persisted) {
+            const validConvs = persisted.conversations.filter((c) => /^\d+$/.test(c.id));
+            const validActive =
+                persisted.activeConversationId && /^\d+$/.test(persisted.activeConversationId)
+                    ? persisted.activeConversationId
+                    : (validConvs[0]?.id ?? null);
             setMessagesByConv(persisted.messages);
-            setConversations(persisted.conversations);
-            setActiveConversationId(persisted.activeConversationId);
+            setConversations(validConvs);
+            setActiveConversationId(validActive);
             setTab(persisted.tab);
             setMode(persisted.mode);
             setTheme(persisted.theme);
@@ -944,8 +949,10 @@ export default function AIAutomationCopilot({
                 setMessagesByConv((prev) => ({ ...prev, [remoteId]: prev[id] ?? [] }));
                 setActiveConversationId(remoteId);
                 return remoteId;
-            } catch {
-                return id;
+            } catch (err) {
+                setConversations((prev) => prev.filter((c) => c.id !== id));
+                setActiveConversationId(null);
+                throw err;
             }
         },
         [context.path, context.label],

@@ -1832,13 +1832,18 @@ async function streamAssistantReply(
     }
 
     if (!res.ok || !res.body) {
-        let detail = `Stream failed: ${res.status} ${res.statusText}`;
+        let detail = `Stream failed: ${res.status} ${res.statusText}`.trim();
         try {
             const data = (await res.clone().json()) as { detail?: string };
             if (data?.detail) detail = data.detail;
         } catch {
         }
-        onError?.(new Error(detail));
+        const err = new Error(detail) as Error & { status?: number };
+        err.status = res.status;
+        if (res.status === 404) {
+            throw err;
+        }
+        onError?.(err);
         return;
     }
 
