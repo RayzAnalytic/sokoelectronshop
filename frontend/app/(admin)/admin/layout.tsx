@@ -46,7 +46,7 @@ function AdminLayoutInner({ children }: { children: React.ReactNode }) {
   }, [permLoaded, isAdministrator, isAuthorized, dashboardUrl, pathname, router]);
 
   return (
-    <div className="admin-no-scrollbar h-screen overflow-hidden flex bg-white text-slate-900">
+    <div className="admin-no-scrollbar h-dvh overflow-hidden flex bg-white text-slate-900">
       <AdminSidebar />
 
       <div className="flex-1 flex flex-col min-w-0">

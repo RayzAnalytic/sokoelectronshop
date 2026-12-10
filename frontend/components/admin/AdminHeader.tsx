@@ -11,6 +11,7 @@ import {
   ChevronDown,
   Plus,
   PanelLeft,
+  Menu,
   User,
   Settings,
   LogOut,
@@ -221,8 +222,8 @@ function useNotifications(
 
       const lowStock = Array.isArray(inventory)
         ? inventory.filter(
-            (i) => i.status === "Low Stock" || i.status === "Out of Stock",
-          )
+          (i) => i.status === "Low Stock" || i.status === "Out of Stock",
+        )
         : [];
       if (lowStock.length > 0) {
         next.push({
@@ -326,7 +327,7 @@ function useCurrentUser(): CurrentUser {
 
         setUser({ id: String(data.id ?? ""), name, email, initials });
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       cancelled = true;
@@ -359,7 +360,7 @@ function useTheme(): { theme: "light" | "dark"; toggle: () => void } {
 }
 
 export default function AdminHeader() {
-  const { collapsed, toggle, permLoaded, hasPage } = useAdminShell();
+  const { collapsed, toggle, setMobileOpen, permLoaded, hasPage } = useAdminShell();
   const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
 
@@ -439,7 +440,6 @@ export default function AdminHeader() {
     try {
       await api.logout();
     } catch {
-      /* proceed to redirect anyway */
     }
     router.push("/auth/login");
   };
@@ -485,13 +485,21 @@ export default function AdminHeader() {
 
   return (
     <>
-      <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-3 gap-2 sticky top-0 z-30">
+      <header className="relative h-14 bg-white border-b border-slate-200 flex items-center justify-between px-3 gap-2 sticky top-0 z-50 isolate">
         <div className="flex items-center gap-2 min-w-0 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open sidebar"
+            className="lg:hidden h-8 w-8 rounded hover:bg-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors shrink-0"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={toggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="h-8 w-8 rounded hover:bg-slate-100 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors shrink-0"
+            className="hidden lg:flex h-8 w-8 rounded hover:bg-slate-100 items-center justify-center text-slate-600 hover:text-slate-900 transition-colors shrink-0"
           >
             <PanelLeft className="h-4 w-4" />
           </button>
@@ -538,7 +546,7 @@ export default function AdminHeader() {
           </div>
 
           {searchOpen && searchQuery.trim().length >= 2 && (
-            <div className="absolute top-full mt-1 left-0 right-0 bg-white border border-slate-200 rounded z-50 max-h-[420px] overflow-y-auto">
+            <div className="absolute top-full mt-1 left-0 right-0 bg-white border border-slate-200 rounded shadow-lg z-[60] max-h-[420px] overflow-y-auto">
               {searchLoading ? (
                 <p className="p-4 flex items-center justify-center gap-2 text-[13px] text-slate-400">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -605,11 +613,10 @@ export default function AdminHeader() {
             <button
               type="button"
               onClick={() => setNotifOpen((v) => !v)}
-              className={`relative h-8 w-8 rounded flex items-center justify-center transition-colors ${
-                notifOpen
+              className={`relative h-8 w-8 rounded flex items-center justify-center transition-colors ${notifOpen
                   ? "bg-slate-100 text-slate-900"
                   : "text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-              }`}
+                }`}
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -621,7 +628,7 @@ export default function AdminHeader() {
             </button>
 
             {notifOpen && (
-              <div className="absolute top-full mt-1 right-0 w-80 bg-white border border-slate-200 rounded z-50 flex flex-col max-h-[480px]">
+              <div className="absolute top-full mt-1 right-0 w-[min(20rem,calc(100vw-1rem))] bg-white border border-slate-200 rounded shadow-lg z-[60] flex flex-col max-h-[480px]">
                 <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between shrink-0">
                   <p className="text-[13px] font-semibold text-slate-900">
                     Notifications
@@ -653,9 +660,8 @@ export default function AdminHeader() {
                       {notifications.map((n) => (
                         <li
                           key={n.id}
-                          className={`p-2 flex items-start gap-2 hover:bg-slate-50 transition-colors ${
-                            !n.read ? "bg-blue-50/40" : ""
-                          }`}
+                          className={`p-2 flex items-start gap-2 hover:bg-slate-50 transition-colors ${!n.read ? "bg-blue-50/40" : ""
+                            }`}
                         >
                           <span
                             className={`w-7 h-7 rounded flex items-center justify-center shrink-0 ${notifTint(n.kind)}`}
@@ -737,22 +743,20 @@ export default function AdminHeader() {
             <button
               type="button"
               onClick={() => setProfileOpen((v) => !v)}
-              className={`flex items-center gap-2 pl-1.5 pr-1.5 py-1 rounded transition-colors ${
-                profileOpen ? "bg-slate-100" : "hover:bg-slate-100"
-              }`}
+              className={`flex items-center gap-2 pl-1.5 pr-1.5 py-1 rounded transition-colors ${profileOpen ? "bg-slate-100" : "hover:bg-slate-100"
+                }`}
             >
               <div className="h-7 w-7 rounded-full bg-blue-950 text-white flex items-center justify-center text-[13px] font-semibold">
                 {user.initials}
               </div>
               <ChevronDown
-                className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
-                  profileOpen ? "rotate-180" : ""
-                }`}
+                className={`h-3.5 w-3.5 text-slate-400 transition-transform ${profileOpen ? "rotate-180" : ""
+                  }`}
               />
             </button>
 
             {profileOpen && (
-              <div className="absolute top-full mt-1 right-0 w-64 bg-white border border-slate-200 rounded z-50 overflow-hidden">
+              <div className="absolute top-full mt-1 right-0 w-[min(16rem,calc(100vw-1rem))] bg-white border border-slate-200 rounded shadow-lg z-[60] overflow-hidden">
                 <div className="p-3 border-b border-slate-100 flex items-center gap-2">
                   <div className="h-9 w-9 rounded-full bg-blue-950 text-white flex items-center justify-center text-[13px] font-semibold shrink-0">
                     {user.initials}

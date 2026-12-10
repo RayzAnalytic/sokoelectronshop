@@ -28,7 +28,6 @@ import {
   ChevronRight,
   ChevronsLeft,
   X,
-  Menu,
   PanelLeftOpen,
   GalleryHorizontal,
 } from "lucide-react";
@@ -260,9 +259,8 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const activePath = pathname || "/admin";
-  const { collapsed, toggle, permLoaded, isAdministrator, allowedPages, dashboardUrl, hasPage } =
+  const { collapsed, toggle, mobileOpen, setMobileOpen, permLoaded, isAdministrator, allowedPages, dashboardUrl, hasPage } =
     useAdminShell();
-  const [mobileOpen, setMobileOpen] = React.useState(false);
 
   const badges = useNavBadges(permLoaded, hasPage);
   const user = useCurrentUser();
@@ -581,25 +579,16 @@ export default function AdminSidebar() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        aria-label="Open sidebar"
-        className="lg:hidden fixed top-3 left-3 z-40 h-10 w-10 rounded bg-white border border-slate-200 text-[#1A2E5A] flex items-center justify-center hover:bg-slate-50 transition-colors"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
-
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-40 bg-black/40"
+          className="lg:hidden fixed inset-0 z-[70] bg-black/40"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`lg:hidden fixed top-0 left-0 z-50 h-screen w-60 bg-[#1A2E5A] border-r border-[#0F2340] flex flex-col justify-between text-white/85 select-none transform transition-transform duration-200 ease-in-out ${mobileOpen ? "translate-x-0" : "-translate-x-full"
+        className={`lg:hidden fixed top-0 left-0 z-[80] h-dvh w-60 bg-[#1A2E5A] border-r border-[#0F2340] flex flex-col justify-between text-white/85 select-none transform transition-transform duration-200 ease-in-out ${mobileOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         {renderSidebar(false)}

@@ -14,6 +14,8 @@ type Ctx = {
   collapsed: boolean;
   toggle: () => void;
   setCollapsed: (v: boolean) => void;
+  mobileOpen: boolean;
+  setMobileOpen: React.Dispatch<React.SetStateAction<boolean>>;
   permLoaded: boolean;
   isAdministrator: boolean;
   allowedPages: string[];
@@ -28,6 +30,8 @@ const AdminShellContext = createContext<Ctx>({
   collapsed: false,
   toggle: () => {},
   setCollapsed: () => {},
+  mobileOpen: false,
+  setMobileOpen: () => {},
   permLoaded: false,
   isAdministrator: false,
   allowedPages: [],
@@ -38,6 +42,7 @@ const AdminShellContext = createContext<Ctx>({
 
 export function AdminShellProvider({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsedState] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [permLoaded, setPermLoaded] = useState(false);
   const [isAdministrator, setIsAdministrator] = useState(false);
   const [allowedPages, setAllowedPages] = useState<string[]>([]);
@@ -116,6 +121,8 @@ export function AdminShellProvider({ children }: { children: React.ReactNode }) 
       collapsed,
       toggle,
       setCollapsed,
+      mobileOpen,
+      setMobileOpen,
       permLoaded,
       isAdministrator,
       allowedPages,
@@ -127,6 +134,8 @@ export function AdminShellProvider({ children }: { children: React.ReactNode }) 
       collapsed,
       toggle,
       setCollapsed,
+      mobileOpen,
+      setMobileOpen,
       permLoaded,
       isAdministrator,
       allowedPages,
