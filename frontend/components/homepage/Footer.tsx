@@ -125,7 +125,7 @@ export default function Footer() {
                         </h3>
                         <ul className="space-y-2">
                             {shopLinks.map((link) => (
-                                <li key={link.href}>
+                                <li key={`${link.href}-${link.name}`}>
                                     <Link
                                         href={link.href}
                                         className="text-slate-300 hover:text-white transition-colors inline-block truncate max-w-full"
@@ -143,7 +143,7 @@ export default function Footer() {
                         </h3>
                         <ul className="space-y-2">
                             {supportLinks.map((link) => (
-                                <li key={link.href}>
+                                <li key={`${link.href}-${link.name}`}>
                                     <Link
                                         href={link.href}
                                         className="text-slate-300 hover:text-white transition-colors inline-block truncate max-w-full"
@@ -161,7 +161,7 @@ export default function Footer() {
                         </h3>
                         <ul className="space-y-2">
                             {accountLinks.map((link) => (
-                                <li key={link.href}>
+                                <li key={`${link.href}-${link.name}`}>
                                     <Link
                                         href={link.href}
                                         className="text-slate-300 hover:text-white transition-colors inline-block truncate max-w-full"
@@ -228,7 +228,7 @@ export default function Footer() {
                     <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 w-full md:w-auto justify-center md:justify-end">
                         {legalLinks.map((link) => (
                             <Link
-                                key={link.href}
+                                key={`${link.href}-${link.name}`}
                                 href={link.href}
                                 className="text-slate-400 hover:text-white transition-colors text-[11px] xs:text-[12px]"
                             >
