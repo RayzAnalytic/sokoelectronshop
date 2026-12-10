@@ -163,7 +163,7 @@ class UserDetailView(generics.RetrieveUpdateDestroyAPIView):
             )
 
         from checkout.models import Order
-        from customers.models import CustomerProfile
+        from dashboard.customers.models import CustomerProfile
         from dashboard.pos.models import PosCashMovement, PosCashier, PosSale, PosShift
         from dashboard.pos.services import get_or_create_cashier
 
