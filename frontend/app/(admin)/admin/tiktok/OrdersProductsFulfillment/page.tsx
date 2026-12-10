@@ -479,7 +479,7 @@ export default function OrdersProductsFulfillment() {
                                 title="Product catalogue"
                                 subtitle={`${filteredProducts.length} product${filteredProducts.length === 1 ? '' : 's'}`}
                             />
-                            <div className="flex flex-nowrap items-center gap-2 px-2.5 py-2 border-b border-slate-200 overflow-x-auto">
+                            <div className="flex items-center gap-2 px-2.5 py-2 border-b border-slate-200">
                                 <div className="relative flex-1 min-w-0">
                                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
                                     <input
@@ -492,7 +492,7 @@ export default function OrdersProductsFulfillment() {
                                 <select
                                     value={productStatusFilter}
                                     onChange={(e) => setProductStatusFilter(e.target.value as (typeof PRODUCT_STATUS_FILTERS)[number])}
-                                    className={cn(inputCls, 'w-32 shrink-0')}
+                                    className={cn(inputCls, 'w-24 sm:w-32 min-w-0 shrink')}
                                 >
                                     {PRODUCT_STATUS_FILTERS.map((s) => (
                                         <option key={s} value={s}>{s}</option>
@@ -501,7 +501,7 @@ export default function OrdersProductsFulfillment() {
                                 <select
                                     value={productStockFilter}
                                     onChange={(e) => setProductStockFilter(e.target.value as (typeof STOCK_BUCKETS)[number])}
-                                    className={cn(inputCls, 'w-32 shrink-0')}
+                                    className={cn(inputCls, 'w-24 sm:w-32 min-w-0 shrink')}
                                 >
                                     {STOCK_BUCKETS.map((s) => (
                                         <option key={s} value={s}>{s}</option>
