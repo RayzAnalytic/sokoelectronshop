@@ -43,6 +43,7 @@ import {
     FiUsers,
     FiMessageCircle,
     FiLock,
+    FiMenu,
 } from 'react-icons/fi';
 import { BsCheckAll } from 'react-icons/bs';
 import type { IconType } from 'react-icons';
@@ -736,6 +737,9 @@ function WhatsAppInboxPageContent() {
         initialConvId ? 'thread' : 'list',
     );
 
+    const [leftCollapsed, setLeftCollapsed] = useState(false);
+    const [rightCollapsed, setRightCollapsed] = useState(false);
+
     const messageEndRef = useRef<HTMLDivElement>(null);
     const messageContainerRef = useRef<HTMLDivElement>(null);
 
@@ -981,77 +985,115 @@ function WhatsAppInboxPageContent() {
         return groups;
     }, [context]);
 
+    const gridStyle = {
+        '--inbox-left': leftCollapsed ? '2.5rem' : '20rem',
+        '--inbox-right': rightCollapsed ? '2.5rem' : '18.75rem',
+    } as React.CSSProperties;
+
     return (
         <div className="min-h-[calc(100vh-56px)] bg-slate-50">
             <div className="mx-auto w-full max-w-[1700px] p-2">
-                <div className="bg-white border border-slate-200 rounded overflow-hidden flex flex-col lg:grid lg:grid-cols-[320px_1fr_300px] lg:h-[calc(100vh-72px)]">
+                <div
+                    className="bg-white border border-slate-200 rounded overflow-hidden flex flex-col lg:grid lg:grid-cols-[var(--inbox-left)_minmax(0,1fr)_var(--inbox-right)] lg:h-[calc(100vh-72px)] transition-all duration-200 ease-out"
+                    style={gridStyle}
+                >
                     <aside
-                        className={`${mobilePane === 'list' ? 'block' : 'hidden'} lg:block border-r border-slate-200 flex flex-col min-h-0`}
+                        className={`${mobilePane === 'list' ? 'flex' : 'hidden'} lg:flex flex-col border-r border-slate-200 min-h-0 overflow-hidden`}
                     >
-                        <div className="p-2 border-b border-slate-100 space-y-2">
-                            <div className="relative">
-                                <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                                <input
-                                    type="text"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Search name, phone or order…"
-                                    className="w-full bg-white border border-slate-200 rounded pl-10 pr-3 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
-                                />
-                            </div>
-                            <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-                                {FILTERS.map((f) => {
-                                    const Icon = f.icon;
-                                    const active = filter === f.key;
-                                    return (
-                                        <button
-                                            key={f.key}
-                                            type="button"
-                                            onClick={() => setFilter(f.key)}
-                                            className={`inline-flex items-center gap-1 px-3 py-2 rounded text-[13px] whitespace-nowrap transition ${active ? 'bg-blue-950 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-                                        >
-                                            <Icon className="w-3.5 h-3.5" />
-                                            {f.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                        <div className="flex-1 overflow-y-auto min-h-0">
-                            {listLoading ? (
-                                <div className="p-2 space-y-2">
-                                    {Array.from({ length: 5 }).map((_, i) => (
-                                        <div key={i} className="h-16 bg-slate-50 rounded animate-pulse" />
-                                    ))}
+                        {leftCollapsed && (
+                            <button
+                                type="button"
+                                onClick={() => setLeftCollapsed(false)}
+                                className="hidden lg:flex flex-1 flex-col items-center justify-center gap-3 py-3 text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
+                                title="Expand conversations panel"
+                                aria-label="Expand conversations panel"
+                            >
+                                <FiMenu className="w-5 h-5" />
+                                <span className="text-[11px] font-medium tracking-wide [writing-mode:vertical-rl]">
+                                    Conversations
+                                </span>
+                            </button>
+                        )}
+                        <div className={`${leftCollapsed ? 'lg:hidden' : ''} flex flex-col flex-1 min-h-0`}>
+                            <div className="p-2 border-b border-slate-100 space-y-2">
+                                <div className="hidden lg:flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                                        Inbox
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setLeftCollapsed(true)}
+                                        className="p-1.5 rounded text-slate-500 hover:bg-slate-100"
+                                        title="Collapse conversations panel"
+                                        aria-label="Collapse conversations panel"
+                                    >
+                                        <FiMenu className="w-4 h-4" />
+                                    </button>
                                 </div>
-                            ) : listError ? (
-                                <div className="p-2 text-[13px] text-rose-600 flex items-center gap-2">
-                                    <FiAlertCircle className="w-4 h-4" />
-                                    {listError}
-                                </div>
-                            ) : conversations.length === 0 ? (
-                                <div className="py-8 text-center text-[13px] text-slate-500">
-                                    <FiInbox className="w-5 h-5 mx-auto text-slate-300 mb-1" />
-                                    No conversations match this filter.
-                                </div>
-                            ) : (
-                                conversations.map((c) => (
-                                    <ConversationRow
-                                        key={c.id}
-                                        conversation={c}
-                                        active={activeId === c.id}
-                                        onSelect={() => {
-                                            setActiveId(c.id);
-                                            setMobilePane('thread');
-                                        }}
+                                <div className="relative">
+                                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                    <input
+                                        type="text"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Search name, phone or order…"
+                                        className="w-full bg-white border border-slate-200 rounded pl-10 pr-3 py-2 text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
                                     />
-                                ))
-                            )}
+                                </div>
+                                <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                                    {FILTERS.map((f) => {
+                                        const Icon = f.icon;
+                                        const active = filter === f.key;
+                                        return (
+                                            <button
+                                                key={f.key}
+                                                type="button"
+                                                onClick={() => setFilter(f.key)}
+                                                className={`inline-flex items-center gap-1 px-3 py-2 rounded text-[13px] whitespace-nowrap transition ${active ? 'bg-blue-950 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                                            >
+                                                <Icon className="w-3.5 h-3.5" />
+                                                {f.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                            <div className="flex-1 overflow-y-auto min-h-0">
+                                {listLoading ? (
+                                    <div className="p-2 space-y-2">
+                                        {Array.from({ length: 5 }).map((_, i) => (
+                                            <div key={i} className="h-16 bg-slate-50 rounded animate-pulse" />
+                                        ))}
+                                    </div>
+                                ) : listError ? (
+                                    <div className="p-2 text-[13px] text-rose-600 flex items-center gap-2">
+                                        <FiAlertCircle className="w-4 h-4" />
+                                        {listError}
+                                    </div>
+                                ) : conversations.length === 0 ? (
+                                    <div className="py-8 text-center text-[13px] text-slate-500">
+                                        <FiInbox className="w-5 h-5 mx-auto text-slate-300 mb-1" />
+                                        No conversations match this filter.
+                                    </div>
+                                ) : (
+                                    conversations.map((c) => (
+                                        <ConversationRow
+                                            key={c.id}
+                                            conversation={c}
+                                            active={activeId === c.id}
+                                            onSelect={() => {
+                                                setActiveId(c.id);
+                                                setMobilePane('thread');
+                                            }}
+                                        />
+                                    ))
+                                )}
+                            </div>
                         </div>
                     </aside>
 
                     <section
-                        className={`${mobilePane === 'thread' ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 border-r border-slate-200`}
+                        className={`${mobilePane === 'thread' ? 'flex' : 'hidden'} lg:flex flex-col min-h-0 min-w-0 border-r border-slate-200`}
                     >
                         {!activeId || contextError ? (
                             <div className="flex-1 flex flex-col items-center justify-center text-[13px] text-slate-500 p-2">
@@ -1279,24 +1321,53 @@ function WhatsAppInboxPageContent() {
                     </section>
 
                     <aside
-                        className={`${mobilePane === 'customer' ? 'block' : 'hidden'} lg:block overflow-y-auto min-h-0`}
+                        className={`${mobilePane === 'customer' ? 'flex' : 'hidden'} lg:flex flex-col border-l border-slate-200 min-h-0 overflow-hidden`}
                     >
-                        <div className="p-2 border-b border-slate-100 flex items-center gap-2">
+                        {rightCollapsed && (
                             <button
                                 type="button"
-                                onClick={() => setMobilePane('thread')}
-                                className="lg:hidden p-2 rounded text-slate-500 hover:bg-slate-100"
+                                onClick={() => setRightCollapsed(false)}
+                                className="hidden lg:flex flex-1 flex-col items-center justify-center gap-3 py-3 text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
+                                title="Expand customer panel"
+                                aria-label="Expand customer panel"
                             >
-                                <FiChevronLeft className="w-4 h-4" />
+                                <FiMenu className="w-5 h-5" />
+                                <span className="text-[11px] font-medium tracking-wide [writing-mode:vertical-rl]">
+                                    Customer
+                                </span>
                             </button>
-                            <p className="text-[13px] font-semibold text-slate-800">Customer</p>
+                        )}
+                        <div className={`${rightCollapsed ? 'lg:hidden' : ''} flex flex-col flex-1 min-h-0`}>
+                            <div className="p-2 border-b border-slate-100 flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMobilePane('thread')}
+                                        className="lg:hidden p-2 rounded text-slate-500 hover:bg-slate-100"
+                                    >
+                                        <FiChevronLeft className="w-4 h-4" />
+                                    </button>
+                                    <p className="text-[13px] font-semibold text-slate-800 truncate">Customer</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setRightCollapsed(true)}
+                                    className="hidden lg:inline-flex p-1.5 rounded text-slate-500 hover:bg-slate-100"
+                                    title="Collapse customer panel"
+                                    aria-label="Collapse customer panel"
+                                >
+                                    <FiMenu className="w-4 h-4" />
+                                </button>
+                            </div>
+                            <div className="flex-1 overflow-y-auto min-h-0">
+                                <CustomerPanel
+                                    customer={context?.customer ?? null}
+                                    orders={orders}
+                                    ordersLoading={ordersLoading}
+                                    onRefreshOrders={refreshOrders}
+                                />
+                            </div>
                         </div>
-                        <CustomerPanel
-                            customer={context?.customer ?? null}
-                            orders={orders}
-                            ordersLoading={ordersLoading}
-                            onRefreshOrders={refreshOrders}
-                        />
                     </aside>
                 </div>
             </div>

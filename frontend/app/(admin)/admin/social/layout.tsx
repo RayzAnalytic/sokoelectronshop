@@ -9,18 +9,16 @@ import {
     AlertTriangle,
     BarChart3,
     Bell,
+    Loader2,
     CalendarDays,
     CheckCircle2,
     ChevronRight,
     CircleDashed,
     Clock,
     HelpCircle,
-    Inbox,
-    LayoutDashboard,
-    Loader2,
+    Inbox,  
     Megaphone,
-    MessageSquare,
-    Music2,
+    MessageSquare, 
     PenSquare,
     PlusCircle,
     RefreshCw,
@@ -235,7 +233,7 @@ function PlatformPill({
     return (
         <Link
             href={`/admin/social/accounts?platform=${account.platform}`}
-            className="group flex items-center gap-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded px-2.5 py-2 transition min-w-0"
+            className="group flex items-center gap-2 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded px-2 py-2 transition min-w-0"
             title={
                 sm.warn && account.error
                     ? account.error
@@ -319,16 +317,16 @@ function NotificationsMenu({
             >
                 <Bell className="w-4 h-4" />
                 {count > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[12px] leading-4 text-center font-medium">
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[13px] text-center font-medium">
                         {count > 9 ? '9+' : count}
                     </span>
                 )}
             </button>
 
             {open && (
-                <div className="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200 rounded shadow-lg z-40 overflow-hidden">
+                <div className="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-0.5rem)] bg-white border border-slate-200 rounded shadow z-40 overflow-hidden">
                     <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
-                        <span className="text-[12px] font-semibold text-slate-900">
+                        <span className="text-[13px] font-semibold text-slate-900">
                             Notifications
                         </span>
                         <Link
@@ -373,11 +371,11 @@ function NotificationsMenu({
                                             <AlertTriangle className="w-3 h-3" />
                                         </span>
                                         <span className="min-w-0 flex-1">
-                                            <span className="block text-[12px] font-medium text-slate-900 truncate">
+                                            <span className="block text-[13px] font-medium text-slate-900 truncate">
                                                 {n.title}
                                             </span>
                                             {n.body && (
-                                                <span className="block text-[11px] text-slate-500 line-clamp-2">
+                                                <span className="block text-[13px] text-slate-500 line-clamp-2">
                                                     {n.body}
                                                 </span>
                                             )}
@@ -425,7 +423,7 @@ function QuickActions() {
                     <Link
                         key={a.href}
                         href={a.href}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700 transition"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-700 transition"
                         title={a.label}
                     >
                         <Icon className="w-3.5 h-3.5" />
@@ -594,9 +592,9 @@ function SocialLayoutContent({ children }: { children: React.ReactNode }) {
 
     return (
         <div className="min-h-screen bg-slate-50">
-            <div className="max-w-[1400px] mx-auto px-3 sm:px-4 lg:px-4 py-3 sm:py-4 space-y-2">
-                <header className="bg-white border border-slate-200 rounded p-3 sm:p-4 space-y-2">
-                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+            <div className="max-w-[1700px] px-2 sm:px-0.5 lg:px-1 py-3 sm:py-2 space-y-2">
+                <header className="bg-white border border-slate-200 rounded p-2 sm:p-3 space-y-2">
+                    <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
                         <div className="min-w-0">
                             <nav
                                 className="flex items-center gap-1 text-[13px] text-slate-500 flex-wrap"
@@ -644,7 +642,7 @@ function SocialLayoutContent({ children }: { children: React.ReactNode }) {
                                             if (!searchQuery.trim()) setSearchOpen(false);
                                         }}
                                         placeholder="Search content, campaigns…"
-                                        className="w-44 sm:w-56 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-950/20 focus:border-blue-950/40"
+                                        className="w-44 sm:w-56 bg-white border border-slate-200 rounded px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-950/20 focus:border-blue-950/40"
                                     />
                                     <button
                                         type="submit"
@@ -846,14 +844,7 @@ function SocialLayoutContent({ children }: { children: React.ReactNode }) {
                             )}
                         </div>
                     )}
-                </main>
-
-                <footer className="text-center text-[13px] text-slate-400 py-2">
-                    <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        Platform data reflects the last successful synchronization.
-                    </span>
-                </footer>
+                </main> 
             </div>
         </div>
     );

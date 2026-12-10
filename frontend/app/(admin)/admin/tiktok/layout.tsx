@@ -133,7 +133,7 @@ export default function TikTokBusinessLayout({
                 </div>
             </header>
 
-            <main className="max-w-[1700px] mx-auto px-2 lg:px-3 py-2 space-y-2">
+            <main className="max-w-[1700px] mx-auto py-2 space-y-2">
                 {children}
             </main>
         </div>

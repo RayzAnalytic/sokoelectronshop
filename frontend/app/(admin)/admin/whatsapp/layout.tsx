@@ -360,7 +360,7 @@ export default function WhatsAppLayout({
         <div className="min-h-screen bg-slate-50">
             <div className="mx-auto w-full max-w-[1700px]">
                 <WhatsAppTopbar />
-                <main className="min-h-[calc(100vh-56px)]">{children}</main>
+                <main className="min-h-[calc(100vh-1px)]">{children}</main>
             </div>
         </div>
     );

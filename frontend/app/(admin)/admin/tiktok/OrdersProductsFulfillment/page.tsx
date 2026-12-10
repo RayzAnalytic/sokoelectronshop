@@ -111,7 +111,7 @@ function Card({ className, children }: { className?: string; children: React.Rea
 
 function CardHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
     return (
-        <div className="flex items-start justify-between gap-2 px-2.5 py-2 border-b border-slate-200">
+        <div className="flex items-start justify-between gap-2 px-2py-2 border-b border-slate-200">
             <div className="min-w-0">
                 <p className="text-[13px] font-semibold text-slate-900 truncate">{title}</p>
                 {subtitle && <p className="text-[13px] text-slate-500 mt-0.5 truncate">{subtitle}</p>}
@@ -190,7 +190,7 @@ function Modal({
                 aria-modal="true"
                 className={cn('bg-white border border-slate-200 w-full rounded max-h-[92vh] flex flex-col', widthClass)}
             >
-                <div className="px-2.5 py-2 border-b border-slate-200 flex items-start justify-between gap-2 shrink-0">
+                <div className="px-2 py-2 border-b border-slate-200 flex items-start justify-between gap-2 shrink-0">
                     <div className="min-w-0">
                         <h3 className="text-[13px] font-semibold text-slate-900 truncate">{title}</h3>
                         {subtitle && <p className="text-[13px] text-slate-500 mt-0.5">{subtitle}</p>}
@@ -199,7 +199,7 @@ function Modal({
                         <X className="w-4 h-4" />
                     </button>
                 </div>
-                <div className="flex-1 overflow-y-auto px-2.5 py-2">{children}</div>
+                <div className="flex-1 overflow-y-auto px-2 py-2">{children}</div>
             </div>
         </div>
     );
@@ -411,7 +411,7 @@ export default function OrdersProductsFulfillment() {
             )}
 
             <Card>
-                <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
                     <div className="min-w-0">
                         <h2 className="text-[13px] font-semibold text-slate-900 flex items-center gap-1.5">
                             <ShoppingBag className="w-3.5 h-3.5 text-slate-400" />
@@ -432,7 +432,7 @@ export default function OrdersProductsFulfillment() {
                     </div>
                 </div>
 
-                <div className="px-2.5 pb-2 overflow-x-auto">
+                <div className="px-2 pb-2 overflow-x-auto">
                     <div className="inline-flex bg-slate-100 p-0.5 rounded border border-slate-200">
                         {SECTIONS.map((s) => (
                             <button
@@ -479,38 +479,38 @@ export default function OrdersProductsFulfillment() {
                                 title="Product catalogue"
                                 subtitle={`${filteredProducts.length} product${filteredProducts.length === 1 ? '' : 's'}`}
                             />
-                            <div className="flex items-center gap-2 px-2.5 py-2 border-b border-slate-200">
-                                <div className="relative flex-1 min-w-0">
-                                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
-                                    <input
-                                        value={productSearch}
-                                        onChange={(e) => setProductSearch(e.target.value)}
-                                        placeholder="Search products…"
-                                        className={cn(inputCls, 'w-full pl-7')}
-                                    />
+                                <div className="flex items-center gap-2 px-2 py-2 border-b border-slate-200">
+                                    <div className="relative flex-1 min-w-0">
+                                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                                        <input
+                                            value={productSearch}
+                                            onChange={(e) => setProductSearch(e.target.value)}
+                                            placeholder="Search products…"
+                                            className={cn(inputCls, 'w-full pl-7')}
+                                        />
+                                    </div>
+                                    <select
+                                        value={productStatusFilter}
+                                        onChange={(e) => setProductStatusFilter(e.target.value as (typeof PRODUCT_STATUS_FILTERS)[number])}
+                                        className={cn(inputCls, '!w-24 sm:!w-32 min-w-0 shrink')}
+                                    >
+                                        {PRODUCT_STATUS_FILTERS.map((s) => (
+                                            <option key={s} value={s}>{s}</option>
+                                        ))}
+                                    </select>
+                                    <select
+                                        value={productStockFilter}
+                                        onChange={(e) => setProductStockFilter(e.target.value as (typeof STOCK_BUCKETS)[number])}
+                                        className={cn(inputCls, '!w-24 sm:!w-32 min-w-0 shrink')}
+                                    >
+                                        {STOCK_BUCKETS.map((s) => (
+                                            <option key={s} value={s}>{s}</option>
+                                        ))}
+                                    </select>
+                                    <button onClick={() => setShowAddProduct(true)} className={cn(btnPrimary, 'shrink-0')}>
+                                        <Plus className="w-3 h-3" /> Add
+                                    </button>
                                 </div>
-                                <select
-                                    value={productStatusFilter}
-                                    onChange={(e) => setProductStatusFilter(e.target.value as (typeof PRODUCT_STATUS_FILTERS)[number])}
-                                    className={cn(inputCls, 'w-24 sm:w-32 min-w-0 shrink')}
-                                >
-                                    {PRODUCT_STATUS_FILTERS.map((s) => (
-                                        <option key={s} value={s}>{s}</option>
-                                    ))}
-                                </select>
-                                <select
-                                    value={productStockFilter}
-                                    onChange={(e) => setProductStockFilter(e.target.value as (typeof STOCK_BUCKETS)[number])}
-                                    className={cn(inputCls, 'w-24 sm:w-32 min-w-0 shrink')}
-                                >
-                                    {STOCK_BUCKETS.map((s) => (
-                                        <option key={s} value={s}>{s}</option>
-                                    ))}
-                                </select>
-                                <button onClick={() => setShowAddProduct(true)} className={cn(btnPrimary, 'shrink-0')}>
-                                    <Plus className="w-3 h-3" /> Add
-                                </button>
-                            </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left border-collapse text-[13px] min-w-[900px]">
                                     <thead>
