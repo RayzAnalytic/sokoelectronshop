@@ -843,7 +843,7 @@ function CampaignsPageContent() {
 
     return (
         <div className="min-h-screen bg-slate-50">
-            <div className="max-w-[1700px] mx-auto px-2 sm:px-3 py-2 sm:py-3 space-y-2">
+            <div className="max-w-[1700px] mx-auto px-0.5 sm:px-1.5 py-2 sm:py-3 space-y-2">
                 <header className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1">
                         <h1 className="text-[20px] font-semibold text-slate-900">Campaigns &amp; Promotions</h1>
