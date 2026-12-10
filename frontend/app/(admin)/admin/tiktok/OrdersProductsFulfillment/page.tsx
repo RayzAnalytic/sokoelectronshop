@@ -479,38 +479,38 @@ export default function OrdersProductsFulfillment() {
                                 title="Product catalogue"
                                 subtitle={`${filteredProducts.length} product${filteredProducts.length === 1 ? '' : 's'}`}
                             />
-                                <div className="flex flex-nowrap items-center gap-2 px-2.5 py-2 border-b border-slate-200 overflow-x-auto">
-                                    <div className="relative flex-1 min-w-0">
-                                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
-                                        <input
-                                            value={productSearch}
-                                            onChange={(e) => setProductSearch(e.target.value)}
-                                            placeholder="Search products…"
-                                            className={cn(inputCls, 'w-full pl-7')}
-                                        />
-                                    </div>
-                                    <select
-                                        value={productStatusFilter}
-                                        onChange={(e) => setProductStatusFilter(e.target.value as (typeof PRODUCT_STATUS_FILTERS)[number])}
-                                        className={cn(inputCls, 'w-32 shrink-0')}
-                                    >
-                                        {PRODUCT_STATUS_FILTERS.map((s) => (
-                                            <option key={s} value={s}>{s}</option>
-                                        ))}
-                                    </select>
-                                    <select
-                                        value={productStockFilter}
-                                        onChange={(e) => setProductStockFilter(e.target.value as (typeof STOCK_BUCKETS)[number])}
-                                        className={cn(inputCls, 'w-32 shrink-0')}
-                                    >
-                                        {STOCK_BUCKETS.map((s) => (
-                                            <option key={s} value={s}>{s}</option>
-                                        ))}
-                                    </select>
-                                    <button onClick={() => setShowAddProduct(true)} className={cn(btnPrimary, 'shrink-0')}>
-                                        <Plus className="w-3 h-3" /> Add
-                                    </button>
+                            <div className="flex flex-nowrap items-center gap-2 px-2.5 py-2 border-b border-slate-200 overflow-x-auto">
+                                <div className="relative flex-1 min-w-0">
+                                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
+                                    <input
+                                        value={productSearch}
+                                        onChange={(e) => setProductSearch(e.target.value)}
+                                        placeholder="Search products…"
+                                        className={cn(inputCls, 'w-full pl-7')}
+                                    />
                                 </div>
+                                <select
+                                    value={productStatusFilter}
+                                    onChange={(e) => setProductStatusFilter(e.target.value as (typeof PRODUCT_STATUS_FILTERS)[number])}
+                                    className={cn(inputCls, 'w-32 shrink-0')}
+                                >
+                                    {PRODUCT_STATUS_FILTERS.map((s) => (
+                                        <option key={s} value={s}>{s}</option>
+                                    ))}
+                                </select>
+                                <select
+                                    value={productStockFilter}
+                                    onChange={(e) => setProductStockFilter(e.target.value as (typeof STOCK_BUCKETS)[number])}
+                                    className={cn(inputCls, 'w-32 shrink-0')}
+                                >
+                                    {STOCK_BUCKETS.map((s) => (
+                                        <option key={s} value={s}>{s}</option>
+                                    ))}
+                                </select>
+                                <button onClick={() => setShowAddProduct(true)} className={cn(btnPrimary, 'shrink-0')}>
+                                    <Plus className="w-3 h-3" /> Add
+                                </button>
+                            </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left border-collapse text-[13px] min-w-[900px]">
                                     <thead>
