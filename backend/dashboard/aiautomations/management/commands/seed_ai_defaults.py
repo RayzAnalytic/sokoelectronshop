@@ -71,6 +71,10 @@ class Command(BaseCommand):
         )
         if cfg_created:
             self.stdout.write("Created AISettings(pk=1) with enabled=True")
+        elif not cfg.enabled and cfg.updated_by_id is None and cfg.resolved_api_key():
+            cfg.enabled = True
+            cfg.save(update_fields=["enabled", "updated_at"])
+            self.stdout.write("Enabled untouched AISettings(pk=1) because an API key is configured")
 
         created = 0
         if not AIAutomation.objects.exists():

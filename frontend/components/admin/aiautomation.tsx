@@ -1739,7 +1739,7 @@ function MinimizedPill({ onRestore, onClose, messages, context }: { onRestore: (
 
 function PanelHeader({
     context, tab, onTab, alertCount, onClose, onClear,
-    onToggleSidebar, onNewChat, sidebarOpen,
+    onToggleSidebar, onOpenSettings, onNewChat, sidebarOpen,
 }: {
     context: PageContext;
     tab: CopilotTab;
@@ -1802,6 +1802,14 @@ function PanelHeader({
                         className="h-8 w-8 rounded flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
                     >
                         <Trash2 className="w-4 h-4" />
+                    </button>
+                    <button
+                        onClick={onOpenSettings}
+                        aria-label="Copilot settings"
+                        title="AI Settings"
+                        className="h-8 w-8 rounded flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+                    >
+                        <Settings className="w-4 h-4" />
                     </button>
                     <button
                         onClick={onClose}
@@ -2897,6 +2905,31 @@ function SettingsDrawer({ onClose, theme, onTheme, readOnly, onReadOnly, piiMask
     onClearAudit: () => void;
     context: PageContext;
 }) {
+    const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
+    const [savingAiEnabled, setSavingAiEnabled] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        adminApi.ai.settings.get().then((s) => {
+            if (active) setAiEnabled(!!s.enabled);
+        }).catch(() => {
+            if (active) setAiEnabled(null);
+        });
+        return () => { active = false; };
+    }, []);
+
+    const handleToggleBackendAi = async (next: boolean) => {
+        setSavingAiEnabled(true);
+        setAiEnabled(next);
+        try {
+            const updated = await adminApi.ai.settings.update({ enabled: next });
+            setAiEnabled(!!updated.enabled);
+        } catch {
+            setAiEnabled(!next);
+        } finally {
+            setSavingAiEnabled(false);
+        }
+    };
     return (
         <div className="fixed inset-0 z-[150] bg-slate-900/40 flex justify-end" role="dialog" aria-modal="true" onClick={onClose}>
             <div className="bg-white w-full max-w-[420px] h-full shadow-2xl border-l border-slate-200 flex flex-col" onClick={(e) => e.stopPropagation()}>
@@ -2928,6 +2961,15 @@ function SettingsDrawer({ onClose, theme, onTheme, readOnly, onReadOnly, piiMask
 
                     <section className="space-y-2">
                         <p className="text-[11px] font-semibold uppercase text-slate-400 ">Safety</p>
+                        {aiEnabled !== null && (
+                            <ToggleRow
+                                icon={Bot}
+                                label={savingAiEnabled ? "Updating AI status..." : "AI Assistant Enabled"}
+                                hint="Master switch for Admin Copilot, Storefront Customer AI, and WhatsApp AI."
+                                value={aiEnabled}
+                                onChange={(v) => { if (!savingAiEnabled) void handleToggleBackendAi(v); }}
+                            />
+                        )}
                         <ToggleRow icon={Lock} label="Read-only mode" hint="AI can answer questions but cannot execute write actions." value={readOnly} onChange={onReadOnly} />
                         <ToggleRow icon={EyeOff} label="Mask PII" hint="Emails, phone numbers, and addresses are hidden by default." value={piiMasked} onChange={onPiiMasked} />
                     </section>
