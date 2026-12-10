@@ -97,10 +97,11 @@ const STATE_META: Record<
     },
 };
 
-const QUICK_LINKS = [ 
+const QUICK_LINKS = [
     { label: 'Inbox', href: '/admin/whatsapp' },
     { label: 'Messages', href: '/admin/whatsapp/messages' },
-    { label: 'Commerce', href: '/admin/whatsapp/commerce' }, 
+    { label: 'Commerce', href: '/admin/whatsapp/commerce' },
+    { label: 'Campaigns', href: '/admin/whatsapp/commerce?tab=campaigns' },
 ];
 
 function formatRelative(iso: string | null): string {

@@ -400,7 +400,11 @@ def _handle_payment_event(payment, created: bool, prev_status: str):
         )
         if is_wa_order or tpl_log is None:
             try:
-                from .checkout_flow import frontend_orders_url, frontend_register_url
+                from .checkout_flow import (
+                    frontend_login_url,
+                    frontend_register_url,
+                    resolve_user_for_contact,
+                )
                 from .models import WhatsAppConversation
                 from .tasks import _get_or_create_conversation, _send_via_meta
 
@@ -412,17 +416,18 @@ def _handle_payment_event(payment, created: bool, prev_status: str):
                 ) or _get_or_create_conversation(contact)
 
                 receipt = getattr(payment, "mpesa_receipt_number", "") or "Confirmed"
-                has_account = bool(contact.user_id or (order and order.user_id))
-                next_url = (
-                    frontend_orders_url()
-                    if has_account
-                    else frontend_register_url(contact.wa_id, getattr(order, "contact_email", "") or contact.email)
+                existing_user = resolve_user_for_contact(contact, order)
+                resolved_email = (
+                    (existing_user.email if existing_user else "")
+                    or (getattr(order, "contact_email", "") if order else "")
+                    or contact.email
                 )
-                link_prompt = (
-                    "View your order in your account:"
-                    if has_account
-                    else "Complete your registration to access your website account:"
-                )
+                if existing_user:
+                    next_url = frontend_login_url(contact.wa_id, resolved_email)
+                    link_prompt = "Log in to your website account to view your order:"
+                else:
+                    next_url = frontend_register_url(contact.wa_id, resolved_email)
+                    link_prompt = "Complete your registration to access your website account:"
                 msg_body = (
                     f"✅ *Payment Confirmed & Order Confirmed!*\n"
                     f"Order: *{ref}*\n"

@@ -254,3 +254,84 @@ class WhatsAppCheckoutFlowTests(TestCase):
             self.assertEqual(sess_res.status_code, 200)
             self.assertEqual(sess_res.json()["status"], "SENT")
             self.assertEqual(len(sess_res.json()["cart_snapshot"]["items"]), 1)
+
+    def test_existing_user_gets_login_link_on_pay_now(self):
+        User.objects.create_user(
+            email="existing@example.com",
+            password="StrongPassword123!",
+            first_name="Existing",
+            last_name="Buyer",
+            phone="0744556677",
+        )
+        sent_payloads = []
+
+        def fake_meta_post(path, payload):
+            sent_payloads.append(payload)
+            return {"messages": [{"id": f"wamid.ex.{len(sent_payloads)}"}]}
+
+        with (
+            patch("dashboard.whatsapp.tasks._meta_post", side_effect=fake_meta_post),
+            patch("checkout.mpesa.stk_push", return_value={"merchant_request_id": "mri_ex", "checkout_request_id": "ws_CO_EX_1"}),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            ev1 = self._inbound_event({
+                "id": "wamid.ex.1",
+                "from": "254744556677",
+                "timestamp": "1700000100",
+                "type": "order",
+                "order": {
+                    "product_items": [
+                        {"product_retailer_id": "Samsung Buds", "quantity": 1, "item_price": "2500", "currency": "KES"}
+                    ]
+                },
+            }, wa_id="254744556677")
+            process_whatsapp_event(ev1.pk)
+            wa_order = WhatsAppOrder.objects.get(contact_wa_id="254744556677")
+
+            ev2 = self._inbound_event({
+                "id": "wamid.ex.2",
+                "from": "254744556677",
+                "timestamp": "1700000105",
+                "type": "interactive",
+                "interactive": {
+                    "type": "button_reply",
+                    "button_reply": {"id": f"wa_pay_now:{wa_order.order_number}", "title": "Pay Now (M-Pesa)"},
+                },
+            }, wa_id="254744556677")
+            process_whatsapp_event(ev2.pk)
+
+            ev3 = self._inbound_event({
+                "id": "wamid.ex.3",
+                "from": "254744556677",
+                "timestamp": "1700000110",
+                "type": "text",
+                "text": {"body": "0744556677"},
+            }, wa_id="254744556677")
+            process_whatsapp_event(ev3.pk)
+
+            cb_resp = self.client.post(
+                "/api/v1/checkout/mpesa/callback/",
+                data={
+                    "Body": {
+                        "stkCallback": {
+                            "MerchantRequestID": "mri_ex",
+                            "CheckoutRequestID": "ws_CO_EX_1",
+                            "ResultCode": 0,
+                            "ResultDesc": "Success",
+                            "CallbackMetadata": {
+                                "Item": [
+                                    {"Name": "Amount", "Value": 2500},
+                                    {"Name": "MpesaReceiptNumber", "Value": "EXREC11"},
+                                    {"Name": "PhoneNumber", "Value": 254744556677},
+                                ]
+                            },
+                        }
+                    }
+                },
+                format="json",
+            )
+            self.assertEqual(cb_resp.status_code, 200)
+
+        last_text = sent_payloads[-1]["text"]["body"]
+        self.assertIn("https://sokoelectronshop.vercel.app/auth/login?", last_text)
+        self.assertIn("next=/pages/account/orders", last_text)

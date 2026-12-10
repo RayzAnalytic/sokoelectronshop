@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import WhatsAppCampaignsPanel from '@/components/admin/whatsapp/WhatsAppCampaignsPanel';
 import { adminApi } from '@/lib/admin-api';
 import {
     FiLoader,
@@ -12,8 +14,7 @@ import {
     FiExternalLink,
     FiRotateCw,
     FiSend,
-    FiChevronDown,
-    FiChevronRight,
+
     FiX,
 } from 'react-icons/fi';
 
@@ -58,40 +59,6 @@ type CatalogueInfo = {
     requiredAction: string | null;
 };
 
-type CampaignStatus =
-    | 'draft'
-    | 'scheduled'
-    | 'running'
-    | 'paused'
-    | 'completed'
-    | 'failed'
-    | 'cancelled';
-
-type Campaign = {
-    id: string;
-    name: string;
-    objective: string;
-    templateName: string;
-    audienceLabel: string;
-    productCount: number;
-    discountCode: string | null;
-    startAt: string | null;
-    endAt: string | null;
-    status: CampaignStatus;
-    estimatedRecipients: number;
-    metrics: {
-        submitted: number;
-        delivered: number;
-        read: number;
-        failed: number;
-        clicks: number;
-        visits: number;
-        orders: number;
-        revenue: number;
-        cost: number;
-        currency: string;
-    } | null;
-};
 
 const TABS: Array<{ key: Tab; label: string }> = [
     { key: 'catalogue', label: 'Catalogue' },
@@ -110,15 +77,6 @@ const SYNC_META: Record<SyncStatus, { label: string; bg: string; text: string; b
     archived: { label: 'Archived', bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
 };
 
-const CAMPAIGN_META: Record<CampaignStatus, { label: string; bg: string; text: string; border: string }> = {
-    draft: { label: 'Draft', bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200' },
-    scheduled: { label: 'Scheduled', bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
-    running: { label: 'Running', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
-    paused: { label: 'Paused', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-    completed: { label: 'Completed', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-200' },
-    failed: { label: 'Failed', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
-    cancelled: { label: 'Cancelled', bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
-};
 
 function formatRelative(iso: string | null): string {
     if (!iso) return '—';
@@ -135,12 +93,6 @@ function formatRelative(iso: string | null): string {
     return new Date(iso).toLocaleDateString();
 }
 
-function formatDate(iso: string | null): string {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-}
 
 function formatCurrency(v: number, currency = 'KES'): string {
     return new Intl.NumberFormat('en-US', {
@@ -159,14 +111,6 @@ function SyncPill({ status }: { status: SyncStatus }) {
     );
 }
 
-function CampaignPill({ status }: { status: CampaignStatus }) {
-    const m = CAMPAIGN_META[status] ?? CAMPAIGN_META.draft;
-    return (
-        <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[13px] font-medium ${m.bg} ${m.border} ${m.text}`}>
-            {m.label}
-        </span>
-    );
-}
 
 function CatalogueConnectionBar({
     catalogue,
@@ -196,7 +140,7 @@ function CatalogueConnectionBar({
                     </p>
                 </div>
                 <Link
-                    href="/admin/whatsapp/analytics?tab=catalogue"
+                    href="/admin/whatsapp/messages"
                     className="inline-flex items-center justify-center bg-blue-950 hover:bg-blue-900 text-white font-medium px-3 py-3 rounded text-[13px] transition"
                 >
                     Open settings
@@ -698,7 +642,7 @@ function SharingTab({ products, loading }: { products: Product[]; loading: boole
                         <div className="bg-emerald-50 border border-emerald-200 rounded p-2 text-[13px] text-emerald-700 flex items-center gap-2">
                             <FiCheckCircle className="w-4 h-4 shrink-0" />
                             <span>{shareSuccess}</span>
-                            <Link href="/admin/whatsapp/inbox" className="ml-auto font-medium underline">
+                            <Link href="/admin/whatsapp" className="ml-auto font-medium underline">
                                 Open Inbox
                             </Link>
                         </div>
@@ -719,124 +663,20 @@ function SharingTab({ products, loading }: { products: Product[]; loading: boole
     );
 }
 
-function MetricCell({
-    label,
-    value,
-    danger,
-}: {
-    label: string;
-    value: number | string;
-    danger?: boolean;
-}) {
-    return (
-        <div className="bg-slate-50 rounded p-2">
-            <p className="text-[13px] text-slate-500">{label}</p>
-            <p className={`text-[15px] font-semibold mt-0.5 ${danger ? 'text-rose-600' : 'text-slate-900'}`}>{value}</p>
-        </div>
-    );
-}
 
-function CampaignsTab({
-    campaigns,
-    loading,
-    error,
-    onRefresh,
-}: {
-    campaigns: Campaign[];
-    loading: boolean;
-    error: string;
-    onRefresh: () => void;
-}) {
-    const [expanded, setExpanded] = useState<string | null>(null);
 
-    return (
-        <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-                <p className="text-[13px] font-semibold text-slate-900">Campaigns</p>
-                <button
-                    type="button"
-                    onClick={onRefresh}
-                    className="inline-flex items-center gap-2 px-3 py-3 rounded border border-slate-200 bg-white text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition"
-                >
-                    <FiRotateCw className="w-4 h-4" />
-                    Refresh
-                </button>
-            </div>
+function WhatsAppCommercePageContent() {
+    const searchParams = useSearchParams();
+    const initialTab = useMemo<Tab>(() => {
+        const t = searchParams.get('tab');
+        if (t === 'sync' || t === 'sharing' || t === 'campaigns') return t;
+        return 'catalogue';
+    }, [searchParams]);
+    const [tab, setTab] = useState<Tab>(initialTab);
 
-            {loading ? (
-                <div className="space-y-2">
-                    {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="h-16 bg-white border border-slate-200 rounded animate-pulse" />
-                    ))}
-                </div>
-            ) : error ? (
-                <div className="bg-rose-50 border border-rose-200 rounded p-2 text-[13px] text-rose-700 flex items-center gap-2">
-                    <FiAlertCircle className="w-4 h-4" />
-                    {error}
-                </div>
-            ) : campaigns.length === 0 ? (
-                <div className="bg-white border border-slate-200 rounded p-2 py-6 text-center text-[13px] text-slate-500">
-                    No campaigns yet.
-                </div>
-            ) : (
-                <div className="space-y-2">
-                    {campaigns.map((c) => {
-                        const isOpen = expanded === c.id;
-                        return (
-                            <div key={c.id} className="bg-white border border-slate-200 rounded p-2 space-y-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setExpanded(isOpen ? null : c.id)}
-                                    className="w-full text-left px-3 py-3 rounded hover:bg-slate-50 transition"
-                                >
-                                    <div className="flex items-center gap-2">
-                                        <p className="text-[13px] font-medium text-slate-900 truncate">{c.name}</p>
-                                        <CampaignPill status={c.status} />
-                                        <span className="flex-1" />
-                                        {c.startAt && (
-                                            <span className="hidden sm:inline text-[13px] text-slate-500">
-                                                {formatDate(c.startAt)}
-                                                {c.endAt && ` – ${formatDate(c.endAt)}`}
-                                            </span>
-                                        )}
-                                        {isOpen ? (
-                                            <FiChevronDown className="w-4 h-4 text-slate-400" />
-                                        ) : (
-                                            <FiChevronRight className="w-4 h-4 text-slate-400" />
-                                        )}
-                                    </div>
-                                    <p className="text-[13px] text-slate-500 truncate mt-0.5">
-                                        {c.templateName} · {c.audienceLabel} · {c.productCount} products
-                                    </p>
-                                </button>
-
-                                {isOpen && (
-                                    <div className="border-t border-slate-100 pt-2">
-                                        {c.metrics ? (
-                                            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-                                                <MetricCell label="Submitted" value={c.metrics.submitted} />
-                                                <MetricCell label="Delivered" value={c.metrics.delivered} />
-                                                <MetricCell label="Read" value={c.metrics.read} />
-                                                <MetricCell label="Failed" value={c.metrics.failed} danger={c.metrics.failed > 0} />
-                                                <MetricCell label="Orders" value={c.metrics.orders} />
-                                                <MetricCell label="Revenue" value={formatCurrency(c.metrics.revenue, c.metrics.currency)} />
-                                            </div>
-                                        ) : (
-                                            <p className="text-[13px] text-slate-500 p-2">No performance data yet.</p>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-        </div>
-    );
-}
-
-export default function WhatsAppCommercePage() {
-    const [tab, setTab] = useState<Tab>('catalogue');
+    useEffect(() => {
+        setTab(initialTab);
+    }, [initialTab]);
 
     const [catalogue, setCatalogue] = useState<CatalogueInfo | null>(null);
     const [catalogueLoading, setCatalogueLoading] = useState(true);
@@ -849,9 +689,6 @@ export default function WhatsAppCommercePage() {
     const [syncFilter, setSyncFilter] = useState<'all' | SyncStatus>('all');
     const [syncingIds, setSyncingIds] = useState<Set<string>>(new Set());
 
-    const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-    const [campaignsLoading, setCampaignsLoading] = useState(true);
-    const [campaignsError, setCampaignsError] = useState('');
 
     const loadCatalogue = useCallback(async (signal?: AbortSignal) => {
         setCatalogueLoading(true);
@@ -890,19 +727,6 @@ export default function WhatsAppCommercePage() {
         [search, statusFilter, syncFilter],
     );
 
-    const loadCampaigns = useCallback(async (signal?: AbortSignal) => {
-        setCampaignsLoading(true);
-        setCampaignsError('');
-        try {
-            const res = await adminApi.whatsapp.commerce.campaigns(signal);
-            setCampaigns(res);
-        } catch (err) {
-            if ((err as { name?: string })?.name === 'AbortError') return;
-            setCampaignsError('Could not load campaigns.');
-        } finally {
-            setCampaignsLoading(false);
-        }
-    }, []);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -919,12 +743,6 @@ export default function WhatsAppCommercePage() {
         };
     }, [loadProducts]);
 
-    useEffect(() => {
-        if (tab !== 'campaigns') return;
-        const controller = new AbortController();
-        void loadCampaigns(controller.signal);
-        return () => controller.abort();
-    }, [tab, loadCampaigns]);
 
     const handleSyncNow = async (id: string) => {
         setSyncingIds((prev) => new Set(prev).add(id));
@@ -943,12 +761,8 @@ export default function WhatsAppCommercePage() {
     };
 
     const handleRefresh = () => {
-        if (tab === 'campaigns') {
-            void loadCampaigns();
-        } else {
-            void loadCatalogue();
-            void loadProducts();
-        }
+        void loadCatalogue();
+        void loadProducts();
     };
 
     return (
@@ -1016,15 +830,22 @@ export default function WhatsAppCommercePage() {
 
                 {tab === 'sharing' && <SharingTab products={products} loading={productsLoading} />}
 
-                {tab === 'campaigns' && (
-                    <CampaignsTab
-                        campaigns={campaigns}
-                        loading={campaignsLoading}
-                        error={campaignsError}
-                        onRefresh={() => void loadCampaigns()}
-                    />
-                )}
+                {tab === 'campaigns' && <WhatsAppCampaignsPanel />}
             </div>
         </div>
+    );
+}
+
+export default function WhatsAppCommercePage() {
+    return (
+        <Suspense
+            fallback={
+                <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+                    <FiLoader className="w-5 h-5 text-slate-400 animate-spin" />
+                </div>
+            }
+        >
+            <WhatsAppCommercePageContent />
+        </Suspense>
     );
 }

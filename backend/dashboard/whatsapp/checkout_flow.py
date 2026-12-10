@@ -26,7 +26,7 @@ logger = logging.getLogger("whatsapp")
 
 def frontend_register_url(phone_digits: str = "", email: str = "") -> str:
     base = (getattr(settings, "FRONTEND_URL", "") or "http://localhost:3000").rstrip("/")
-    params = ["next=/pages/account"]
+    params = ["next=/pages/account/orders"]
     if phone_digits:
         params.append(f"phone={quote(phone_digits)}")
     if email:
@@ -34,9 +34,52 @@ def frontend_register_url(phone_digits: str = "", email: str = "") -> str:
     return f"{base}/auth/register?{'&'.join(params)}"
 
 
+def frontend_login_url(phone_digits: str = "", email: str = "") -> str:
+    base = (getattr(settings, "FRONTEND_URL", "") or "http://localhost:3000").rstrip("/")
+    params = ["next=/pages/account/orders"]
+    if phone_digits:
+        params.append(f"phone={quote(phone_digits)}")
+    if email:
+        params.append(f"email={quote(email)}")
+    return f"{base}/auth/login?{'&'.join(params)}"
+
+
 def frontend_orders_url() -> str:
     base = (getattr(settings, "FRONTEND_URL", "") or "http://localhost:3000").rstrip("/")
     return f"{base}/pages/account/orders"
+
+
+def resolve_user_for_contact(contact: WhatsAppContact | None, order: Order | None = None):
+    if order and order.user_id:
+        return order.user
+    if contact and contact.user_id:
+        return contact.user
+
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+
+    raw_phone = (
+        (contact.wa_id if contact else "")
+        or (getattr(order, "contact_phone", "") if order else "")
+    )
+    digits = "".join(c for c in str(raw_phone) if c.isdigit())
+    user = None
+    if len(digits) >= 9:
+        user = User.objects.filter(phone__endswith=digits[-9:]).order_by("id").first()
+    if user is None and contact and contact.email:
+        user = User.objects.filter(email__iexact=contact.email).order_by("id").first()
+    if user is None and order and getattr(order, "contact_email", ""):
+        user = User.objects.filter(email__iexact=order.contact_email).order_by("id").first()
+
+    if user is not None:
+        if contact and not contact.user_id:
+            contact.user = user
+            contact.is_verified = True
+            contact.save(update_fields=["user", "is_verified", "updated_at"])
+        if order and not order.user_id:
+            order.user = user
+            order.save(update_fields=["user"])
+    return user
 
 
 def _send_bot_message(
@@ -127,16 +170,13 @@ def _complete_pay_on_delivery(conv: WhatsAppConversation, wa_order: WhatsAppOrde
     conv.notes = ""
     conv.save(update_fields=["notes", "updated_at"])
 
-    account_link = (
-        frontend_orders_url()
-        if conv.contact.user_id
-        else frontend_register_url(conv.contact.wa_id)
-    )
-    link_label = (
-        "Track your order on your account:"
-        if conv.contact.user_id
-        else "Create your website account to track this order:"
-    )
+    existing_user = resolve_user_for_contact(conv.contact, wa_order.checkout_order)
+    if existing_user:
+        account_link = frontend_login_url(conv.contact.wa_id, existing_user.email or conv.contact.email)
+        link_label = "Log in to your account to view and track this order:"
+    else:
+        account_link = frontend_register_url(conv.contact.wa_id, conv.contact.email)
+        link_label = "Create your website account to view and track this order:"
 
     _send_bot_message(
         conv,
