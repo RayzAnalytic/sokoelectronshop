@@ -206,7 +206,7 @@ export default function InventoryPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-12 relative">
       {toastMessage && (
-        <div className="fixed bottom-4 right-4 z-[110] bg-slate-900 text-white px-2 py-2 rounded  flex items-center gap-2 text-[13px] max-w-md">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto z-[110] bg-slate-900 text-white px-2 py-2 rounded  flex items-center gap-2 text-[13px] max-w-full sm:max-w-md">
           <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="">{toastMessage}</span>
           <button
@@ -219,7 +219,7 @@ export default function InventoryPage() {
       )}
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-[1700px] mx-auto px-2 py-2 flex items-center justify-between gap-2">
+        <div className="max-w-[1700px] mx-auto px-2 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-[15px] font-semibold text-slate-900">
               Inventory
@@ -231,7 +231,7 @@ export default function InventoryPage() {
               )}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
           <Link
             href="/admin/settings?tab=store"
             className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition shrink-0"
@@ -375,7 +375,7 @@ export default function InventoryPage() {
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[13px]">
+                    <table className="w-full text-left border-collapse text-[13px] min-w-[680px]">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                           <th className="py-2 px-2 font-medium">Product / SKU</th>
@@ -504,7 +504,7 @@ export default function InventoryPage() {
 
                 <div className="bg-white border border-slate-200 rounded overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[13px]">
+                    <table className="w-full text-left border-collapse text-[13px] min-w-[680px]">
                       <thead>
                         <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                           <th className="py-2 px-2 font-medium">Date</th>

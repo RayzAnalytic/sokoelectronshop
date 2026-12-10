@@ -307,7 +307,7 @@ export default function SuppliersPage() {
             )}
 
             <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-                <div className="max-w-[1700px] mx-auto px-2 py-2 flex items-center justify-between gap-2">
+                <div className="max-w-[1700px] mx-auto px-2 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="min-w-0">
                         <div className="flex items-center gap-1.5 text-[13px] text-slate-500 mb-0.5">
                             <span>Inventory</span>
@@ -1003,7 +1003,7 @@ function SupplierDrawer({
                     <div className="flex-1 overflow-y-auto p-2 space-y-2 text-[13px]">
                         {tab === 'overview' && (
                             <>
-                                <div className="grid grid-cols-3 gap-1.5">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                                     <MiniStat label="Total purchases" value={formatKES(totalPurchases)} icon={CreditCard} tint="bg-blue-50 text-blue-950" />
                                     <MiniStat label="Outstanding" value={outstanding > 0 ? formatKES(outstanding) : '—'} icon={AlertTriangle} tint="bg-amber-50 text-amber-700" />
                                     <MiniStat label="Products supplied" value={String(supplier.products.length)} icon={Package} tint="bg-indigo-50 text-indigo-700" />

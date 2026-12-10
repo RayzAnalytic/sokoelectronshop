@@ -503,8 +503,8 @@ export default function ShippingPage() {
       )}
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-[1700px] mx-auto px-2 py-3 flex items-center justify-between gap-2">
-          <div>
+        <div className="max-w-[1700px] mx-auto px-2 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="min-w-0">
             <h1 className="text-[15px] font-semibold text-slate-900">Shipping</h1>
             <p className="text-[13px] text-slate-500 mt-0.5">
               Delivery zones, rates, pickup points and tracking
@@ -513,7 +513,7 @@ export default function ShippingPage() {
               )}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 flex-wrap shrink-0">
           <Link
             href="/admin/settings?tab=shipping"
             className="inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium px-3 py-2 rounded text-[13px] transition"

@@ -936,7 +936,8 @@ function MonthGrid({
     const today = new Date();
 
     return (
-        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded overflow-x-auto">
+            <div className="min-w-[680px]">
             <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-100">
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                     <div key={d} className="px-2 py-1.5 text-[11px] font-medium text-slate-600 text-center">{d}</div>
@@ -1004,7 +1005,8 @@ function WeekGrid({
     const today = new Date();
 
     return (
-        <div className="bg-white border border-slate-200 rounded overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded overflow-x-auto">
+            <div className="min-w-[680px]">
             <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-100">
                 {days.map((d) => {
                     const isToday = sameDay(d, today);

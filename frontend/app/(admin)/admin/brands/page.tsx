@@ -307,14 +307,14 @@ export default function BrandsPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-10 relative">
       {toast && (
-        <div className="fixed bottom-4 right-4 z-[120] bg-slate-900 text-white text-[13px] px-3 py-2 rounded flex items-start gap-2 max-w-md">
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto z-[120] bg-slate-900 text-white text-[13px] px-3 py-2 rounded flex items-start gap-2 max-w-full sm:max-w-md">
           <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
           <span className="">{toast}</span>
         </div>
       )}
 
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-[1700px] mx-auto px-3 py-2 flex items-center justify-between gap-2">
+        <div className="max-w-[1700px] mx-auto px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-[14px] font-semibold text-slate-900">Brands</h1>
             <p className="text-[12px] text-slate-500 mt-0.5 truncate">
@@ -605,7 +605,7 @@ export default function BrandsPage() {
         ) : (
           <div className="bg-white border border-slate-200 rounded overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-[13px]">
+              <table className="w-full text-left border-collapse text-[13px] min-w-[780px]">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                     <th className="py-1.5 px-2 font-medium">Brand</th>
@@ -897,7 +897,7 @@ function BrandDetailDrawer({
         </div>
 
         <div className="p-2 space-y-2">
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
             <Stat
               label="Products"
               value={brand.productsCount.toLocaleString()}
