@@ -27,8 +27,9 @@ export default function HomePage() {
         <NewArrivals />
         <BestSellingProducts />
         <PosterStrip />
-        <TrustedBrandsSuppliers />
         <DealsSection />
+
+        <TrustedBrandsSuppliers />
         <TrustSection />
         <Newsletter />
         <NMapSection />
