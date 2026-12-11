@@ -2378,3 +2378,89 @@ export async function pollPayment(
         await sleep(intervalMs, signal);
     }
 }
+
+
+// ── Customer Support Enquiries ────────────────────────────────────────────
+
+export type SupportEnquiryType = 'general' | 'order_issue' | 'warranty_repair';
+
+export type SupportCategory =
+    | 'orders'
+    | 'payments'
+    | 'delivery'
+    | 'returns'
+    | 'warranty'
+    | 'repairs'
+    | 'account'
+    | 'products'
+    | 'website'
+    | 'other';
+
+export interface SupportEnquirySummary {
+    reference: string;
+    enquiry_type: SupportEnquiryType;
+    enquiry_type_label: string;
+    category: SupportCategory;
+    category_label: string;
+    issue_subtype: string;
+    order_reference: string;
+    product_serial_or_imei: string;
+    subject: string;
+    message: string;
+    status: string;
+    status_label: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface SupportSubmitResult {
+    reference: string;
+    status: string;
+    status_label: string;
+    created_at: string;
+    message: string;
+}
+
+export const supportApi = {
+    myEnquiries: (type?: SupportEnquiryType, signal?: AbortSignal) =>
+        request<SupportEnquirySummary[]>(
+            `/api/v1/support/enquiries/${type ? `?type=${encodeURIComponent(type)}` : ''}`,
+            { signal },
+        ),
+
+    submitEnquiry: async (
+        form: FormData,
+        signal?: AbortSignal,
+    ): Promise<SupportSubmitResult> => {
+        const headers: Record<string, string> = {
+            Accept: 'application/json',
+        };
+        const access = getAccessToken();
+        if (access) {
+            headers['Authorization'] = `Bearer ${access}`;
+        } else {
+            await ensureCsrf();
+            const token = readCookie('csrftoken');
+            if (token) headers['X-CSRFToken'] = token;
+        }
+
+        const res = await fetch(
+            `${API_BASE}${withTrailingSlash('/api/v1/support/enquiries/')}`,
+            {
+                method: 'POST',
+                body: form,
+                credentials: 'include',
+                headers,
+                signal,
+            },
+        );
+
+        const contentType = res.headers.get('content-type') ?? '';
+        const data: unknown = contentType.includes('application/json')
+            ? await res.json().catch(() => null)
+            : await res.text();
+
+        if (!res.ok) throw new ApiError(res.status, data);
+        return data as SupportSubmitResult;
+    },
+};

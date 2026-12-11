@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { openCookiePreferencesModal } from '@/components/cookies/cookieConsent';
 import { categories } from '@/data/categories';
 import {
     FaFacebookF,
@@ -26,12 +27,12 @@ export default function Footer() {
     }));
 
     const supportLinks = [
-        { name: 'Help Center', href: '/#map' },
-        { name: 'Contact Us', href: '/#map' },
-        { name: 'Order Tracking', href: '/pages/account/orders' },
-        { name: 'Returns & Refunds', href: '/pages/account/orders' },
-        { name: 'Warranty Info', href: '/pages/products' },
-        { name: 'Shipping Info', href: '/pages/products' },
+        { name: 'Customer Support', href: '/customer-support' },
+        { name: 'Help Centre & FAQs', href: '/customer-support#help-centre' },
+        { name: 'Order Assistance', href: '/customer-support#order-assistance' },
+        { name: 'Warranty & Repairs', href: '/customer-support#warranty-repairs' },
+        { name: 'Contact Support', href: '/customer-support#contact-support' },
+        { name: 'Track Order', href: '/pages/account/orders' },
     ];
 
     const accountLinks = [
@@ -43,9 +44,9 @@ export default function Footer() {
     ];
 
     const legalLinks = [
-        { name: 'Terms', href: '#terms' },
-        { name: 'Privacy', href: '#privacy' },
-        { name: 'Cookies', href: '#cookies' },
+        { name: 'Terms & Conditions', href: '/terms-and-conditions' },
+        { name: 'Policies', href: '/policies' },
+        { name: 'Cookie & Session Policy', href: '/cookie-session-policy' },
     ];
 
     const socialLinks = [
@@ -225,7 +226,7 @@ export default function Footer() {
                         </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 w-full md:w-auto justify-center md:justify-end">
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 w-full md:w-auto justify-center md:justify-end">
                         {legalLinks.map((link) => (
                             <Link
                                 key={`${link.href}-${link.name}`}
@@ -235,6 +236,13 @@ export default function Footer() {
                                 {link.name}
                             </Link>
                         ))}
+                        <button
+                            type="button"
+                            onClick={openCookiePreferencesModal}
+                            className="text-slate-400 hover:text-white transition-colors text-[11px] xs:text-[12px] underline underline-offset-2 cursor-pointer"
+                        >
+                            Cookie Settings
+                        </button>
                     </div>
                 </div>
 

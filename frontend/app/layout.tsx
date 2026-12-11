@@ -4,6 +4,7 @@ import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import './globals.css'
 import WelcomePopup from '@/components/WelcomePopup'
+import { CookieConsentProvider } from '@/components/cookies/cookieConsent'
 export const metadata: Metadata = {
   title: {
     default: 'RazeStore — Buy Phones, TVs, Laptops Online',
@@ -37,8 +38,10 @@ export default function RootLayout({ children }: RootLayoutProps) {
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col overflow-x-clip">
-        {children}
-        <WelcomePopup />
+        <CookieConsentProvider>
+          {children}
+          <WelcomePopup />
+        </CookieConsentProvider>
       </body>
     </html>
   )

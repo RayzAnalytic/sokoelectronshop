@@ -32,6 +32,7 @@ urlpatterns = [
     path("api/admin/ai/", include("dashboard.aiautomations.urls", namespace="aiadmin")),
     path("api/v1/checkout/", include("checkout.urls")),
     path("api/v1/account/", include("account.urls")),
+    path("api/v1/support/", include("support.urls")),
     path("api/v1/newsletter/", include("newsletter.urls")),
 
     path("api/v1/admin/products/",   include("dashboard.products.urls")),
