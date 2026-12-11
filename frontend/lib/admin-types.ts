@@ -1727,6 +1727,7 @@ export interface AdminSupplier {
     name: string;
     company: string;
     type: AdminSupplierType;
+    logo: string | null;
     phone: string;
     email: string;
     website: string;
@@ -1750,6 +1751,9 @@ export interface AdminSupplierWrite {
     name: string;
     company: string;
     type: AdminSupplierType;
+    logo?: string | null;
+    logoUrl?: string;
+    removeLogo?: boolean;
     phone?: string;
     email?: string;
     website?: string;

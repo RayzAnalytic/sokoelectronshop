@@ -7,6 +7,7 @@ import FeaturedProducts from '@/components/homepage/FeaturedProducts';
 const NewArrivals = dynamic(() => import('@/components/homepage/NewArrivals'));
 const BestSellingProducts = dynamic(() => import('@/components/homepage/BestSellingProducts'));
 const PosterStrip = dynamic(() => import('@/components/homepage/PosterStrip'));
+const TrustedBrandsSuppliers = dynamic(() => import('@/components/homepage/TrustedBrandsSuppliers'));
 const DealsSection = dynamic(() => import('@/components/homepage/DealsSection'));
 const TrustSection = dynamic(() => import('@/components/homepage/TrustSection'));
 const Newsletter = dynamic(() => import('@/components/homepage/Newsletter'));
@@ -26,6 +27,7 @@ export default function HomePage() {
         <NewArrivals />
         <BestSellingProducts />
         <PosterStrip />
+        <TrustedBrandsSuppliers />
         <DealsSection />
         <TrustSection />
         <Newsletter />

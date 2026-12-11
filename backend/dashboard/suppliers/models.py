@@ -24,6 +24,8 @@ class Supplier(models.Model):
     phone = models.CharField(max_length=32, blank=True)
     email = models.EmailField(blank=True)
     website = models.URLField(blank=True)
+    logo = models.ImageField(upload_to="suppliers/", blank=True, null=True)
+    logo_url = models.URLField(max_length=500, blank=True)
 
     country = models.CharField(max_length=80, default="Kenya")
     county = models.CharField(max_length=80, blank=True)

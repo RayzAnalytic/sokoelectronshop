@@ -7,7 +7,7 @@ import {
     AlertTriangle, CheckCircle2, XCircle, Power,
     ChevronLeft, ChevronRight, Calendar, CreditCard, Hash,
     FileSpreadsheet, Activity, Receipt, Clock, Filter,
-    ArrowUpDown, User, FileText,
+    ArrowUpDown, User, FileText, Upload, Image as ImageIcon, Link as LinkIcon,
 } from 'lucide-react';
 
 import { adminApi } from '@/lib/admin-api';
@@ -208,7 +208,7 @@ export default function SuppliersPage() {
 
     const hasFilters = searchQuery || statusFilter || locationFilter;
 
-    const handleSaveSupplier = async (data: AdminSupplierWrite, id?: number) => {
+    const handleSaveSupplier = async (data: AdminSupplierWrite | FormData, id?: number) => {
         try {
             if (id !== undefined) {
                 const updated = await adminApi.suppliers.update(id, data);
@@ -456,8 +456,12 @@ export default function SuppliersPage() {
                                                 >
                                                     <td className="py-1.5 px-2">
                                                         <div className="flex items-center gap-1.5">
-                                                            <span className="w-7 h-7 rounded bg-blue-50 text-blue-950 flex items-center justify-center shrink-0 font-semibold text-[13px]">
-                                                                {s.company.slice(0, 2).toUpperCase()}
+                                                            <span className="w-7 h-7 rounded bg-blue-50 border border-slate-200 text-blue-950 flex items-center justify-center shrink-0 font-semibold text-[13px] overflow-hidden">
+                                                                {s.logo ? (
+                                                                    <img src={s.logo} alt={s.company} className="w-full h-full object-contain bg-white" />
+                                                                ) : (
+                                                                    s.company.slice(0, 2).toUpperCase()
+                                                                )}
                                                             </span>
                                                             <div className="min-w-0">
                                                                 <p className="font-medium text-slate-900 truncate max-w-[200px]">{s.company}</p>
@@ -626,6 +630,8 @@ export default function SuppliersPage() {
     );
 }
 
+const MAX_LOGO_MB = 2;
+
 function SupplierFormModal({
     supplier,
     onClose,
@@ -633,7 +639,7 @@ function SupplierFormModal({
 }: {
     supplier: Supplier | null;
     onClose: () => void;
-    onSave: (data: AdminSupplierWrite, id?: number) => Promise<void>;
+    onSave: (data: AdminSupplierWrite | FormData, id?: number) => Promise<void>;
 }) {
     const editing = Boolean(supplier);
     const [name, setName] = useState(supplier?.name || '');
@@ -642,6 +648,13 @@ function SupplierFormModal({
     const [phone, setPhone] = useState(supplier?.phone || '');
     const [email, setEmail] = useState(supplier?.email || '');
     const [website, setWebsite] = useState(supplier?.website || '');
+
+    const [logoPreview, setLogoPreview] = useState(supplier?.logo || '');
+    const [logoFile, setLogoFile] = useState<File | null>(null);
+    const [externalLogoUrl, setExternalLogoUrl] = useState('');
+    const [removeLogo, setRemoveLogo] = useState(false);
+    const [logoMode, setLogoMode] = useState<'upload' | 'url'>('upload');
+    const logoInputRef = useRef<HTMLInputElement>(null);
 
     const [country, setCountry] = useState(supplier?.country || 'Kenya');
     const [county, setCounty] = useState(supplier?.county || 'Nairobi');
@@ -659,6 +672,54 @@ function SupplierFormModal({
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
+    const handleLogoFileChange = (file?: File) => {
+        if (!file) return;
+        setError(null);
+        if (!file.type.startsWith('image/')) {
+            setError('Selected logo file must be an image.');
+            return;
+        }
+        if (file.size > MAX_LOGO_MB * 1024 * 1024) {
+            setError(`Logo image must be under ${MAX_LOGO_MB}MB.`);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            setLogoPreview(String(reader.result));
+            setLogoFile(file);
+            setExternalLogoUrl('');
+            setRemoveLogo(false);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleApplyLogoUrl = () => {
+        const v = externalLogoUrl.trim();
+        if (!v) return;
+        try {
+            const parsed = new URL(v);
+            if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+                setError('Logo URL must start with http:// or https://');
+                return;
+            }
+        } catch {
+            setError('Enter a valid logo image URL.');
+            return;
+        }
+        setError(null);
+        setLogoFile(null);
+        setLogoPreview(v);
+        setRemoveLogo(false);
+    };
+
+    const handleRemoveLogo = () => {
+        setLogoPreview('');
+        setLogoFile(null);
+        setExternalLogoUrl('');
+        setRemoveLogo(Boolean(supplier?.logo));
+        if (logoInputRef.current) logoInputRef.current.value = '';
+    };
+
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (saving) return;
@@ -675,8 +736,28 @@ function SupplierFormModal({
         setError(null);
         setSaving(true);
         try {
-            await onSave(
-                {
+            if (logoFile) {
+                const fd = new FormData();
+                fd.append('name', name.trim());
+                fd.append('company', company.trim());
+                fd.append('type', type);
+                fd.append('phone', phone.trim());
+                fd.append('email', email.trim().toLowerCase());
+                fd.append('website', website.trim());
+                fd.append('country', country);
+                fd.append('county', county);
+                fd.append('city', city.trim());
+                fd.append('address', address.trim());
+                fd.append('taxPin', taxPin.trim());
+                fd.append('regNumber', regNumber.trim());
+                fd.append('paymentTerms', paymentTerms);
+                fd.append('paymentMethod', paymentMethod);
+                fd.append('notes', notes.trim());
+                fd.append('status', status);
+                fd.append('logo', logoFile);
+                await onSave(fd, supplier?.id);
+            } else {
+                const payload: AdminSupplierWrite = {
                     name: name.trim(),
                     company: company.trim(),
                     type,
@@ -693,9 +774,14 @@ function SupplierFormModal({
                     paymentMethod,
                     notes: notes.trim(),
                     status,
-                },
-                supplier?.id,
-            );
+                };
+                if (removeLogo) {
+                    payload.removeLogo = true;
+                } else if (externalLogoUrl.trim() && logoPreview === externalLogoUrl.trim()) {
+                    payload.logoUrl = externalLogoUrl.trim();
+                }
+                await onSave(payload, supplier?.id);
+            }
         } catch (err) {
             setError(
                 err instanceof ApiError
@@ -764,6 +850,89 @@ function SupplierFormModal({
                             <Field label="Website">
                                 <input value={website} onChange={(e) => setWebsite(e.target.value)} className={inputCls} placeholder="https://" />
                             </Field>
+                        </div>
+                    </Section>
+
+                    <Section title="Supplier logo / image">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded">
+                            <div className="w-16 h-16 rounded bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                                {logoPreview ? (
+                                    <img
+                                        src={logoPreview}
+                                        alt={company || 'Supplier logo'}
+                                        className="w-full h-full object-contain"
+                                    />
+                                ) : (
+                                    <ImageIcon className="w-6 h-6 text-slate-400" />
+                                )}
+                            </div>
+
+                            <div className="flex-1 min-w-0 space-y-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setLogoMode('upload');
+                                            logoInputRef.current?.click();
+                                        }}
+                                        disabled={saving}
+                                        className="inline-flex items-center gap-1 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium px-2.5 py-1.5 rounded text-[12px] disabled:opacity-50"
+                                    >
+                                        <Upload className="w-3.5 h-3.5" />
+                                        {logoPreview ? 'Change logo' : 'Upload logo'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setLogoMode(logoMode === 'url' ? 'upload' : 'url')}
+                                        disabled={saving}
+                                        className="inline-flex items-center gap-1 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium px-2.5 py-1.5 rounded text-[12px] disabled:opacity-50"
+                                    >
+                                        <LinkIcon className="w-3.5 h-3.5" />
+                                        From URL
+                                    </button>
+                                    {logoPreview && (
+                                        <button
+                                            type="button"
+                                            onClick={handleRemoveLogo}
+                                            disabled={saving}
+                                            className="inline-flex items-center gap-1 text-red-600 hover:underline text-[12px] font-medium px-1.5 py-1 disabled:opacity-50"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            Remove
+                                        </button>
+                                    )}
+                                    <input
+                                        ref={logoInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={(e) => handleLogoFileChange(e.target.files?.[0])}
+                                    />
+                                </div>
+
+                                {logoMode === 'url' && (
+                                    <div className="flex items-center gap-1.5">
+                                        <input
+                                            type="url"
+                                            value={externalLogoUrl}
+                                            onChange={(e) => setExternalLogoUrl(e.target.value)}
+                                            placeholder="https://example.com/supplier-logo.png"
+                                            className={inputCls}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleApplyLogoUrl}
+                                            className="bg-blue-950 hover:bg-blue-900 text-white font-medium px-2.5 py-1.5 rounded text-[12px] shrink-0"
+                                        >
+                                            Apply
+                                        </button>
+                                    </div>
+                                )}
+
+                                <p className="text-[11px] text-slate-500">
+                                    PNG, JPG, WebP or SVG. Recommended square/landscape logo, max {MAX_LOGO_MB}MB.
+                                </p>
+                            </div>
                         </div>
                     </Section>
 
@@ -937,8 +1106,12 @@ function SupplierDrawer({
                 >
                     <div className="flex items-start justify-between px-3 py-2 border-b border-slate-200 bg-slate-50 shrink-0">
                         <div className="flex items-center gap-2 min-w-0">
-                            <span className="w-8 h-8 rounded bg-blue-50 text-blue-950 flex items-center justify-center shrink-0 font-semibold text-[11px]">
-                                {supplier.company.slice(0, 2).toUpperCase()}
+                            <span className="w-8 h-8 rounded bg-blue-50 border border-slate-200 text-blue-950 flex items-center justify-center shrink-0 font-semibold text-[11px] overflow-hidden">
+                                {supplier.logo ? (
+                                    <img src={supplier.logo} alt={supplier.company} className="w-full h-full object-contain bg-white" />
+                                ) : (
+                                    supplier.company.slice(0, 2).toUpperCase()
+                                )}
                             </span>
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">

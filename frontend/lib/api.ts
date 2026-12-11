@@ -196,8 +196,21 @@ export interface CatalogBrand {
     id: number;
     name: string;
     slug: string;
-    logo: string;
+    logo: string | null;
+    websiteUrl?: string;
+    featured?: boolean;
+    productsCount?: number;
     is_active: boolean;
+}
+
+export interface CatalogSupplier {
+    id: number;
+    company: string;
+    type: string;
+    logo: string | null;
+    website: string;
+    country: string;
+    city: string;
 }
 
 export interface CatalogBrandRef {
@@ -1726,6 +1739,11 @@ export const catalogApi = {
     brands: {
         list: (signal?: AbortSignal) =>
             request<CatalogBrand[]>('/api/catalog/brands/', { signal }),
+    },
+
+    suppliers: {
+        list: (signal?: AbortSignal) =>
+            request<CatalogSupplier[]>('/api/catalog/suppliers/', { signal }),
     },
 
     products: {

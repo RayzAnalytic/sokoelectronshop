@@ -1,9 +1,10 @@
 import logging
 
 from django.db import transaction
-from rest_framework import status as http_status
+from rest_framework import generics, status as http_status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAdminUser
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
@@ -11,6 +12,7 @@ from catalog.models import Product
 
 from .models import Purchase, Supplier, SupplierActivity, SupplierProduct
 from .serializers import (
+    PublicSupplierSerializer,
     PurchaseInputSerializer,
     SupplierProductInputSerializer,
     SupplierReadSerializer,
@@ -48,6 +50,7 @@ def _build_stock_map(suppliers) -> dict:
 
 class SupplierViewSet(ModelViewSet):
     permission_classes = [IsAdminUser]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
     queryset = (
         Supplier.objects
         .prefetch_related(
@@ -239,3 +242,13 @@ class SupplierViewSet(ModelViewSet):
             )
 
         return self._read_response(supplier)
+
+
+class PublicSupplierListView(generics.ListAPIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    pagination_class = None
+    serializer_class = PublicSupplierSerializer
+
+    def get_queryset(self):
+        return Supplier.objects.filter(status=Supplier.Status.ACTIVE).order_by("company")

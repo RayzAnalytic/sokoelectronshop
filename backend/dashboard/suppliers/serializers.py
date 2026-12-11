@@ -1,6 +1,45 @@
+import base64
+import binascii
+import mimetypes
+import re
+from typing import Optional
+
+from django.core.files.base import ContentFile
 from rest_framework import serializers
 
 from .models import Purchase, Supplier, SupplierActivity, SupplierProduct
+
+_DATA_URL_RE = re.compile(
+    r"^data:(?P<mime>[\w/+.\-]+);base64,(?P<data>.+)$",
+    re.DOTALL,
+)
+
+
+def _absolute_logo(request, obj: Supplier) -> Optional[str]:
+    if obj.logo:
+        try:
+            url = obj.logo.url
+            if url:
+                return request.build_absolute_uri(url) if request else url
+        except (ValueError, AttributeError):
+            pass
+    return obj.logo_url or None
+
+
+def _data_url_to_file(value: str, name_hint: str = "supplier") -> Optional[ContentFile]:
+    if not isinstance(value, str):
+        return None
+    match = _DATA_URL_RE.match(value)
+    if not match:
+        return None
+    try:
+        raw = base64.b64decode(match.group("data"), validate=True)
+    except (ValueError, binascii.Error):
+        return None
+    ext = mimetypes.guess_extension(match.group("mime")) or ".png"
+    if ext == ".jpe":
+        ext = ".jpg"
+    return ContentFile(raw, name=f"{name_hint}{ext}")
 
 
 class SupplierProductSerializer(serializers.ModelSerializer):
@@ -77,6 +116,7 @@ class SupplierActivitySerializer(serializers.ModelSerializer):
 
 class SupplierReadSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="contact_name")
+    logo = serializers.SerializerMethodField()
     taxPin = serializers.CharField(source="tax_pin", allow_blank=True)
     regNumber = serializers.CharField(source="reg_number", allow_blank=True)
     paymentTerms = serializers.CharField(source="payment_terms", allow_blank=True)
@@ -93,7 +133,7 @@ class SupplierReadSerializer(serializers.ModelSerializer):
         model = Supplier
         fields = (
             "id",
-            "name", "company", "type",
+            "name", "company", "type", "logo",
             "phone", "email", "website",
             "country", "county", "city", "address",
             "taxPin", "regNumber", "paymentTerms", "paymentMethod",
@@ -101,9 +141,17 @@ class SupplierReadSerializer(serializers.ModelSerializer):
             "products", "purchases", "activity",
         )
 
+    def get_logo(self, obj) -> Optional[str]:
+        return _absolute_logo(self.context.get("request"), obj)
+
 
 class SupplierWriteSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="contact_name", max_length=150)
+    logo = serializers.ImageField(required=False, allow_null=True)
+    logoUrl = serializers.URLField(
+        source="logo_url", max_length=500, required=False, allow_blank=True,
+    )
+    removeLogo = serializers.BooleanField(required=False, write_only=True, default=False)
     taxPin = serializers.CharField(
         source="tax_pin", required=False, allow_blank=True,
     )
@@ -121,16 +169,34 @@ class SupplierWriteSerializer(serializers.ModelSerializer):
         model = Supplier
         fields = (
             "name", "company", "type",
+            "logo", "logoUrl", "removeLogo",
             "phone", "email", "website",
             "country", "county", "city", "address",
             "taxPin", "regNumber", "paymentTerms", "paymentMethod",
             "notes", "status",
         )
 
+    def to_internal_value(self, data):
+        mutable = data.copy() if hasattr(data, "copy") else dict(data)
+        raw_logo = mutable.get("logo")
+        if isinstance(raw_logo, str):
+            if raw_logo.startswith("data:"):
+                converted = _data_url_to_file(raw_logo, name_hint="supplier")
+                if converted is not None:
+                    mutable["logo"] = converted
+                else:
+                    mutable.pop("logo", None)
+            elif raw_logo == "":
+                mutable.pop("logo", None)
+            else:
+                mutable.pop("logo", None)
+                mutable.setdefault("logoUrl", raw_logo)
+        return super().to_internal_value(mutable)
+
     def validate(self, attrs):
-        phone = (attrs.get("phone") or "").strip()
-        email = (attrs.get("email") or "").strip()
-        if not phone and not email:
+        phone = (attrs.get("phone") if "phone" in attrs else getattr(self.instance, "phone", "")) or ""
+        email = (attrs.get("email") if "email" in attrs else getattr(self.instance, "email", "")) or ""
+        if not phone.strip() and not email.strip():
             raise serializers.ValidationError(
                 "Provide at least one contact method (phone or email)."
             )
@@ -138,6 +204,25 @@ class SupplierWriteSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         return (value or "").strip().lower()
+
+    def create(self, validated_data):
+        validated_data.pop("removeLogo", False)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        remove_logo = validated_data.pop("removeLogo", False)
+        if remove_logo:
+            if instance.logo:
+                instance.logo.delete(save=False)
+            instance.logo = None
+            instance.logo_url = ""
+        elif validated_data.get("logo") is not None:
+            validated_data["logo_url"] = ""
+        elif validated_data.get("logo_url"):
+            if instance.logo:
+                instance.logo.delete(save=False)
+            instance.logo = None
+        return super().update(instance, validated_data)
 
 
 class SupplierProductInputSerializer(serializers.Serializer):
@@ -204,3 +289,14 @@ class PurchaseInputSerializer(serializers.Serializer):
             "payment_status": d.get("paymentStatus"),
             "status": d.get("status"),
         }
+
+
+class PublicSupplierSerializer(serializers.ModelSerializer):
+    logo = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Supplier
+        fields = ("id", "company", "type", "logo", "website", "country", "city")
+
+    def get_logo(self, obj) -> Optional[str]:
+        return _absolute_logo(self.context.get("request"), obj)

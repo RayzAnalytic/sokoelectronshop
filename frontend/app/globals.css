@@ -78,6 +78,27 @@ body::-webkit-scrollbar {
   will-change: transform;
 }
 
+@keyframes marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-rtl-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-rtl 36s linear infinite;
+  will-change: transform;
+}
+
+.marquee-rtl-wrapper:hover .marquee-rtl-track,
+.marquee-rtl-wrapper:focus-within .marquee-rtl-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

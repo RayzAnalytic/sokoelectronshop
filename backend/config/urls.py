@@ -11,6 +11,7 @@ from dashboard.whatsapp.views import CustomerOrdersView, ProductSearchView, Staf
 from dashboard.social.views import MetaDataDeletionView, MetaDeauthorizeView, SocialOAuthCallbackView
 from dashboard.settings import views as settings_views
 from dashboard.settings.urls import public_urls as settings_public_urls
+from dashboard.suppliers.views import PublicSupplierListView
 
 ADMIN_URL = os.environ.get("ADMIN_URL", "ops-7f3k9z")
 
@@ -25,6 +26,7 @@ urlpatterns = [
     path(f"{ADMIN_URL}/", admin.site.urls),
 
     path("api/v1/auth/", include("authentication.urls")),
+    path("api/catalog/suppliers/", PublicSupplierListView.as_view(), name="public-suppliers-list"),
     path("api/catalog/", include("catalog.urls")),
     path("api/ai/", include("ai.urls")),
     path("api/admin/ai/", include("dashboard.aiautomations.urls", namespace="aiadmin")),

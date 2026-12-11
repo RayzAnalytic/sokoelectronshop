@@ -2543,16 +2543,16 @@ export const adminApi = {
         detail: (id: number, signal?: AbortSignal) =>
             request<AdminSupplier>(`/api/v1/admin/suppliers/${id}/`, { signal }),
 
-        create: (payload: AdminSupplierWrite) =>
+        create: (payload: AdminSupplierWrite | FormData) =>
             request<AdminSupplier>('/api/v1/admin/suppliers/', {
                 method: 'POST',
-                body: payload,
+                body: payload as any,
             }),
 
-        update: (id: number, payload: Partial<AdminSupplierWrite>) =>
+        update: (id: number, payload: Partial<AdminSupplierWrite> | FormData) =>
             request<AdminSupplier>(`/api/v1/admin/suppliers/${id}/`, {
                 method: 'PATCH',
-                body: payload,
+                body: payload as any,
             }),
 
         remove: (id: number) =>
