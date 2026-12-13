@@ -692,7 +692,7 @@ export default function CustomerSupportClient() {
                               />
                             </button>
                             {expanded && (
-                              <div className="mt-2 text-[13px] text-slate-600 leading-relaxed space-y-2">
+                              <div className="mt-2 text-[13px] text-slate-600 space-y-2">
                                 <p>{item.answer}</p>
                                 <div className="flex flex-wrap items-center gap-3 pt-1">
                                   {item.relatedHref && (
@@ -884,9 +884,9 @@ export default function CustomerSupportClient() {
         {/* E. Warranty & Repair Assistance */}
         <section
           id="warranty-repairs"
-          className="scroll-mt-24 bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-6"
+          className="scroll-mt-24 bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-3"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#202D5B]" />
@@ -934,7 +934,7 @@ export default function CustomerSupportClient() {
           </div>
 
           {/* Real Warranty & Claim Status (No fake tracking) */}
-          <div className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-3 space-y-2">
+          <div className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-2 space-y-2">
             <h3 className="text-[14.5px] font-semibold text-slate-900">
               Warranty &amp; Claim Status
             </h3>
@@ -1060,7 +1060,7 @@ export default function CustomerSupportClient() {
         </section>
 
         {/* F. Frequently Asked Questions */}
-        <section id="faqs" className="scroll-mt-24 space-y-4">
+        <section id="faqs" className="scroll-mt-24 space-y-2">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Frequently Asked Questions</h2>
             <p className="text-[13.5px] text-slate-600 mt-1">
@@ -1141,7 +1141,7 @@ export default function CustomerSupportClient() {
           {submitSuccess && (
             <div
               role="status"
-              className="rounded-md bg-emerald-50 border border-emerald-200 p-3 flex items-start gap-3 text-[13.5px] text-emerald-900"
+              className="rounded-md bg-emerald-50 border border-emerald-200 p-3 flex items-start gap-2 text-[13.5px] text-emerald-900"
             >
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
@@ -1156,7 +1156,7 @@ export default function CustomerSupportClient() {
           {submitError && (
             <div
               role="alert"
-              className="rounded-md bg-rose-50 border border-rose-200 p-3 flex items-start gap-3 text-[13.5px] text-rose-900"
+              className="rounded-md bg-rose-50 border border-rose-200 p-3 flex items-start gap-2 text-[13.5px] text-rose-900"
             >
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>{submitError}</div>
@@ -1177,7 +1177,7 @@ export default function CustomerSupportClient() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label
                   htmlFor="support-fullname"
@@ -1192,7 +1192,7 @@ export default function CustomerSupportClient() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Jane Wanjiku"
-                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
                 />
               </div>
 
@@ -1215,7 +1215,7 @@ export default function CustomerSupportClient() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
                 <label
                   htmlFor="support-phone"
@@ -1337,7 +1337,7 @@ export default function CustomerSupportClient() {
               <div className="flex flex-wrap items-center gap-3">
                 <label
                   htmlFor="support-attachment"
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-slate-300 bg-[#F4F6FA] hover:bg-slate-200/70 text-[13px] font-medium text-slate-800 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-slate-300 bg-[#F4F6FA] hover:bg-slate-200/70 text-[13px] font-medium text-slate-800 cursor-pointer transition-colors"
                 >
                   <Paperclip className="w-4 h-4 text-[#202D5B]" />
                   <span>{attachment ? 'Change file' : 'Choose file'}</span>

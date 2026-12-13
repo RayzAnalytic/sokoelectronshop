@@ -89,9 +89,7 @@ export default function TermsClient() {
                 Rules and legal conditions governing website access, customer accounts, orders,
                 M-Pesa and Cash on Delivery payments, and purchases from {store.name}.
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-300 print:text-slate-600">
-                <span>Version {TERMS_META.version}</span>
-                <span>·</span>
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-300 print:text-slate-600"> 
                 <span>Last updated: {TERMS_META.lastUpdated}</span>
               </div>
             </div>

@@ -141,10 +141,7 @@ export default function CookieSessionClient() {
         <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-4 py-4 sm:py-5">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-2 print:hidden">
-                <Cookie className="w-3.5 h-3.5" />
-                <span>Transparency &amp; Session Security</span>
-              </div>
+               
               <h1 className="text-2xl sm:text-3xl font-bold">
                 Cookie &amp; Session Policy
               </h1>
@@ -153,8 +150,7 @@ export default function CookieSessionClient() {
                 used by {storeName}, along with direct controls to manage your cookie consent.
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-300 print:text-slate-600">
-                <span>Policy Version {POLICY_META.version}</span>
-                <span>·</span>
+                 
                 <span>Last updated: {POLICY_META.lastUpdated}</span>
               </div>
             </div>
@@ -271,7 +267,7 @@ export default function CookieSessionClient() {
                       ? 'Checking saved preferences…'
                       : !hasResponded
                         ? 'No optional consent recorded yet. Optional categories remain disabled until you choose.'
-                        : `Status: ${consent.status.replace('_', ' ').toUpperCase()} · Version ${consent.version}${
+                        : `Status: ${consent.status.replace('_', ' ').toUpperCase()} ${
                             consent.updatedAt
                               ? ` · Updated ${new Date(consent.updatedAt).toLocaleString('en-KE')}`
                               : ''

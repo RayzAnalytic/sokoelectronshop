@@ -159,7 +159,7 @@ export default function PoliciesClient() {
 
       <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-6 py-6">
         {/* Mobile Collapsible Policy Selector */}
-        <div className="lg:hidden mb-6 bg-white border border-slate-200 rounded-lg overflow-hidden print:hidden">
+        <div className="lg:hidden mb-4 bg-white border border-slate-200 rounded-lg overflow-hidden print:hidden">
           <button
             type="button"
             aria-expanded={mobileNavOpen}
