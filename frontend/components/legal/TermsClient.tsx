@@ -75,21 +75,21 @@ export default function TermsClient() {
     <div className="w-full">
       {/* Header Banner */}
       <section className="bg-[#17213F] text-white border-b border-slate-200 print:bg-white print:text-slate-900 print:border-b-2 print:border-slate-300">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-6 py-6 sm:py-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-1.5">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-3 print:hidden">
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase  text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-3 print:hidden">
                 <Scale className="w-3.5 h-3.5" />
                 <span>Legal Agreement · {TERMS_META.governingJurisdiction}</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold">
                 Terms &amp; Conditions
               </h1>
-              <p className="mt-2 text-[14px] sm:text-[15px] text-slate-200 leading-relaxed print:text-slate-700">
+              <p className="mt-2 text-[14px] sm:text-[15px] text-slate-200 print:text-slate-700">
                 Rules and legal conditions governing website access, customer accounts, orders,
                 M-Pesa and Cash on Delivery payments, and purchases from {store.name}.
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-300 print:text-slate-600">
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-300 print:text-slate-600">
                 <span>Version {TERMS_META.version}</span>
                 <span>·</span>
                 <span>Last updated: {TERMS_META.lastUpdated}</span>
@@ -107,7 +107,7 @@ export default function TermsClient() {
               </button>
               <Link
                 href="/policies"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-[12.5px] font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-[13px] font-medium transition-colors"
               >
                 <FileText className="w-4 h-4" />
                 Store Policies
@@ -117,9 +117,9 @@ export default function TermsClient() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-6 py-6">
         {/* Mobile Collapsible Table of Contents */}
-        <div className="lg:hidden mb-6 bg-white border border-slate-200 rounded-lg overflow-hidden print:hidden">
+        <div className="lg:hidden mb-3 bg-white border border-slate-200 rounded-lg overflow-hidden print:hidden">
           <button
             type="button"
             aria-expanded={mobileTocOpen}
@@ -143,7 +143,7 @@ export default function TermsClient() {
                   key={s.id}
                   href={`#${s.id}`}
                   onClick={() => setMobileTocOpen(false)}
-                  className={`px-2.5 py-1.5 rounded text-[12.5px] transition-colors ${
+                  className={`px-2.5 py-1.5 rounded text-[13px] transition-colors ${
                     activeId === s.id
                       ? 'bg-[#202D5B]/10 text-[#202D5B] font-semibold'
                       : 'text-slate-700 hover:bg-[#F4F6FA]'
@@ -156,11 +156,11 @@ export default function TermsClient() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
           {/* Desktop Sticky Sidebar Table of Contents */}
           <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-32 print:hidden">
-            <div className="bg-white border border-slate-200 rounded-lg p-4">
-              <div className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-3 px-2">
+            <div className="bg-white border border-slate-200 rounded-lg p-3">
+              <div className="text-[12px] font-semibold uppercase text-slate-500 mb-2 px-2">
                 Contents
               </div>
               <nav
@@ -174,7 +174,7 @@ export default function TermsClient() {
                       key={s.id}
                       href={`#${s.id}`}
                       aria-current={active ? 'location' : undefined}
-                      className={`block px-2.5 py-1.5 rounded text-[12.5px] transition-colors ${
+                      className={`block px-2.5 py-1.5 rounded text-[13px] transition-colors ${
                         active
                           ? 'bg-[#202D5B] text-white font-semibold'
                           : 'text-slate-700 hover:bg-[#F4F6FA] hover:text-[#202D5B]'
@@ -190,7 +190,7 @@ export default function TermsClient() {
 
           {/* Main Legal Document Body */}
           <article className="lg:col-span-8 xl:col-span-9 bg-white border border-slate-200 rounded-lg divide-y divide-slate-100 print:border-0">
-            <div className="p-5 sm:p-7 bg-[#F4F6FA]/70 rounded-t-lg text-[12.5px] text-slate-600 leading-relaxed">
+            <div className="p-3 sm:p-7 bg-[#F4F6FA]/70 rounded-t-lg text-[13px] text-slate-600">
               <strong className="text-slate-900">Notice:</strong> These Terms &amp; Conditions
               reflect the current configuration and operations of {store.name} and are drafted with
               reference to the Kenya Consumer Protection Act, 2012 and Data Protection Act, 2019.
@@ -202,18 +202,18 @@ export default function TermsClient() {
               <section
                 key={section.id}
                 id={section.id}
-                className="p-5 sm:p-7 scroll-mt-28 space-y-3"
+                className="p-3 sm:p-5 scroll-mt-28 space-y-2"
               >
                 <h2 className="text-[17px] sm:text-lg font-bold text-slate-900">
                   {section.number}. {section.title}
                 </h2>
-                <div className="space-y-2.5 text-[14px] text-slate-700 leading-relaxed">
+                <div className="space-y-2 text-[14px] text-slate-700">
                   {section.paragraphs.map((p, idx) => (
                     <p key={idx}>{p}</p>
                   ))}
                 </div>
                 {section.bullets && section.bullets.length > 0 && (
-                  <ul className="list-disc pl-5 space-y-1.5 text-[13.5px] text-slate-700 leading-relaxed">
+                  <ul className="list-disc pl-5 space-y-1.5 text-[13.5px] text-slate-700">
                     {section.bullets.map((b, idx) => (
                       <li key={idx}>{b}</li>
                     ))}
@@ -233,14 +233,14 @@ export default function TermsClient() {
               </section>
             ))}
 
-            <div className="p-5 sm:p-7 flex items-center justify-between gap-4 bg-[#F4F6FA]/50 rounded-b-lg print:hidden">
-              <span className="text-[12.5px] text-slate-600">
+            <div className="p-3 sm:p-5 flex items-center justify-between gap-2 bg-[#F4F6FA]/50 rounded-b-lg print:hidden">
+              <span className="text-[13px] text-slate-600">
                 End of Terms &amp; Conditions (Version {TERMS_META.version})
               </span>
               <button
                 type="button"
                 onClick={scrollToTop}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-[#F4F6FA] text-[12.5px] font-semibold text-slate-800 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-[#F4F6FA] text-[13px] font-semibold text-slate-800 transition-colors"
               >
                 <ArrowUp className="w-3.5 h-3.5" />
                 Back to top

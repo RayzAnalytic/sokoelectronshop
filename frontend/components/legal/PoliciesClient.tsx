@@ -120,17 +120,17 @@ export default function PoliciesClient() {
     <div className="w-full">
       {/* Page Header */}
       <section className="bg-[#17213F] text-white border-b border-slate-200 print:bg-white print:text-slate-900 print:border-b-2 print:border-slate-300">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-6 py-6 sm:py-7">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-3 print:hidden">
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase  text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-3 print:hidden">
                 <FileCheck2 className="w-3.5 h-3.5" />
                 <span>{store.name} Policy Centre</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold">
                 Store Policies
               </h1>
-              <p className="mt-2 text-[14px] sm:text-[15px] text-slate-200 leading-relaxed print:text-slate-700">
+              <p className="mt-2 text-[14px] sm:text-[15px] text-slate-200 print:text-slate-700">
                 All customer privacy, data protection, warranty, returns, refunds, shipping,
                 cancellation, exchange, and product authenticity policies for {store.name}.
               </p>
@@ -140,14 +140,14 @@ export default function PoliciesClient() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white text-[#17213F] hover:bg-slate-100 text-[12.5px] font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white text-[#17213F] hover:bg-slate-100 text-[13px] font-semibold transition-colors"
               >
                 <Printer className="w-4 h-4" />
                 Print Policies
               </button>
               <Link
                 href="/terms-and-conditions"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-[12.5px] font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-[13px] font-medium transition-colors"
               >
                 <Scale className="w-4 h-4" />
                 Terms &amp; Conditions
@@ -157,14 +157,14 @@ export default function PoliciesClient() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-6 py-6">
         {/* Mobile Collapsible Policy Selector */}
         <div className="lg:hidden mb-6 bg-white border border-slate-200 rounded-lg overflow-hidden print:hidden">
           <button
             type="button"
             aria-expanded={mobileNavOpen}
             onClick={() => setMobileNavOpen((v) => !v)}
-            className="w-full flex items-center justify-between px-4 py-3 text-[13.5px] font-semibold text-slate-900"
+            className="w-full flex items-center justify-between px-3 py-3 text-[13.5px] font-semibold text-slate-900"
           >
             <span>Jump to Policy: {activePolicy?.shortTitle}</span>
             <ChevronDown
@@ -196,12 +196,12 @@ export default function PoliciesClient() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
           {/* Desktop Sticky Sidebar Navigation */}
           <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-32 print:hidden">
-            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
+            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-2.5 px-2">
+                <div className="text-[12px] font-semibold uppercase text-slate-500 mb-2.5 px-2">
                   All Policies (7)
                 </div>
                 <nav aria-label="Store policies navigation" className="space-y-1">
@@ -225,7 +225,7 @@ export default function PoliciesClient() {
                 </nav>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 px-2 space-y-1.5 text-[12px] text-slate-600">
+              <div className="pt-2 border-t border-slate-100 px-2 space-y-1.5 text-[12px] text-slate-600">
                 <div className="font-semibold text-slate-800">Related Pages</div>
                 <Link
                   href="/customer-support"
@@ -250,8 +250,8 @@ export default function PoliciesClient() {
           </aside>
 
           {/* Main Policies Content */}
-          <div className="lg:col-span-8 xl:col-span-9 space-y-6">
-            <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-5 text-[12.5px] text-slate-600 leading-relaxed">
+          <div className="lg:col-span-8 xl:col-span-9 space-y-2">
+            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-4 text-[12.5px] text-slate-600">
               <strong className="text-slate-900">Regulatory &amp; Operational Notice:</strong> These
               policies align with {store.name}&rsquo;s operational workflows, the Kenya Consumer
               Protection Act, 2012, and the Kenya Data Protection Act, 2019, and are consistent with
@@ -290,12 +290,12 @@ export default function PoliciesClient() {
                     <div key={sub.heading} className="space-y-2">
                       <h3 className="text-[15px] font-semibold text-slate-900">{sub.heading}</h3>
                       {sub.paragraphs.map((p, idx) => (
-                        <p key={idx} className="text-[13.5px] sm:text-[14px] text-slate-700 leading-relaxed">
+                        <p key={idx} className="text-[13.5px] sm:text-[14px] text-slate-700">
                           {p}
                         </p>
                       ))}
                       {sub.bullets && sub.bullets.length > 0 && (
-                        <ul className="list-disc pl-5 space-y-1.5 text-[13.5px] text-slate-700 leading-relaxed">
+                        <ul className="list-disc pl-5 space-y-1.5 text-[13.5px] text-slate-700">
                           {sub.bullets.map((b, idx) => (
                             <li key={idx}>{b}</li>
                           ))}
@@ -306,7 +306,7 @@ export default function PoliciesClient() {
 
                   {/* Live Configured Delivery Zones inside Shipping & Delivery Policy */}
                   {policy.id === 'shipping-delivery' && zones.length > 0 && (
-                    <div className="mt-4 bg-[#F4F6FA] border border-slate-200 rounded-md p-4 space-y-2.5">
+                    <div className="mt-3 bg-[#F4F6FA] border border-slate-200 rounded-md p-3 space-y-2">
                       <div className="flex items-center gap-2 text-[13.5px] font-semibold text-slate-900">
                         <MapPin className="w-4 h-4 text-[#202D5B]" />
                         <span>Configured Active Delivery Zones</span>
@@ -315,7 +315,7 @@ export default function PoliciesClient() {
                         {zones.map((z) => (
                           <div
                             key={z.id}
-                            className="bg-white border border-slate-200 rounded p-3 text-[12.5px]"
+                            className="bg-white border border-slate-200 rounded p-2 text-[12.5px]"
                           >
                             <div className="font-semibold text-slate-900">
                               {z.name}
@@ -350,7 +350,7 @@ export default function PoliciesClient() {
               </section>
             ))}
 
-            <div className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+            <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
               <div className="text-[13px] text-slate-600">
                 Questions about any policy? Contact{' '}
                 <strong className="text-slate-900">{store.email}</strong> or{' '}

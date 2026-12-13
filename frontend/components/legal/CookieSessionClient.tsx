@@ -138,21 +138,21 @@ export default function CookieSessionClient() {
     <div className="w-full">
       {/* Header Banner */}
       <section className="bg-[#17213F] text-white border-b border-slate-200 print:bg-white print:text-slate-900 print:border-b-2 print:border-slate-300">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-10">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-4 py-4 sm:py-5">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-2">
             <div className="max-w-3xl">
-              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-3 print:hidden">
+              <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-2 print:hidden">
                 <Cookie className="w-3.5 h-3.5" />
                 <span>Transparency &amp; Session Security</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold">
                 Cookie &amp; Session Policy
               </h1>
-              <p className="mt-2 text-[14px] sm:text-[15px] text-slate-200 leading-relaxed print:text-slate-700">
+              <p className="mt-2 text-[14px] sm:text-[15px] text-slate-200 print:text-slate-700">
                 Clear details on the actual cookies, browser storage, and authentication sessions
                 used by {storeName}, along with direct controls to manage your cookie consent.
               </p>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-300 print:text-slate-600">
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-slate-300 print:text-slate-600">
                 <span>Policy Version {POLICY_META.version}</span>
                 <span>·</span>
                 <span>Last updated: {POLICY_META.lastUpdated}</span>
@@ -163,7 +163,7 @@ export default function CookieSessionClient() {
               <button
                 type="button"
                 onClick={openPreferences}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white text-[#17213F] hover:bg-slate-100 text-[12.5px] font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white text-[#17213F] hover:bg-slate-100 text-[13px] font-semibold transition-colors"
               >
                 <SlidersHorizontal className="w-4 h-4" />
                 Manage Cookie Preferences
@@ -171,7 +171,7 @@ export default function CookieSessionClient() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-[12.5px] font-medium transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-[13px] font-medium transition-colors"
               >
                 <Printer className="w-4 h-4" />
                 Print
@@ -181,9 +181,9 @@ export default function CookieSessionClient() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-3 py-3 sm:py-3">
         {/* Mobile Collapsible Navigation */}
-        <div className="lg:hidden mb-6 bg-white border border-slate-200 rounded-lg overflow-hidden print:hidden">
+        <div className="lg:hidden mb-2 bg-white border border-slate-200 rounded-lg overflow-hidden print:hidden">
           <button
             type="button"
             aria-expanded={mobileNavOpen}
@@ -217,12 +217,12 @@ export default function CookieSessionClient() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
           {/* Desktop Sticky Sidebar */}
-          <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-32 print:hidden">
-            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-4">
+          <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-30 print:hidden">
+            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
               <div>
-                <div className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-2.5 px-2">
+                <div className="text-[12px] font-semibold uppercase text-slate-500 mb-2.5 px-2">
                   Contents
                 </div>
                 <nav aria-label="Cookie & Session sections" className="space-y-1">
@@ -243,7 +243,7 @@ export default function CookieSessionClient() {
                 </nav>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 px-2">
+              <div className="pt-2 border-t border-slate-100 px-2">
                 <button
                   type="button"
                   onClick={openPreferences}
@@ -257,10 +257,10 @@ export default function CookieSessionClient() {
           </aside>
 
           {/* Main Content */}
-          <article className="lg:col-span-8 xl:col-span-9 space-y-6">
+          <article className="lg:col-span-8 xl:col-span-9 space-y-2">
             {/* Live Consent Status Panel */}
-            <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-4 print:hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3 space-y-2 print:hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h2 className="text-[16px] font-bold text-slate-900 flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#202D5B]" />
@@ -344,7 +344,7 @@ export default function CookieSessionClient() {
 
             {/* Policy Document Body */}
             <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
-              <div className="p-5 sm:p-7 bg-[#F4F6FA]/70 rounded-t-lg text-[12.5px] text-slate-600 leading-relaxed">
+              <div className="p-4 sm:p-5 bg-[#F4F6FA]/70 rounded-t-lg text-[13px] text-slate-600 ">
                 <strong className="text-slate-900">Transparency &amp; Kenya ODPC Notice:</strong>{' '}
                 This policy documents only the cookies, browser storage, and session mechanisms
                 actually observed in {storeName}&rsquo;s Next.js and Django codebase, aligned with
@@ -353,15 +353,15 @@ export default function CookieSessionClient() {
                 counsel is recommended before relying on this document as compliance certification.
               </div>
 
-              <section id="introduction" className="p-5 sm:p-7 scroll-mt-28 space-y-3">
+              <section id="introduction" className="p-4 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">A. Introduction</h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[13px] text-slate-700">
                   Cookies are small text files stored in your browser by websites you visit. Modern
                   web applications also use browser storage (such as <code>localStorage</code> and{' '}
                   <code>sessionStorage</code>) for similar functions like preserving your shopping
                   cart or keeping you signed in.
                 </p>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[13px] text-slate-700">
                   {storeName} uses essential cookies and storage strictly needed to operate secure
                   authentication, shopping cart, and checkout features. Any optional non-essential
                   categories require your affirmative choice via our Cookie Consent Manager and can
@@ -369,11 +369,11 @@ export default function CookieSessionClient() {
                 </p>
               </section>
 
-              <section id="essential-cookies" className="p-5 sm:p-7 scroll-mt-28 space-y-4">
+              <section id="essential-cookies" className="p-4 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">
                   B. Essential Cookies &amp; Browser Storage
                 </h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   Essential cookies and storage are strictly necessary for core storefront security
                   and shopping operations (login, CSRF protection, cart items, checkout, and saving
                   your consent selection). They cannot be disabled through the preference manager.
@@ -405,28 +405,28 @@ export default function CookieSessionClient() {
                 </div>
               </section>
 
-              <section id="session-cookies" className="p-5 sm:p-7 scroll-mt-28 space-y-3">
+              <section id="session-cookies" className="p-3 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">C. Session Cookies &amp; Storage</h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   Temporary browser storage (<code>sessionStorage</code>) holds your active checkout
                   form draft, pending registration verification state, and post-checkout order
                   confirmation reference for the life of your browser tab. When you close the tab,
                   <code>sessionStorage</code> is automatically cleared by your browser.
                 </p>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   On the server side, Django&rsquo;s <code>sessionid</code> cookie uses{' '}
                   <code>HttpOnly</code> and <code>SameSite=Lax</code> (plus <code>Secure</code> over
                   HTTPS in production) so scripts cannot read raw session identifiers.
                 </p>
               </section>
 
-              <section id="persistent-cookies" className="p-5 sm:p-7 scroll-mt-28 space-y-3">
+              <section id="persistent-cookies" className="p-3 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">D. Persistent Cookies &amp; Storage</h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   Certain cookies and browser storage items persist across browser restarts up to
                   their configured expiration:
                 </p>
-                <ul className="list-disc pl-5 space-y-1.5 text-[13.5px] text-slate-700 leading-relaxed">
+                <ul className="list-disc pl-5 space-y-1.5 text-[13.5px] text-slate-700">
                   <li>
                     Django <code>sessionid</code>: configured for <strong>7 days</strong>{' '}
                     (<code>SESSION_COOKIE_AGE = 604800</code>, <code>SESSION_EXPIRE_AT_BROWSER_CLOSE = False</code>).
@@ -448,9 +448,9 @@ export default function CookieSessionClient() {
                 </ul>
               </section>
 
-              <section id="analytics-cookies" className="p-5 sm:p-7 scroll-mt-28 space-y-3">
+              <section id="analytics-cookies" className="p-3 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">E. Analytics Cookies</h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   An inspection of our storefront codebase confirms that{' '}
                   <strong>
                     no third-party client-side analytics scripts (such as Google Analytics) are
@@ -460,16 +460,16 @@ export default function CookieSessionClient() {
                   <code>PageViewMiddleware</code> for aggregate store traffic reporting without
                   injecting third-party advertising trackers.
                 </p>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   If optional client-side analytics tools are enabled in the future, they are gated
                   behind our <code>ConsentGate</code> so they remain completely blocked until you
                   explicitly enable <strong>Analytics Cookies</strong>.
                 </p>
               </section>
 
-              <section id="marketing-cookies" className="p-5 sm:p-7 scroll-mt-28 space-y-3">
+              <section id="marketing-cookies" className="p-3 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">F. Marketing Cookies</h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   Our storefront does <strong>not</strong> currently load Meta/Facebook Pixels,
                   TikTok Pixels, or third-party retargeting advertising cookies. While our staff
                   admin dashboard provides integrations for social/WhatsApp store management, no
@@ -478,18 +478,18 @@ export default function CookieSessionClient() {
                 </p>
               </section>
 
-              <section id="third-party" className="p-5 sm:p-7 scroll-mt-28 space-y-3">
+              <section id="third-party" className="p-3 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">G. Third-Party Services</h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   When you choose to use external features—such as Google Sign-In, opening WhatsApp
                   support links, viewing Google Maps directions, or paying via Safaricom M-Pesa—those
                   third parties operate under their own privacy and cookie policies.
                 </p>
               </section>
 
-              <section id="cookie-preferences" className="p-5 sm:p-7 scroll-mt-28 space-y-3">
+              <section id="cookie-preferences" className="p-3 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900">H. Cookie Preferences</h2>
-                <p className="text-[14px] text-slate-700 leading-relaxed">
+                <p className="text-[14px] text-slate-700">
                   You can accept all cookies, reject optional categories, customize individual
                   optional categories, or withdraw previous consent at any time using the{' '}
                   <strong>Cookie Settings</strong> link in the website footer or the controls at the
@@ -508,12 +508,12 @@ export default function CookieSessionClient() {
                 </div>
               </section>
 
-              <section id="session-management" className="p-5 sm:p-7 scroll-mt-28 space-y-4">
+              <section id="session-management" className="p-3 sm:p-5 scroll-mt-28 space-y-2">
                 <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                   <Lock className="w-5 h-5 text-[#202D5B]" />
                   I. Session Management Policy
                 </h2>
-                <div className="space-y-2.5 text-[14px] text-slate-700 leading-relaxed">
+                <div className="space-y-2.5 text-[14px] text-slate-700">
                   <p>
                     <strong>Login sessions &amp; authentication:</strong> Customer and staff logins
                     use Django REST Framework SimpleJWT with Bearer access tokens (60-minute

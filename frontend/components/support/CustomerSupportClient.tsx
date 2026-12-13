@@ -376,9 +376,9 @@ export default function CustomerSupportClient() {
     <div className="w-full">
       {/* A. Support Landing Section */}
       <section className="bg-[#17213F] text-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-6 py-6 sm:py-8">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-3">
+            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase text-slate-200 bg-white/10 px-2.5 py-1 rounded mb-2">
               <span>{shopName} Support Centre</span>
               {storeStatus?.status && (
                 <span className="inline-flex items-center gap-1 text-emerald-300">
@@ -387,17 +387,17 @@ export default function CustomerSupportClient() {
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">
               Customer Support
             </h1>
-            <p className="mt-2.5 text-[14px] sm:text-[15px] text-slate-200 leading-relaxed">
+            <p className="mt-2 text-[14px] sm:text-[15px] text-slate-200">
               Get fast assistance with your orders, M-Pesa payments, shipping across Kenya,
               returns, and warranty claims—or reach our Nyeri support team directly.
             </p>
           </div>
 
           {/* Help Centre Live Search */}
-          <div className="mt-6 max-w-2xl">
+          <div className="mt-3 max-w-2xl">
             <label htmlFor="support-search" className="sr-only">
               Search help articles and FAQs
             </label>
@@ -412,7 +412,7 @@ export default function CustomerSupportClient() {
                   if (activeCategorySlug !== 'all') setActiveCategorySlug('all');
                 }}
                 placeholder="Search help articles (e.g., M-Pesa, delivery, warranty, return)..."
-                className="w-full bg-white text-slate-900 placeholder:text-slate-500 pl-10 pr-10 py-3 rounded-lg text-[14px] border border-slate-200 focus:outline-none focus:ring-2 focus:ring-white/60"
+                className="w-full bg-white text-slate-900 placeholder:text-slate-500 pl-10 pr-10 py-3 rounded-lg text-[14px] border border-slate-200 focus:outline-none focus:ring-1 focus:ring-white/60"
               />
               {searchQuery && (
                 <button
@@ -427,7 +427,7 @@ export default function CustomerSupportClient() {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <a
               href="#help-centre"
               className="text-[12.5px] font-medium bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-md transition-colors"
@@ -462,13 +462,13 @@ export default function CustomerSupportClient() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 space-y-10">
+      <div className="max-w-8xl mx-auto px-2 sm:px-4 lg:px-6 py-6 space-y-3">
         {/* Direct Contact Channels & Popular Topics */}
         <section
           aria-label="Direct contact channels and popular topics"
           className="grid grid-cols-1 lg:grid-cols-3 gap-6"
         >
-          <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
             <h2 className="text-[15px] font-semibold text-slate-900">
               Direct Contact Channels
             </h2>
@@ -525,7 +525,7 @@ export default function CustomerSupportClient() {
             </div>
           </div>
 
-          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between">
+          <div className="lg:col-span-2 bg-white border border-slate-200 rounded-lg p-3 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between gap-2 mb-4">
                 <h2 className="text-[15px] font-semibold text-slate-900">
@@ -553,7 +553,7 @@ export default function CustomerSupportClient() {
                     }}
                     className="text-left p-3 rounded-md border border-slate-200 hover:border-[#202D5B] hover:bg-[#F4F6FA] transition-colors group"
                   >
-                    <div className="text-[11px] font-semibold uppercase tracking-wide text-[#202D5B] mb-1">
+                    <div className="text-[11px] font-semibold uppercase text-[#202D5B] mb-1">
                       {item.categoryName}
                     </div>
                     <div className="text-[13px] font-medium text-slate-900 group-hover:text-[#202D5B] flex items-start justify-between gap-2">
@@ -565,7 +565,7 @@ export default function CustomerSupportClient() {
               </div>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+            <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[13px]">
               <span className="text-slate-600">
                 Need instant product or delivery help? Open our live support assistant.
               </span>
@@ -584,7 +584,7 @@ export default function CustomerSupportClient() {
         </section>
 
         {/* B. Searchable Help Centre */}
-        <section id="help-centre" className="scroll-mt-24 space-y-5">
+        <section id="help-centre" className="scroll-mt-24 space-y-2">
           <div>
             <h2 className="text-xl font-bold text-slate-900">Help Centre</h2>
             <p className="text-[13.5px] text-slate-600 mt-1">
@@ -628,14 +628,14 @@ export default function CustomerSupportClient() {
           </div>
 
           {filteredCategories.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-lg p-6 text-center space-y-2">
+            <div className="bg-white border border-slate-200 rounded-lg p-3 text-center space-y-2">
               <p className="text-[14px] font-medium text-slate-900">
                 No help articles matched &ldquo;{searchQuery}&rdquo;.
               </p>
               <p className="text-[13px] text-slate-600">
                 Try another keyword or submit your question directly using the Contact Support form.
               </p>
-              <div className="pt-2 flex justify-center gap-3">
+              <div className="pt-2 flex justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -661,7 +661,7 @@ export default function CustomerSupportClient() {
                 return (
                   <div
                     key={cat.slug}
-                    className="bg-white border border-slate-200 rounded-lg p-5 space-y-3"
+                    className="bg-white border border-slate-200 rounded-lg p-3 space-y-2"
                   >
                     <div className="flex items-start gap-3">
                       <div className="w-9 h-9 rounded-md bg-[#F4F6FA] border border-slate-200 text-[#202D5B] flex items-center justify-center shrink-0">
@@ -741,9 +741,9 @@ export default function CustomerSupportClient() {
         {/* D. Order Assistance */}
         <section
           id="order-assistance"
-          className="scroll-mt-24 bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-6"
+          className="scroll-mt-24 bg-white border border-slate-200 rounded-lg p-3 sm:p-5 space-y-2"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <PackageSearch className="w-5 h-5 text-[#202D5B]" />
@@ -763,14 +763,14 @@ export default function CustomerSupportClient() {
             </Link>
           </div>
 
-          <div className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-4">
+          <div className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-3">
             {authLoading || ordersLoading ? (
               <div className="flex items-center gap-2 text-[13px] text-slate-600">
                 <Loader2 className="w-4 h-4 animate-spin text-[#202D5B]" />
                 Checking your account orders…
               </div>
             ) : !isSignedIn ? (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="text-[13px] text-slate-700">
                   <strong className="text-slate-900">Have an account?</strong> Sign in to view
                   your orders and pre-fill an order reference. Customers can only access their own
@@ -793,7 +793,7 @@ export default function CustomerSupportClient() {
                 or enter your order reference manually below.
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <label
                     htmlFor="select-customer-order"
@@ -805,7 +805,7 @@ export default function CustomerSupportClient() {
                     id="select-customer-order"
                     value={selectedOrderRef}
                     onChange={(e) => setSelectedOrderRef(e.target.value)}
-                    className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#202D5B]"
+                    className="bg-white border border-slate-300 rounded-md px-2 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#202D5B]"
                   >
                     {orders.map((ord) => (
                       <option key={ord.id} value={ord.reference}>
@@ -823,7 +823,7 @@ export default function CustomerSupportClient() {
                   </div>
                 ) : (
                   selectedOrderDetail && (
-                    <div className="bg-white border border-slate-200 rounded-md p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
+                    <div className="bg-white border border-slate-200 rounded-md p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
                       <div className="space-y-1">
                         <div className="font-semibold text-slate-900">
                           Order {selectedOrderDetail.reference} ·{' '}
@@ -853,7 +853,7 @@ export default function CustomerSupportClient() {
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {ORDER_ISSUE_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -867,7 +867,7 @@ export default function CustomerSupportClient() {
                     subject: `${opt.label}${selectedOrderRef ? ` (${selectedOrderRef})` : ''}`,
                   })
                 }
-                className="text-left p-3.5 rounded-md border border-slate-200 hover:border-[#202D5B] hover:bg-[#F4F6FA] transition-colors flex flex-col justify-between gap-2"
+                className="text-left p-3 rounded-md border border-slate-200 hover:border-[#202D5B] hover:bg-[#F4F6FA] transition-colors flex flex-col justify-between gap-2"
               >
                 <div>
                   <div className="text-[13.5px] font-semibold text-slate-900">{opt.label}</div>
@@ -920,7 +920,7 @@ export default function CustomerSupportClient() {
                     subject: opt.label,
                   })
                 }
-                className="text-left p-3.5 rounded-md border border-slate-200 hover:border-[#202D5B] hover:bg-[#F4F6FA] transition-colors flex flex-col justify-between gap-2"
+                className="text-left p-3 rounded-md border border-slate-200 hover:border-[#202D5B] hover:bg-[#F4F6FA] transition-colors flex flex-col justify-between gap-2"
               >
                 <div>
                   <div className="text-[13.5px] font-semibold text-slate-900">{opt.label}</div>
@@ -934,13 +934,13 @@ export default function CustomerSupportClient() {
           </div>
 
           {/* Real Warranty & Claim Status (No fake tracking) */}
-          <div className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-4 space-y-4">
+          <div className="bg-[#F4F6FA] border border-slate-200 rounded-lg p-3 space-y-2">
             <h3 className="text-[14.5px] font-semibold text-slate-900">
               Warranty &amp; Claim Status
             </h3>
 
             {!isSignedIn ? (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px]">
                 <p className="text-slate-700">
                   Sign in to view your ordered items and any submitted warranty or repair requests
                   linked to your account.
@@ -958,13 +958,13 @@ export default function CustomerSupportClient() {
                 Checking your order items and warranty requests…
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {selectedOrderDetail && selectedOrderDetail.items.length > 0 && (
                   <div className="space-y-2">
-                    <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-600">
+                    <div className="text-[12px] font-semibold uppercase text-slate-600">
                       Items in Order {selectedOrderDetail.reference}
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {selectedOrderDetail.items.map((item, idx) => {
                         const rawItem = item as unknown as Record<string, unknown>;
                         const warrantyMonths =
@@ -983,7 +983,7 @@ export default function CustomerSupportClient() {
                         return (
                           <div
                             key={`${selectedOrderDetail.reference}-${idx}`}
-                            className="bg-white border border-slate-200 rounded-md p-3 text-[12.5px] flex items-start justify-between gap-3"
+                            className="bg-white border border-slate-200 rounded-md p-2 text-[12.5px] flex items-start justify-between gap-2"
                           >
                             <div className="min-w-0 space-y-0.5">
                               <div className="font-semibold text-slate-900 truncate">
@@ -1027,14 +1027,14 @@ export default function CustomerSupportClient() {
 
                 {warrantyEnquiries.length > 0 ? (
                   <div className="space-y-2">
-                    <div className="text-[12px] font-semibold uppercase tracking-wide text-slate-600">
+                    <div className="text-[12px] font-semibold uppercase text-slate-600">
                       Your Submitted Warranty &amp; Repair Requests
                     </div>
                     <div className="space-y-2">
                       {warrantyEnquiries.map((c) => (
                         <div
                           key={c.reference}
-                          className="bg-white border border-slate-200 rounded-md p-3 text-[12.5px] flex flex-wrap items-center justify-between gap-2"
+                          className="bg-white border border-slate-200 rounded-md p-2 text-[12.5px] flex flex-wrap items-center justify-between gap-2"
                         >
                           <div>
                             <span className="font-semibold text-slate-900">{c.reference}</span> —{' '}
@@ -1091,7 +1091,7 @@ export default function CustomerSupportClient() {
               const faqKey = `faq-${item.id}`;
               const expanded = !!openFaqIds[faqKey];
               return (
-                <div key={faqKey} className="px-5 py-3.5">
+                <div key={faqKey} className="px-5 py-3">
                   <button
                     type="button"
                     aria-expanded={expanded}
@@ -1106,7 +1106,7 @@ export default function CustomerSupportClient() {
                     />
                   </button>
                   {expanded && (
-                    <div className="mt-2 text-[13.5px] text-slate-600 leading-relaxed space-y-2">
+                    <div className="mt-2 text-[13.5px] text-slate-600 space-y-2">
                       <p>{item.answer}</p>
                       {item.relatedHref && (
                         <Link
@@ -1129,9 +1129,9 @@ export default function CustomerSupportClient() {
         <section
           id="contact-support"
           ref={formRef}
-          className="scroll-mt-24 bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-6"
+          className="scroll-mt-24 bg-white border border-slate-200 rounded-lg p-4 sm:p-5 space-y-3"
         >
-          <div className="border-b border-slate-100 pb-4">
+          <div className="border-b border-slate-100 pb-2">
             <h2 className="text-xl font-bold text-slate-900">Contact Support</h2>
             <p className="text-[13.5px] text-slate-600 mt-1">
               Submit your enquiry below and attach receipts, screenshots, or photos if helpful.
@@ -1141,7 +1141,7 @@ export default function CustomerSupportClient() {
           {submitSuccess && (
             <div
               role="status"
-              className="rounded-md bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3 text-[13.5px] text-emerald-900"
+              className="rounded-md bg-emerald-50 border border-emerald-200 p-3 flex items-start gap-3 text-[13.5px] text-emerald-900"
             >
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div>
@@ -1156,14 +1156,14 @@ export default function CustomerSupportClient() {
           {submitError && (
             <div
               role="alert"
-              className="rounded-md bg-rose-50 border border-rose-200 p-4 flex items-start gap-3 text-[13.5px] text-rose-900"
+              className="rounded-md bg-rose-50 border border-rose-200 p-3 flex items-start gap-3 text-[13.5px] text-rose-900"
             >
               <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div>{submitError}</div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-2" noValidate>
             <div className="hidden" aria-hidden="true">
               <label htmlFor="support-website">Website</label>
               <input
@@ -1177,7 +1177,7 @@ export default function CustomerSupportClient() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label
                   htmlFor="support-fullname"
@@ -1210,12 +1210,12 @@ export default function CustomerSupportClient() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label
                   htmlFor="support-phone"
@@ -1229,7 +1229,7 @@ export default function CustomerSupportClient() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="07XX XXX XXX"
-                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
                 />
               </div>
 
@@ -1246,7 +1246,7 @@ export default function CustomerSupportClient() {
                   value={orderReference}
                   onChange={(e) => setOrderReference(e.target.value)}
                   placeholder="ORD-XXXXXXXXXX"
-                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
                 />
               </div>
 
@@ -1261,7 +1261,7 @@ export default function CustomerSupportClient() {
                   id="support-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value as SupportCategory)}
-                  className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
                 >
                   {SUPPORT_CATEGORY_LABELS.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -1286,7 +1286,7 @@ export default function CustomerSupportClient() {
                   value={serialOrImei}
                   onChange={(e) => setSerialOrImei(e.target.value)}
                   placeholder="Enter serial number or 15-digit IMEI"
-                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
                 />
               </div>
             )}
@@ -1305,7 +1305,7 @@ export default function CustomerSupportClient() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Brief summary of how we can help"
-                className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
               />
             </div>
 
@@ -1323,7 +1323,7 @@ export default function CustomerSupportClient() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Include relevant dates, M-Pesa confirmation details, product name, or description of the issue..."
-                className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-2 focus:ring-[#202D5B]/15"
+                className="w-full px-3 py-2 rounded-md border border-slate-300 text-[13.5px] text-slate-900 focus:outline-none focus:border-[#202D5B] focus:ring-1 focus:ring-[#202D5B]/15"
               />
             </div>
 
@@ -1367,7 +1367,7 @@ export default function CustomerSupportClient() {
               </div>
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[12px] text-slate-500">
                 Your enquiry details are used to respond to your request in line with our{' '}
                 <Link href="/policies#privacy" className="text-[#202D5B] underline">
@@ -1388,7 +1388,7 @@ export default function CustomerSupportClient() {
           </form>
 
           {isSignedIn && (
-            <div className="pt-5 border-t border-slate-100 space-y-3">
+            <div className="pt-5 border-t border-slate-100 space-y-2">
               <h3 className="text-[14.5px] font-semibold text-slate-900">
                 My Recent Support Enquiries
               </h3>
