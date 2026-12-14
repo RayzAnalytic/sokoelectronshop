@@ -2515,10 +2515,123 @@ class CreatorSampleDetailView(APIView):
         return Response(status=204)
 
 
+DEFAULT_TIKTOK_INTEGRATIONS = [
+    {
+        "key": "tiktok-business",
+        "name": "TikTok Business Account",
+        "description": "OAuth profile, account stats, and DM/comment sync.",
+        "permissions": "user.info.basic, user.info.profile, user.info.stats",
+    },
+    {
+        "key": "content-api",
+        "name": "TikTok Content Posting API",
+        "description": "Video list sync and direct video publishing.",
+        "permissions": "video.list, video.upload",
+    },
+    {
+        "key": "display-api",
+        "name": "TikTok Display API",
+        "description": "Creator profile metrics and embedded video stats.",
+        "permissions": "user.info.basic, video.list",
+    },
+    {
+        "key": "tiktok-ads",
+        "name": "TikTok Ads Manager",
+        "description": "Ad spend, campaign attribution, and ROAS tracking.",
+        "permissions": "ads.read, reporting.read",
+    },
+    {
+        "key": "tiktok-shop",
+        "name": "TikTok Shop Seller API",
+        "description": "Catalog sync, TikTok Shop orders, and fulfillment.",
+        "permissions": "orders.read, products.write, fulfillment.write",
+    },
+    {
+        "key": "pixel",
+        "name": "TikTok Pixel & Events API",
+        "description": "Server-side ViewContent, AddToCart, and Purchase events.",
+        "permissions": "events.write",
+    },
+]
+
+OAUTH_TIKTOK_KEYS = {"tiktok-business", "content-api", "display-api"}
+SECRET_CREDENTIAL_FIELDS = ("api_key", "client_key", "client_secret", "access_token", "app_secret")
+CONFIG_FIELDS = ("pixel_id", "advertiser_id", "shop_id", "webhook_url", "environment")
+
+
+def _tiktok_env_configured():
+    from django.conf import settings
+    return bool(
+        getattr(settings, "TIKTOK_CLIENT_KEY", "")
+        and getattr(settings, "TIKTOK_CLIENT_SECRET", "")
+    )
+
+
+def _sync_integrations_with_tiktok():
+    from django.conf import settings
+    from dashboard.social.models import SocialAccount
+
+    for item in DEFAULT_TIKTOK_INTEGRATIONS:
+        Integration.objects.get_or_create(
+            key=item["key"],
+            defaults={
+                "name": item["name"],
+                "description": item["description"],
+                "permissions": item["permissions"],
+                "status": "disconnected",
+            },
+        )
+
+    env_ready = _tiktok_env_configured()
+    social_acc = (
+        SocialAccount.objects.filter(platform="tiktok")
+        .order_by("-updated_at")
+        .first()
+    )
+    social_connected = bool(
+        social_acc and str(social_acc.status).lower() == "connected"
+    )
+
+    for key in OAUTH_TIKTOK_KEYS:
+        integ = Integration.objects.filter(key=key).first()
+        if not integ:
+            continue
+        meta = dict(integ.metadata or {})
+        meta["env_configured"] = env_ready
+        meta["environment"] = getattr(settings, "TIKTOK_ENVIRONMENT", "")
+        meta["tiktok_enabled"] = bool(getattr(settings, "TIKTOK_ENABLED", False))
+
+        if social_connected:
+            integ.status = "connected"
+            integ.account_name = (
+                social_acc.username
+                or social_acc.display_name
+                or integ.account_name
+            )
+            if social_acc.scopes:
+                integ.permissions = (
+                    ", ".join(social_acc.scopes)
+                    if isinstance(social_acc.scopes, list)
+                    else str(social_acc.scopes)
+                )
+            integ.last_sync_at = social_acc.last_synced_at or integ.last_sync_at
+            integ.error_message = social_acc.error or ""
+        elif not env_ready:
+            integ.status = "error"
+            integ.error_message = "Missing TIKTOK_CLIENT_KEY or TIKTOK_CLIENT_SECRET in backend .env."
+        elif integ.status == "error" and "Missing TIKTOK_CLIENT_KEY" in (integ.error_message or ""):
+            integ.status = "disconnected"
+            integ.error_message = ""
+
+        integ.metadata = meta
+        integ.save()
+
+
 class IntegrationListCreateView(APIView):
     permission_classes = [IsAdminUser]
 
     def get(self, request):
+        _sync_integrations_with_tiktok()
         qs = Integration.objects.all().order_by("name")
         return Response(IntegrationSerializer(qs, many=True).data)
 
@@ -2538,46 +2651,129 @@ class IntegrationDetailView(APIView):
     def _get(self, key):
         return Integration.objects.filter(key=key).first()
 
+    def _update_integration(self, request, key):
+        i = self._get(key)
+        if not i:
+            return Response({"detail": "Not found."}, status=404)
+
+        data = {k: v for k, v in request.data.items()} if hasattr(request.data, "items") else {}
+        meta = dict(i.metadata or {})
+        credentials_updated = False
+
+        for field in SECRET_CREDENTIAL_FIELDS:
+            val = data.pop(field, None)
+            if val:
+                meta[f"has_{field}"] = True
+                meta[f"{field}_last4"] = str(val)[-4:]
+                credentials_updated = True
+
+        for field in CONFIG_FIELDS:
+            if field in data:
+                meta[field] = data.pop(field)
+                credentials_updated = True
+
+        obj = i
+        if data:
+            ser = IntegrationSerializer(i, data=data, partial=True)
+            ser.is_valid(raise_exception=True)
+            obj = ser.save()
+
+        if credentials_updated:
+            obj.metadata = meta
+            if obj.status == "disconnected" and (
+                any(meta.get(f"has_{f}") for f in SECRET_CREDENTIAL_FIELDS)
+                or meta.get("pixel_id")
+                or meta.get("shop_id")
+                or meta.get("advertiser_id")
+            ):
+                obj.status = "connected"
+                obj.last_sync_at = timezone.now()
+                obj.error_message = ""
+            obj.save()
+
+        return Response(IntegrationSerializer(obj).data)
+
     def get(self, request, key):
         i = self._get(key)
         if not i:
             return Response({"detail": "Not found."}, status=404)
         return Response(IntegrationSerializer(i).data)
 
+    def put(self, request, key):
+        return self._update_integration(request, key)
+
     def patch(self, request, key):
-        i = self._get(key)
-        if not i:
-            return Response({"detail": "Not found."}, status=404)
-        ser = IntegrationSerializer(i, data=request.data, partial=True)
-        ser.is_valid(raise_exception=True)
-        ser.save()
-        return Response(IntegrationSerializer(i).data)
+        return self._update_integration(request, key)
 
 
 class IntegrationActionView(APIView):
     permission_classes = [IsAdminUser]
 
     def post(self, request, key, action):
+        _sync_integrations_with_tiktok()
         i = Integration.objects.filter(key=key).first()
         if not i:
             return Response({"detail": "Not found."}, status=404)
 
-        if action == "connect":
-            i.status = "connected"
-            i.error_message = ""
-            i.last_sync_at = timezone.now()
+        authorize_url = None
+
+        if action in ("connect", "reconnect"):
+            if key in OAUTH_TIKTOK_KEYS:
+                if not _tiktok_env_configured():
+                    i.status = "error"
+                    i.error_message = "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET not configured."
+                    i.save()
+                    return Response({"detail": i.error_message}, status=400)
+
+                from dashboard.social.services import SocialServiceError, start_oauth_connect
+                from dashboard.social.views import _resolve_oauth_callback
+
+                callback = _resolve_oauth_callback(request, "tiktok")
+                try:
+                    authorize_url = start_oauth_connect("tiktok", request.user, redirect_uri=callback)
+                except SocialServiceError as exc:
+                    i.status = "error"
+                    i.error_message = str(exc)
+                    i.save()
+                    return Response({"detail": str(exc)}, status=400)
+            else:
+                i.status = "connected"
+                i.error_message = ""
+                i.last_sync_at = timezone.now()
+
         elif action == "disconnect":
+            if key in OAUTH_TIKTOK_KEYS:
+                from dashboard.social.models import SocialAccount
+                disc = next(
+                    (c[0] for c in SocialAccount._meta.get_field("status").choices if str(c[0]).lower() == "disconnected"),
+                    "disconnected",
+                )
+                SocialAccount.objects.filter(platform="tiktok").update(status=disc)
             i.status = "disconnected"
             i.account_name = ""
-            i.permissions = ""
             i.last_sync_at = None
             i.error_message = ""
-        elif action == "reconnect":
-            i.status = "connected"
-            i.error_message = ""
-            i.last_sync_at = timezone.now()
+
         elif action == "test":
-            i.last_sync_at = timezone.now()
+            meta = dict(i.metadata or {})
+            if key in OAUTH_TIKTOK_KEYS:
+                from dashboard.social.models import SocialAccount
+                acc = SocialAccount.objects.filter(platform="tiktok").order_by("-updated_at").first()
+                if not _tiktok_env_configured():
+                    i.status = "error"
+                    i.error_message = "Missing TIKTOK_CLIENT_KEY or TIKTOK_CLIENT_SECRET."
+                elif not acc or str(acc.status).lower() != "connected":
+                    i.status = "disconnected"
+                    i.error_message = "TikTok OAuth account not connected yet."
+                else:
+                    i.status = "connected"
+                    i.error_message = ""
+                    i.last_sync_at = timezone.now()
+            else:
+                has_creds = any(meta.get(f"has_{f}") for f in SECRET_CREDENTIAL_FIELDS) or bool(meta.get("pixel_id") or meta.get("shop_id") or meta.get("advertiser_id"))
+                i.status = "connected" if has_creds else "disconnected"
+                i.error_message = "" if has_creds else "No API key or ID configured for this integration."
+                i.last_sync_at = timezone.now()
         else:
             return Response(
                 {"detail": "Unknown action."},
@@ -2594,7 +2790,10 @@ class IntegrationActionView(APIView):
             actor=request.user if request.user.is_authenticated else None,
         )
 
-        return Response(IntegrationSerializer(i).data)
+        payload = IntegrationSerializer(i).data
+        if authorize_url:
+            payload["authorize_url"] = authorize_url
+        return Response(payload)
 
 
 class PermissionGroupListCreateView(APIView):
@@ -2789,6 +2988,7 @@ class HealthSummaryView(APIView):
 
     def get(self, request):
         rows = []
+        _sync_integrations_with_tiktok()
         for i in Integration.objects.all().order_by("name"):
             rows.append(
                 {

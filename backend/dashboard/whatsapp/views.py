@@ -657,7 +657,7 @@ class CommerceProductListView(WhatsAppBaseView):
 
     def get(self, request):
         catalog = WhatsAppCatalog.get_solo()
-        qs = catalog.items.all()
+        qs = catalog.items.filter(is_removed=False)
 
         q = (request.query_params.get("q") or "").strip()
         if q:
@@ -751,7 +751,7 @@ class ProductSearchView(WhatsAppBaseView):
         except (TypeError, ValueError):
             limit = 8
 
-        qs = WhatsAppCatalogItem.objects.filter(product_status="active")
+        qs = WhatsAppCatalogItem.objects.filter(product_status="active", is_removed=False)
         if q:
             qs = qs.filter(
                 Q(name__icontains=q)
@@ -787,7 +787,7 @@ class CatalogSyncView(WhatsAppBaseView):
 class CatalogItemListView(WhatsAppBaseView):
     def get(self, request):
         catalog = WhatsAppCatalog.get_solo()
-        qs = catalog.items.all()
+        qs = catalog.items.filter(is_removed=False)
         search = request.query_params.get("search")
         if search:
             qs = qs.filter(Q(name__icontains=search) | Q(retailer_id__icontains=search))

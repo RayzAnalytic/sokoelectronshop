@@ -636,6 +636,11 @@ export default function FinanceAnalyticsSettings() {
   const handleAction = async (key: string, action: 'connect' | 'disconnect' | 'reconnect' | 'test') => {
     try {
       const updated = await adminApi.directOrders.integrations.action(key, action);
+      const authUrl = (updated as unknown as { authorize_url?: string }).authorize_url;
+      if (authUrl) {
+        window.location.href = authUrl;
+        return;
+      }
       setConnections((prev) => prev.map((c) => (c.key === key ? updated : c)));
       showToast(`Integration ${action} succeeded`);
     } catch (e) {

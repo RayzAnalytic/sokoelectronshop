@@ -2,8 +2,8 @@ import logging
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Count, Sum
-from django.db.models.signals import post_delete, post_save, pre_save
+from django.db.models import Count, Q, Sum
+from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
@@ -517,9 +517,13 @@ def on_product_saved(sender, instance, created=False, **kwargs):
     transaction.on_commit(lambda: _sync_product_to_catalog(catalog, instance))
 
 
-@receiver(post_delete, sender=Product)
+@receiver(pre_delete, sender=Product)
 def on_product_deleted(sender, instance, **kwargs):
-    WhatsAppCatalogItem.objects.filter(store_product_id=instance.pk).update(
+    q = Q(store_product_id=instance.pk) | Q(retailer_id__iexact=f"prod_{instance.pk}")
+    sku = (getattr(instance, "sku", "") or "").strip()
+    if sku:
+        q |= Q(retailer_id__iexact=sku)
+    WhatsAppCatalogItem.objects.filter(q).update(
         is_removed=True,
         removed_at=timezone.now(),
         product_status="archived",
