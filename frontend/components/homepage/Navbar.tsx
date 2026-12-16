@@ -28,6 +28,7 @@ import {
   type CatalogProduct,
   type Me,
 } from "@/lib/api";
+import InstallButton from "@/components/InstallButton";
 
 const RECENT_SEARCHES_KEY = "raze.recentSearches";
 const MAX_RECENT_SEARCHES = 5;
@@ -316,6 +317,7 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 shrink-0 justify-end">
+            <InstallButton />
             <Link
               href={accountHref}
               className="inline-flex items-center gap-1.5 min-h-[44px] px-2 sm:px-2.5 text-[13px] font-medium text-slate-900 hover:text-[#202D5B] rounded hover:bg-[#F4F6FA] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202D5B]"
@@ -548,6 +550,8 @@ export default function Navbar() {
                 <span>Store Location (Nyeri)</span>
               </Link>
             </div>
+
+            <InstallButton variant="menu" />
 
             <div className="pt-2 border-t border-slate-200 px-3 py-2">
               <a
