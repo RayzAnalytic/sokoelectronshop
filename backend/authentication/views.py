@@ -8,6 +8,7 @@ from django.db import transaction
 from django.middleware.csrf import get_token
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.html import escape
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -191,8 +192,9 @@ def _send_html_email(
     to_email: str,
     html_body: str | None = None,
     *,
+    tags: list[str] | None = None,
     fail_silently: bool = True,
-) -> None:
+) -> str | None:
     msg = EmailMultiAlternatives(
         subject=subject,
         body=text_body,
@@ -201,7 +203,31 @@ def _send_html_email(
     )
     if html_body:
         msg.attach_alternative(html_body, "text/html")
-    msg.send(fail_silently=fail_silently)
+    if tags:
+        msg.tags = tags
+    try:
+        msg.send(fail_silently=False)
+        anymail_status = getattr(msg, "anymail_status", None)
+        msg_id = getattr(anymail_status, "message_id", None) if anymail_status else None
+        logger.info(
+            "Email sent via %s (to=%s, tags=%s, message_id=%s)",
+            settings.EMAIL_BACKEND,
+            to_email,
+            tags,
+            msg_id,
+        )
+        return msg_id
+    except Exception as exc:
+        logger.exception(
+            "Email send failed via %s (to=%s, subject=%r): %s",
+            settings.EMAIL_BACKEND,
+            to_email,
+            subject,
+            exc,
+        )
+        if not fail_silently:
+            raise
+        return None
 
 
 class CsrfBootstrapView(APIView):
@@ -457,6 +483,7 @@ class ChangePasswordView(APIView):
 
 class ForgotPasswordView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
     throttle_classes = [PasswordResetThrottle]
 
     def post(self, request):
@@ -464,9 +491,14 @@ class ForgotPasswordView(APIView):
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"].strip().lower()
 
-        user = User.objects.filter(email=email).first()
+        user = User.objects.filter(email__iexact=email).first()
 
-        if user and user.is_active and user.has_usable_password():
+        if (
+            user
+            and user.is_active
+            and user.status == Status.ACTIVE
+            and user.has_usable_password()
+        ):
             now = timezone.now()
             PasswordResetToken.objects.filter(
                 user=user, used_at__isnull=True,
@@ -485,7 +517,10 @@ class ForgotPasswordView(APIView):
                 else f"Reset your password — {settings.SHOP_NAME}"
             )
 
-            url = f"{settings.FRONTEND_URL}{path}?token={reset.token}"
+            url = f"{settings.FRONTEND_URL.rstrip('/')}{path}?token={reset.token}"
+            safe_shop = escape(settings.SHOP_NAME)
+            safe_name = escape((user.first_name or "").strip() or user.email)
+            safe_url = escape(url)
 
             text_body = (
                 f"Hi,\n\n"
@@ -498,10 +533,35 @@ class ForgotPasswordView(APIView):
                 f"— {settings.SHOP_NAME}"
             )
 
+            html_body = f"""
+            <div style="font-family:sans-serif;max-width:520px;margin:auto;padding:32px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+              <h2 style="color:#17213F;margin-top:0;">Reset your {safe_shop} password</h2>
+              <p style="color:#475569;font-size:14px;line-height:1.5;">Hi <strong>{safe_name}</strong>,</p>
+              <p style="color:#475569;font-size:14px;line-height:1.5;">
+                Someone requested a password reset for your {safe_shop} account. Click the button below to set a new password:
+              </p>
+              <p style="margin:24px 0;">
+                <a href="{safe_url}"
+                   style="display:inline-block;background:#202D5B;color:#ffffff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px;">
+                  Reset password
+                </a>
+              </p>
+              <p style="color:#64748b;font-size:12px;line-height:1.5;word-break:break-all;">
+                If the button doesn't work, copy and paste this link into your browser:<br />
+                <a href="{safe_url}" style="color:#202D5B;">{safe_url}</a>
+              </p>
+              <p style="color:#94a3b8;font-size:12px;margin-top:24px;">
+                This link expires in 30 minutes and can only be used once. If you didn't request this, you can safely ignore this email.
+              </p>
+            </div>
+            """
+
             _send_html_email(
                 subject=subject,
                 text_body=text_body,
+                html_body=html_body,
                 to_email=user.email,
+                tags=["password-reset"],
             )
 
         return Response({"detail": GENERIC_FORGOT_MESSAGE})
@@ -516,6 +576,7 @@ class ForgotPasswordView(APIView):
 
 class VerifyResetTokenView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         token = request.query_params.get("token", "")
@@ -530,6 +591,7 @@ class VerifyResetTokenView(APIView):
 
 class ResetPasswordView(APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
     throttle_classes = [PasswordResetThrottle]
 
     def post(self, request):
