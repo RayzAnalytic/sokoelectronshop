@@ -497,7 +497,6 @@ class ForgotPasswordView(APIView):
             user
             and user.is_active
             and user.status == Status.ACTIVE
-            and user.has_usable_password()
         ):
             now = timezone.now()
             PasswordResetToken.objects.filter(

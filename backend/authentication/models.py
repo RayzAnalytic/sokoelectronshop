@@ -108,10 +108,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.is_active and self.status == Status.ACTIVE
 
     @property
-    def has_usable_password(self) -> bool:
-        return super().has_usable_password()
-
-    @property
     def needs_email_verification(self) -> bool:
         return not self.is_email_verified
 
