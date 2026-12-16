@@ -4,6 +4,7 @@ import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import './globals.css'
 import WelcomePopup from '@/components/WelcomePopup'
+import InstallButton from '@/components/InstallButton'
 import { CookieConsentProvider } from '@/components/cookies/cookieConsent'
 export const metadata: Metadata = {
   title: {
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <CookieConsentProvider>
           {children}
           <WelcomePopup />
+          <InstallButton />
         </CookieConsentProvider>
       </body>
     </html>

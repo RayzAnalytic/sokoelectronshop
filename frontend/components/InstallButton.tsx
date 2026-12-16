@@ -13,13 +13,10 @@ type InstallNavigator = Navigator & {
   install?: () => Promise<unknown>;
 };
 
+const DISMISS_KEY = "raze.installDismissed";
 const emptySubscribe = () => () => {};
 
-type InstallButtonProps = {
-  variant?: "navbar" | "menu";
-};
-
-export default function InstallButton({ variant = "navbar" }: InstallButtonProps) {
+export default function InstallButton() {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -30,6 +27,14 @@ export default function InstallButton({ variant = "navbar" }: InstallButtonProps
     useState<BeforeInstallPromptEvent | null>(null);
   const [installedDuringSession, setInstalledDuringSession] = useState(false);
   const [showIOSHelp, setShowIOSHelp] = useState(false);
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.sessionStorage.getItem(DISMISS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -54,7 +59,7 @@ export default function InstallButton({ variant = "navbar" }: InstallButtonProps
     };
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted || dismissed) return null;
 
   const nav = window.navigator as InstallNavigator;
   const isStandalone =
@@ -71,6 +76,16 @@ export default function InstallButton({ variant = "navbar" }: InstallButtonProps
   if (!deferredPrompt && !canUseWebInstall && !isIOS) {
     return null;
   }
+
+  const handleDismiss = () => {
+    setDismissed(true);
+    setShowIOSHelp(false);
+    try {
+      window.sessionStorage.setItem(DISMISS_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const handleInstallClick = async () => {
     if (isIOS) {
@@ -98,30 +113,12 @@ export default function InstallButton({ variant = "navbar" }: InstallButtonProps
   };
 
   return (
-    <div className={variant === "menu" ? "px-3 pt-1" : "relative inline-flex items-center"}>
-      <button
-        type="button"
-        onClick={handleInstallClick}
-        aria-label="Install RazeStore App"
-        className={
-          variant === "menu"
-            ? "w-full flex items-center justify-center gap-2 px-3 min-h-[44px] rounded-lg bg-[#202D5B] text-white text-[13.5px] font-semibold hover:bg-[#17213F] transition-colors"
-            : "inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-full bg-[#202D5B] text-white text-[12px] font-semibold hover:bg-[#17213F] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202D5B]"
-        }
-      >
-        <Download className="w-3.5 h-3.5 shrink-0" />
-        <span>{variant === "menu" ? "Install RazeStore App" : "Install"}</span>
-      </button>
-
+    <div className="fixed bottom-4 left-4 z-[80] print:hidden">
       {showIOSHelp && (
         <div
           role="dialog"
           aria-label="Install on iPhone or iPad"
-          className={
-            variant === "menu"
-              ? "mt-2 rounded-lg border border-slate-200 bg-[#F4F6FA] p-3 text-[12px] text-slate-800"
-              : "absolute right-0 top-full mt-2 w-64 rounded-lg border border-slate-200 bg-white p-3 text-[12px] text-slate-800 shadow-xl z-[80]"
-          }
+          className="absolute bottom-full left-0 mb-2.5 w-64 rounded-lg border border-slate-200 bg-white p-3 text-[12px] text-slate-800 shadow-xl"
         >
           <div className="flex items-start justify-between gap-2">
             <p className="leading-relaxed">
@@ -140,6 +137,27 @@ export default function InstallButton({ variant = "navbar" }: InstallButtonProps
           </div>
         </div>
       )}
+
+      <div className="inline-flex items-center rounded-full bg-[#202D5B] text-white shadow-lg ring-2 ring-white overflow-hidden">
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          aria-label="Install RazeStore App"
+          className="inline-flex items-center gap-2 pl-3.5 pr-2.5 h-11 text-[13px] font-semibold hover:bg-[#17213F] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <Download className="w-4 h-4 shrink-0" />
+          <span>Install App</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss install button"
+          className="h-11 pr-3 pl-1.5 text-white/75 hover:text-white hover:bg-[#17213F] transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
     </div>
   );
 }
