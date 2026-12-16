@@ -184,6 +184,8 @@ class ReviewSerializer(serializers.ModelSerializer):
 
 
 class ReviewCreateSerializer(serializers.ModelSerializer):
+    author = serializers.CharField(max_length=120, trim_whitespace=True)
+
     class Meta:
         model = AccountReview
         fields = ["author", "rating", "title", "body"]

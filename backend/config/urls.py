@@ -5,7 +5,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.views.static import serve as media_serve
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from drf_spectacular.views import SpectacularAPIView, SpectacularJSONAPIView, SpectacularSwaggerView
 from django.urls import re_path
 from dashboard.whatsapp.views import CustomerOrdersView, ProductSearchView, StaffListView
 from dashboard.social.views import MetaDataDeletionView, MetaDeauthorizeView, SocialOAuthCallbackView
@@ -107,8 +107,9 @@ re_path(r"^api/(?:v1/)?customers/(?P<pk>\d+)/orders/?$", CustomerOrdersView.as_v
     ),
 
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/schema/json/", SpectacularJSONAPIView.as_view(), name="schema-json"),
     path(
-        "api/docs",
+        "api/docs/",
         SpectacularSwaggerView.as_view(url_name="schema"),
         name="docs",
     ),

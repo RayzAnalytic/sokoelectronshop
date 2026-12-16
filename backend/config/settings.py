@@ -490,11 +490,16 @@ SIMPLE_JWT = {
 
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Myshop API",
-    "VERSION": "0.1.0",
+    "TITLE": "Soko Electron Shop API",
+    "DESCRIPTION": "Omnichannel E-Commerce, POS & Retail ERP REST APIs",
+    "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SORT_OPERATIONS": False,
+    "SERVERS": [
+        {"url": "https://sokoelectronshop.onrender.com", "description": "Production (Render)"},
+        {"url": "http://localhost:8000", "description": "Local Development"},
+    ],
 }
 
 
